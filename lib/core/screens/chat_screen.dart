@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
+import '../parked_automotive.dart';
 import '../widgets/session_name_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -902,9 +903,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Duration _followupTimeout = const Duration(seconds: 10);
   _HandsFreeTurnBinding? _voiceTurn;
   bool get _handsFreeSupported =>
-      widget.testHandsFreePlatform != null ||
-      (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
-  bool _voiceReplyEnabled = true;
+      !isParkedAutomotive &&
+      (widget.testHandsFreePlatform != null ||
+          (!kIsWeb && defaultTargetPlatform == TargetPlatform.android));
+  bool _voiceReplyEnabled = !isParkedAutomotive;
   bool _voicePlaybackConfigured = false;
   bool _awaitingVoiceReply = false;
   String? _voiceStatus;
@@ -2435,7 +2437,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startHandsFree() async {
-    if (!handsFreeEnabled.value) return;
+    if (!handsFreeEnabled.value || !_handsFreeSupported) return;
     final authority = _captureVoiceAuthority();
     if (!_canStartHandsFree(authority)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2565,6 +2567,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _initVoice({bool requestSpeechPermission = false}) async {
+    if (isParkedAutomotive) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final voiceName = prefs.getString('voice_name');
@@ -2620,6 +2623,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startVoiceInput() async {
+    if (isParkedAutomotive) return;
     final intent = ++_manualAudioIntent;
     if (_streaming ||
         _sending ||
@@ -2687,6 +2691,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _readAssistantText(String text, {bool announce = false}) async {
+    if (isParkedAutomotive) return;
     final intent = ++_manualAudioIntent;
     final spokenText = text.trim();
     if (spokenText.isEmpty) return;
@@ -4283,16 +4288,59 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         selectedModel: selectedModel,
         provider: providerHint,
       );
+      // The picker lists only providers the gateway actually has configured
+      // (custom_providers entries and the profile's current provider). A
+      // session pinned to a model from a hidden provider keeps that row
+      // visible so the picker still reflects real session state. The keep-
+      // alive trusts only a choice that actually matches the session's
+      // model: _initialModelChoice falls back to an arbitrary first row
+      // when the session's model is absent from the inventory, and that
+      // phantom must not masquerade as the session's model. The full
+      // inventory is shown only when the gateway exposes no configured-
+      // provider flags at all (legacy payload) or when filtering would
+      // leave the picker with nothing usable.
+      final configuredSlugs = _configuredProviderSlugs(modelOptions);
+      final configuredChoices = choices
+          .where((choice) => configuredSlugs.contains(choice.provider))
+          .toList(growable: false);
+      final pinnedChoice =
+          selectedChoice != null && selectedChoice.model == selectedModel
+          ? selectedChoice
+          : null;
+      final visibleChoices = <_ModelChoice>[
+        ...configuredChoices,
+        if (pinnedChoice != null &&
+            !configuredChoices.any(
+              (choice) =>
+                  choice.provider == pinnedChoice.provider &&
+                  choice.model == pinnedChoice.model,
+            ))
+          pinnedChoice,
+      ];
+      final pickerChoices =
+          configuredSlugs.isEmpty || visibleChoices.isEmpty
+          ? choices
+          : visibleChoices;
+      // Only a choice that provably matches the session's model may be
+      // pre-selected: a phantom fallback row (session model absent from the
+      // inventory) must never masquerade as the current model, even when it
+      // happens to be a configured row.
+      final initialChoice = pinnedChoice;
+      // The "choose a provider" banner only makes sense while the displayed
+      // list actually offers the same model id under multiple providers.
+      final providerChoiceRequired =
+          selectedChoice == null &&
+          pickerChoices.where((c) => c.model == selectedModel).length > 1;
       final selectionFuture = showModalBottomSheet<_ModelSelection>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
         builder: (_) => _ChatModelPickerSheet(
-          choices: choices,
+          choices: pickerChoices,
           modelInfo: modelInfo,
-          initialChoice: selectedChoice,
+          initialChoice: initialChoice,
           initialEffort: currentEffort,
-          providerChoiceRequired: selectedChoice == null,
+          providerChoiceRequired: providerChoiceRequired,
         ),
       );
       onOpened?.call();
@@ -4312,6 +4360,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) setState(() => _loadingModelOptions = false);
     }
+  }
+
+  /// Provider slugs the gateway reports as configured: user-defined
+  /// (custom_providers) entries plus the profile's current provider.
+  /// Returns an empty set when the gateway exposes no such flags.
+  Set<String> _configuredProviderSlugs(Map<String, dynamic> options) {
+    final providers = options['providers'];
+    if (providers is! List) return const {};
+    final slugs = <String>{};
+    for (final rawProvider in providers) {
+      if (rawProvider is! Map) continue;
+      final provider =
+          (rawProvider['slug'] ?? rawProvider['id'])?.toString().trim() ?? '';
+      if (provider.isEmpty) continue;
+      // Mirror the gateway's explicit-only semantics (hermes_cli/inventory.py
+      // _filter_explicit_provider_rows): managed local models are configured
+      // by existence and the MoA row only exists when the user opted in, so
+      // both stay even without a configured flag.
+      final source = rawProvider['source']?.toString();
+      if (rawProvider['is_user_defined'] == true ||
+          rawProvider['is_current'] == true ||
+          source == 'local-runtime' ||
+          source == 'virtual') {
+        slugs.add(provider);
+      }
+    }
+    return slugs;
   }
 
   List<_ModelChoice> _parseModelChoices(Map<String, dynamic> options) {
@@ -4431,6 +4506,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Send message via SSE streaming (Gateway API Server).
   Future<void> _startRecordedVoice() async {
+    if (isParkedAutomotive) return;
     final authority = _captureVoiceAuthority();
     if (!_isVoiceAuthorityCurrent(authority) || _sending || _streaming) return;
     try {
@@ -7105,19 +7181,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 }
               },
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'record-voice',
-                  enabled:
-                      !_voiceComposer.listening &&
-                      !_voiceRecording.busy &&
-                      !_voiceRecording.recording &&
-                      !_voiceRecording.hasDraft &&
-                      !_pendingReattachResync,
-                  child: ListTile(
-                    leading: const Icon(Icons.mic),
-                    title: Text(context.l10n.voice_recording_start),
+                if (!isParkedAutomotive)
+                  PopupMenuItem(
+                    value: 'record-voice',
+                    enabled:
+                        !_voiceComposer.listening &&
+                        !_voiceRecording.busy &&
+                        !_voiceRecording.recording &&
+                        !_voiceRecording.hasDraft &&
+                        !_pendingReattachResync,
+                    child: ListTile(
+                      leading: const Icon(Icons.mic),
+                      title: Text(context.l10n.voice_recording_start),
+                    ),
                   ),
-                ),
                 PopupMenuItem(
                   value: 'rename',
                   enabled: _canRename,
@@ -7372,10 +7449,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_voiceRecording.recording ||
-                        _voiceRecording.hasDraft ||
-                        _voiceRecording.busy ||
-                        _voiceRecording.error != null)
+                    if (!isParkedAutomotive &&
+                        (_voiceRecording.recording ||
+                            _voiceRecording.hasDraft ||
+                            _voiceRecording.busy ||
+                            _voiceRecording.error != null))
                       VoiceRecordingControls(
                         controller: _voiceRecording,
                         canSend:
@@ -7635,7 +7713,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   if (!separateVoiceAction && handsFreeAction != null)
                     handsFreeAction,
-                  if (!_voiceComposer.listening && !_streaming)
+                  if (!isParkedAutomotive &&
+                      !_voiceComposer.listening &&
+                      !_streaming)
                     VoiceComposerStartButton(
                       enabled:
                           !_transcriptLoadBlocksComposer &&
@@ -7646,40 +7726,43 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           !_pendingReattachResync,
                       onPressed: _startVoiceInput,
                     ),
-                  Semantics(
-                    label: context.l10n.spoken_replies,
-                    value: _voiceReplyEnabled
-                        ? context.l10n.on
-                        : context.l10n.off,
-                    toggled: _voiceReplyEnabled,
-                    button: true,
-                    excludeSemantics: true,
-                    child: IconButton(
-                      icon: Icon(
-                        _voiceReplyEnabled ? Icons.volume_up : Icons.volume_off,
-                      ),
-                      onPressed: () {
-                        setState(
-                          () => _voiceReplyEnabled = !_voiceReplyEnabled,
-                        );
-                        if (!_voiceReplyEnabled) {
-                          _handsFree.revoke(
-                            HandsFreeStopReason.voiceReplyDisabled,
+                  if (!isParkedAutomotive)
+                    Semantics(
+                      label: context.l10n.spoken_replies,
+                      value: _voiceReplyEnabled
+                          ? context.l10n.on
+                          : context.l10n.off,
+                      toggled: _voiceReplyEnabled,
+                      button: true,
+                      excludeSemantics: true,
+                      child: IconButton(
+                        icon: Icon(
+                          _voiceReplyEnabled
+                              ? Icons.volume_up
+                              : Icons.volume_off,
+                        ),
+                        onPressed: () {
+                          setState(
+                            () => _voiceReplyEnabled = !_voiceReplyEnabled,
                           );
-                          unawaited(
-                            _replySpeaker.stop().catchError((Object _) {}),
-                          );
-                        }
-                      },
-                      tooltip: _voiceReplyEnabled
-                          ? context.l10n.spoken_replies_on
-                          : context.l10n.spoken_replies_off,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
+                          if (!_voiceReplyEnabled) {
+                            _handsFree.revoke(
+                              HandsFreeStopReason.voiceReplyDisabled,
+                            );
+                            unawaited(
+                              _replySpeaker.stop().catchError((Object _) {}),
+                            );
+                          }
+                        },
+                        tooltip: _voiceReplyEnabled
+                            ? context.l10n.spoken_replies_on
+                            : context.l10n.spoken_replies_off,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 4),
                   if (_streaming) ...[
                     _buildComposerAction(
@@ -8243,7 +8326,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       mediaReferencesFinal: msg['_gateway_pending_response'] != true,
       mediaSourceIdentity: (widget.connection, _storedSessionKey, source),
       mediaFilesClient: isUser ? null : _newMediaFilesClient,
-      onReadAloud: isUser
+      onReadAloud: isUser || isParkedAutomotive
           ? null
           : () => _readAssistantText(content, announce: true),
       onEdit: isUser ? () => _editAndResend(content) : null,

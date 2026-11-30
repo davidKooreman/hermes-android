@@ -81,9 +81,18 @@ internal object HermesAutoNotifications {
         val body = (args["body"] as? String).orEmpty().take(16000)
         if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(NotificationChannel(
             CHANNEL, (args["channelLabel"] as? String) ?: "Ares conversations", NotificationManager.IMPORTANCE_DEFAULT))
+        // Car head units truncate a single long message, so split on word
+        // boundaries and post the answer as consecutive bubbles instead.
+        val chunks = splitForCar(body)
+        val assistant = Person.Builder().setName("Ares").setKey("assistant").build()
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName(userLabel).build())
             .setConversationTitle(title).setGroupConversation(false)
-            .addMessage(body, System.currentTimeMillis(), Person.Builder().setName("Ares").setKey("assistant").build())
+            .apply {
+                val now = System.currentTimeMillis()
+                chunks.forEachIndexed { i, chunk ->
+                    addMessage(chunk, now + i, assistant)
+                }
+            }
         val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_btn_speak_now, replyLabel, reply)
             .addRemoteInput(remote).setAllowGeneratedReplies(true).setShowsUserInterface(false)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
@@ -92,7 +101,7 @@ internal object HermesAutoNotifications {
         val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares").addMessage(body)
             .setReadPendingIntent(read).setReplyAction(reply, remote).setLatestTimestamp(System.currentTimeMillis()).build()
         manager(c).notify(id, NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_mobile_push)
-            .setContentTitle(title).setContentText(body).setStyle(style).setContentIntent(open)
+            .setContentTitle(title).setContentText(chunks.first()).setStyle(style).setContentIntent(open)
             .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).addAction(replyAction).addAction(readAction)
             .extend(NotificationCompat.CarExtender().setUnreadConversation(car)).build())
@@ -183,7 +192,8 @@ internal object HermesAutoNotifications {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
         val readAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, readLabel, open)
             .setShowsUserInterface(false).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).build()
-        val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares").addMessage(body)
+        val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares")
+            .apply { chunks.forEach { addMessage(it) } }
             .setReadPendingIntent(open).setReplyAction(reply, remote).setLatestTimestamp(System.currentTimeMillis()).build()
         manager(c).notify(id, NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mobile_push)
@@ -192,6 +202,24 @@ internal object HermesAutoNotifications {
             .setAutoCancel(true).addAction(replyAction).addAction(readAction)
             .extend(NotificationCompat.CarExtender().setUnreadConversation(car)).build())
         return true
+    }
+
+    /** Splits an answer into car-sized chunks without breaking words. */
+    private fun splitForCar(text: String, limit: Int = 350): List<String> {
+        val clean = text.replace("\r\n", "\n").trim()
+        if (clean.length <= limit) return listOf(clean)
+        val out = mutableListOf<String>()
+        val current = StringBuilder()
+        for (word in clean.split(' ')) {
+            if (current.isNotEmpty() && current.length + 1 + word.length > limit) {
+                out.add(current.toString())
+                current.clear()
+            }
+            if (current.isNotEmpty()) current.append(' ')
+            current.append(word)
+        }
+        if (current.isNotEmpty()) out.add(current.toString())
+        return out.ifEmpty { listOf(clean.take(limit)) }
     }
 
     fun receive(c: Context, intent: Intent): Unit = synchronized(MobilePushBridge) {
