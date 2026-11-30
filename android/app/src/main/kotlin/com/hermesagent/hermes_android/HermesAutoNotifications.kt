@@ -87,12 +87,8 @@ internal object HermesAutoNotifications {
         val assistant = Person.Builder().setName("Ares").setKey("assistant").build()
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName(userLabel).build())
             .setConversationTitle(title).setGroupConversation(false)
-            .apply {
-                val now = System.currentTimeMillis()
-                chunks.forEachIndexed { i, chunk ->
-                    addMessage(chunk, now + i, assistant)
-                }
-            }
+        val now = System.currentTimeMillis()
+        chunks.forEachIndexed { i, chunk -> style.addMessage(chunk, now + i, assistant) }
         val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_btn_speak_now, replyLabel, reply)
             .addRemoteInput(remote).setAllowGeneratedReplies(true).setShowsUserInterface(false)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
@@ -184,9 +180,12 @@ internal object HermesAutoNotifications {
         val open = PendingIntent.getActivity(c, id + 1,
             Intent(c, MainActivity::class.java).putExtra("session_id", session),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val chunks = splitForCar(body)
+        val assistantPerson = Person.Builder().setName("Ares").setKey("assistant").build()
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName(userLabel).build())
             .setConversationTitle(title).setGroupConversation(false)
-            .addMessage(body, System.currentTimeMillis(), Person.Builder().setName("Ares").setKey("assistant").build())
+        val baseTime = System.currentTimeMillis()
+        chunks.forEachIndexed { i, chunk -> style.addMessage(chunk, baseTime + i, assistantPerson) }
         val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_btn_speak_now, replyLabel, reply)
             .addRemoteInput(remote).setAllowGeneratedReplies(true).setShowsUserInterface(false)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
