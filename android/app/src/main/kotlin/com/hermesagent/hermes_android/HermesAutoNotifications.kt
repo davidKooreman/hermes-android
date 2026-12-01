@@ -24,6 +24,9 @@ internal object HermesAutoNotifications {
     const val OPEN = "com.hermesagent.hermes_android.AUTO_OPEN"
     private const val RECORDS = "auto_notifications"
     private const val CHANNEL = "hermes_auto_messaging"
+    // Channels cannot be raised from DEFAULT to HIGH once created, so the
+    // car conversation channel uses its own id with IMPORTANCE_HIGH.
+    private const val CAR_CHANNEL = "hermes_auto_car_v2"
     private fun now() = System.currentTimeMillis() / 1000
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
     private fun policy(c: Context): Boolean {
@@ -32,6 +35,18 @@ internal object HermesAutoNotifications {
         val prefs = if (raw == null) JSONObject() else runCatching { JSONObject(raw) }.getOrNull() ?: return false
         return prefs.optBoolean("enabled", true) && (prefs.optJSONObject("kinds")?.optBoolean("turnDone", true) != false)
     }
+    private fun ensureCarChannel(c: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val mgr = manager(c)
+        if (mgr.getNotificationChannel(CAR_CHANNEL) != null) return
+        mgr.createNotificationChannel(
+            NotificationChannel(CAR_CHANNEL, "Ares conversations", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Android Auto conversations and replies"
+                setShowBadge(true)
+            },
+        )
+    }
+
     private fun records(state: JSONObject) = state.optJSONObject(RECORDS) ?: JSONObject().also { state.put(RECORDS, it) }
     private fun valid(c: Context, row: JSONObject) = row.optLong("expires") > now() && policy(c) &&
         MobilePushBridge.autoAccountCurrent(c, row.optString("connectionId"), row.optJSONObject("metadata"))
@@ -110,8 +125,7 @@ internal object HermesAutoNotifications {
     fun showNewChatEntry(c: Context, args: Map<*, *>): Boolean {
         if (!policy(c)) return false
         val connectionJson = (args["connectionJson"] as? String).orEmpty()
-        if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Ares conversations", NotificationManager.IMPORTANCE_DEFAULT))
+        ensureCarChannel(c)
         val tapIntent = PendingIntent.getActivity(c, 3,
             Intent(c, MainActivity::class.java)
                 .setAction("com.hermesagent.hermes_android.action.NEW_CHAT")
@@ -140,7 +154,7 @@ internal object HermesAutoNotifications {
         val car = NotificationCompat.CarExtender.UnreadConversation.Builder(title)
             .addMessage(body).setReadPendingIntent(tapIntent).setReplyAction(reply, remote)
             .setLatestTimestamp(System.currentTimeMillis()).build()
-        manager(c).notify(0x0A11CE, NotificationCompat.Builder(c, CHANNEL)
+        manager(c).notify(0x0A11CE, NotificationCompat.Builder(c, CAR_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mobile_push)
             .setContentTitle(title).setContentText(body).setStyle(style).setContentIntent(tapIntent)
             .setAutoCancel(false).setOngoing(true).setCategory(Notification.CATEGORY_MESSAGE)
@@ -167,8 +181,7 @@ internal object HermesAutoNotifications {
         val readLabel = (args["readLabel"] as? String) ?: "Mark as read"
         val userLabel = (args["userLabel"] as? String) ?: "You"
         val connectionJson = args["connectionJson"] as? String
-        if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Ares conversations", NotificationManager.IMPORTANCE_DEFAULT))
+        ensureCarChannel(c)
         val remote = RemoteInput.Builder("reply").setLabel(replyLabel).build()
         val replyIntent = Intent(c, MainActivity::class.java)
             .setAction("com.hermesagent.hermes_android.action.VOICE_REPLY")
@@ -194,10 +207,14 @@ internal object HermesAutoNotifications {
         val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares")
             .apply { chunks.forEach { addMessage(it) } }
             .setReadPendingIntent(open).setReplyAction(reply, remote).setLatestTimestamp(System.currentTimeMillis()).build()
-        manager(c).notify(id, NotificationCompat.Builder(c, CHANNEL)
+        // The persistent "Quick chat" entry is superseded once a real answer exists.
+        manager(c).cancel(0x0A11CE)
+        manager(c).notify(id, NotificationCompat.Builder(c, CAR_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mobile_push)
-            .setContentTitle(title).setContentText(body).setStyle(style).setContentIntent(open)
-            .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentTitle(title).setContentText(chunks.first()).setStyle(style).setContentIntent(open)
+            .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setShowWhen(true).setWhen(System.currentTimeMillis()).setOnlyAlertOnce(false)
             .setAutoCancel(true).addAction(replyAction).addAction(readAction)
             .extend(NotificationCompat.CarExtender().setUnreadConversation(car)).build())
         return true
