@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:file_picker/src/platform/file_picker_method_channel.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/attachment_controller.dart';
@@ -26,7 +28,7 @@ class _SaveCall {
   _SaveCall(this.filename, this.bytes, this.type);
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final calls = <_SaveCall>[];
   String? result = 'content://saved/result';
   Object? error;
@@ -90,10 +92,10 @@ void main() {
   late _Picker picker;
   setUp(() {
     picker = _Picker();
-    FilePicker.platform = picker;
+    FilePickerPlatform.instance = picker;
   });
   tearDown(() {
-    FilePicker.platform = FilePickerIO();
+    FilePickerPlatform.instance = MethodChannelFilePicker();
   });
 
   test(

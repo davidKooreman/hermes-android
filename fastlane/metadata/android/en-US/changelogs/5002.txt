@@ -1,0 +1,1 @@
+Ares 5.0.2: unsent text is now kept as a draft. Switch to another chat and back, or leave a new chat, and what you typed is still there; a new chat picks up where the last unsent one left off. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe closing the sidebar.

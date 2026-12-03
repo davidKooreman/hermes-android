@@ -21,6 +21,183 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.0.3] - 2026-12-03
+
+Patch release `5.0.3+5003`, with release APK codes `50031`, `50032` and
+`50033`. Each split exceeds the 5.0.2 splits (`50023`). Installs over the
+existing app. See the [5.0.3 release notes](docs/releases/5.0.3.md).
+
+### Fixed
+
+- **Continue dictation.** When speech recognition ends after you speak, the
+  text stays in the draft and an explicit **Continue** action lets you add
+  more. Ares asks for up to eight seconds of pause instead of three, but the
+  speech service may ignore that request and end sooner. Nothing restarts or
+  sends automatically, and this change adds no recording upload.
+- The What's new screen includes 5.0.3 in every app language.
+
+## [5.0.2] - 2026-12-01
+
+Patch release `5.0.2+5002`, with release APK codes `50021`, `50022` and
+`50023`. Each split exceeds the 5.0.1 splits (`50013`). Installs over the
+existing app. See the [5.0.2 release notes](docs/releases/5.0.2.md).
+
+### Fixed
+
+- **Unsent text in a new chat.** Text typed into a chat is kept as a draft
+  when you switch to another chat and come back. A chat that had never been
+  sent had no way back to it: its draft stayed under a temporary ID and the
+  next new chat opened empty. A new chat now continues the last unsent
+  new-chat text, in Classic and NextGen, across restarts, and only for the
+  same connection, account and profile.
+
+## [5.0.1] - 2026-12-01
+
+Patch release `5.0.1+5001`, with release APK codes `50011`, `50012` and
+`50013`. Each split exceeds the 5.0.0 splits (`50003`). Installs over the
+existing app. See the [5.0.1 release notes](docs/releases/5.0.1.md).
+
+### Added
+
+- **What's new after an update.** The first launch after an update shows what
+  changed, once, in Classic and NextGen and in every app language. The 5.0.1
+  screen also lists what 5.0.0 added. A fresh install is not shown it.
+
+### Fixed
+
+- **Left-edge back swipe on Android.** With gesture navigation, swiping back
+  from the left edge in NextGen opened the sidebar and closed it again at
+  once, because the same swipe also dragged the sidebar open before Back
+  arrived. Back alone now opens it. Three-button navigation keeps the edge
+  drag.
+
+## [5.0.0] - 2026-11-29
+
+Major release `5.0.0+5000`, with release APK codes `50001`, `50002` and
+`50003`. Each split exceeds the published 4.0.19 stable splits (`30753`).
+Installs over the existing app. This entry covers all changes since 4.0.19.
+
+5.0.0 ships for Android, iOS, macOS and Windows. Linux is deferred to a later
+release: no Linux binaries are published for 5.0.0. The release goes out first
+as a `v5.0.0-rc.N` GitHub prerelease (not marked latest); the stable release
+follows once the candidate has been tested. See the
+[5.0.0 release notes](docs/releases/5.0.0.md).
+
+### Added
+
+- **Parallel workspace.** More → Parallel workspace in Classic and NextGen
+  opens chats as tabs, docks two side by side, hides a pane without closing it
+  and reopens recently closed tabs. On desktop a chat can pop out into its own
+  window.
+- **Terminals.** Workspace tools → Terminals opens a shell on the chat's
+  gateway (after a confirmation naming the host), a verified SSH shell (the
+  host-key fingerprint is checked before any password is sent) or, on desktop,
+  a local shell. Hidden terminals keep running with their scrollback.
+- **Hermes CLI.** NextGen More → Hermes CLI opens a gateway terminal in the
+  gateway's default folder and runs `hermes`, after the usual host
+  confirmation. It needs an HTTPS or same-device connection; a plain-HTTP
+  network gateway shows it disabled with the reason.
+- **Gateway fleet.** More → Gateway fleet keeps several saved gateways side by
+  side, offers gateway-managed SSH with a clear trust-on-first-use warning
+  (a changed host key is never accepted silently), and updates eligible
+  gateways.
+- **Remote profiles and agent transfer.** More → Profiles creates, clones,
+  renames and deletes server profiles, edits `SOUL.md`, manages channels and
+  webhooks, exports and imports portable profiles, and transfers a whole
+  Hermes home with confirmation.
+- **Bots and Kanban.** More → Bots manages named bots with persona, avatar,
+  model and skills, plus rooms, routines and Bot Desktop. A native Kanban
+  board handles boards, dependencies, worker logs and orchestration. Cards a
+  chat sends to Kanban show live above its composer and open on the board.
+- **GPT-Live voice.** A real-time voice conversation in both composers, with
+  mute, interrupt and barge-in, automatic reading of replies, and delegation
+  to the open chat. It ends when the app goes to the background or the chat
+  changes.
+- **Session history, rewind and export.** Edit, restore or regenerate any
+  stored user turn; branch and see fork lineage; restore filesystem
+  checkpoints; export JSON, Markdown or HTML with secrets redacted; import
+  Claude Code and Codex sessions from the host.
+- **Search and reading.** Opt-in message search in both chat browsers, find
+  inside an open transcript, jump between prompts and a remembered reading
+  position. Markdown files open in a formatted preview with a Source toggle.
+- **Git review.** Review the bound session's uncommitted, branch and last-turn
+  diffs; stage, commit, push and open a pull request when the gateway reports
+  `gh` is ready; create, convert and remove worktrees.
+- **Host operations, schedules and memory.** Host logs, health, Doctor and
+  remote Hermes updates; schedules from every profile with actions sent to
+  each job's owner; a memory graph.
+- **Capabilities and Browser vault.** Install, update, lock and archive skills
+  and plugins, add MCP servers and control tools. Browser vault manages site
+  logins, addresses, cards and credential sources.
+- **Live workers.** See running child tasks grouped by parent and steer the
+  selected child.
+- **Gateway queue and draft recovery.** Review, edit and remove the gateway's
+  queued turns, and discard a turn whose outcome is unknown.
+- **Model picker settings.** Settings → Connections & models → Model picker,
+  in Classic and NextGen: Automatic, or Show/Hide per provider and hide
+  individual models, saved per connection and profile. The model a chat is
+  using always stays in its picker.
+- **Desktop integration (Windows, macOS).** Opt-in tray or menu-bar icon with
+  close-to-tray, a remappable global hotkey for quick entry, a command
+  palette, `hermes://` links, keep-awake during active work, screen capture
+  into the composer, and gateway sockets that pause on sleep or lock.
+- **Native Windows notifications.** Classic and NextGen post Windows toasts
+  for background replies and requests. Installed, portable and MSIX copies all
+  post: an unpackaged copy registers its own per-user notification identity,
+  and the installer writes and removes it.
+- **Notifications and presence.** Recent notifications keeps the last 50
+  attempts. A completion sound (system, Mail, Reminder or silent) with an
+  in-app cue and mute; optional activity sharing for the open chat.
+- **Composer.** Drop files and paste images on desktop, prompt snippets,
+  reference completion, prompt recall with Up/Down, and a failure card that
+  switches to a suggested model and retries.
+- **Appearance and settings.** Settings are grouped into nine searchable
+  categories. Imported themes, a pet companion, a radio and an in-app tour.
+- **Ares brand on first run.** Fresh installs start in NextGen. The setup
+  screens show the large Ares logo and the ARES title; NextGen cold starts
+  open on the brand screen. Existing installs keep their saved interface.
+- **Languages.** Arabic and Traditional Chinese join the catalogue, for 14 in
+  total.
+
+### Changed
+
+- The chat model picker trusts a gateway's "configured providers" list only
+  when the dashboard declares the `explicit_only` filter. Otherwise it keeps
+  the 4.0.19 rule (user-defined, current, local runtime and MoA rows) and the
+  full-list fallback.
+- PDF attachments preview on iOS, macOS and Windows, as well as Android.
+- [PRIVACY.md](PRIVACY.md) is rewritten for 5.0.0: voice, WebRTC, desktop
+  capture and every shipped platform.
+- `xml` 7.0.1 and `image` 4.9.2; `intl` stays at the SDK-pinned 0.20.2.
+
+### Fixed
+
+- **Notification taps open the right chat.** On Android, tapping a reply
+  notification opens that chat from a cold start or the background, in
+  Classic and NextGen, including a chat on another saved connection. On iOS,
+  taps reach Ares and Approve/Deny work. A notification for a removed
+  connection says so instead of opening another account.
+- **Queued prompts run once.** A held prompt whose acknowledgement was lost is
+  checked against recovery before anything is sent again; it is never
+  resubmitted automatically.
+- **Git review whole-list actions** (Stage all, Discard all, Commit, Commit and
+  push) act only on the reviewed files, and refuse if the list changed.
+- **Browser vault** shows its errors, guards against double actions and asks
+  for a plain confirmation before locking.
+- Host update and memory-reset confirmations name the gateway default instead
+  of "null".
+- A fleet host can be updated again after a finished update.
+- Canonical `clarify.request` questions show in NextGen (#387).
+- Delivered-file indexing bounds redundant quote nesting (#383).
+
+### Known limits
+
+- Linux is deferred: no Linux build ships with 5.0.0.
+- The Windows build bundles WebRTC with FFmpeg (LGPL-2.1-or-later); see the
+  release notes for the corresponding source links.
+- Not every Hermes Desktop workflow is in Ares yet;
+  [the 5.0.0 scope](docs/plans/ares-5.0.0-scope.md) tracks each one.
+
 ## [4.0.19] - 2026-11-27
 
 Stable release `4.0.19+3075`, with release APK codes `30751`, `30752` and

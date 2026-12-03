@@ -714,6 +714,7 @@ class GatewayTurnCoordinator {
         _discardUnsubmittedState(state);
         Error.throwWithStackTrace(error, stack);
       }
+      _announceUncertainSubmission(state);
       if (identical(_client, client) && client.isConnected) {
         return _reconcileSubmittedState(state, attachments);
       }
@@ -721,12 +722,14 @@ class GatewayTurnCoordinator {
     } on GatewayTurnCoordinatorException {
       // A malformed/missing acknowledgement is ambiguous. Resolve only from
       // server authority; this path never writes prompt.submit again.
+      _announceUncertainSubmission(state);
       if (identical(_client, client) && client.isConnected) {
         return _reconcileSubmittedState(state, attachments);
       }
       rethrow;
     } catch (error, stack) {
       if (error is IOException || error is TimeoutException) {
+        _announceUncertainSubmission(state);
         if (identical(_client, client) && client.isConnected) {
           return _reconcileSubmittedState(state, attachments);
         }
@@ -739,6 +742,7 @@ class GatewayTurnCoordinator {
     }
     final ack = GatewayTurnAck.fromWire(result);
     if (ack == null) {
+      _announceUncertainSubmission(state);
       if (identical(_client, client) && client.isConnected) {
         return _reconcileSubmittedState(state, attachments);
       }
@@ -764,6 +768,24 @@ class GatewayTurnCoordinator {
     if (state.turnId != null) _consumeAttachments(attachments);
     return state;
   });
+
+  /// `prompt.submit` may have reached the gateway but its acknowledgement is
+  /// missing or ambiguous. The write-ahead is already durable and
+  /// ack-uncertain (`markSubmissionStarted`), and neither an in-place
+  /// reconcile that loses its socket nor the later transport-loss pass
+  /// reports that unchanged state. Tell the submit observer now, before any
+  /// reconcile or rethrow, so its caller learns this exact `client_turn_id`
+  /// and can match recovery's verdict for it instead of treating the prompt
+  /// as unsent.
+  void _announceUncertainSubmission(GatewayTurnRecoveryState submitted) {
+    final current = _states[submitted.clientTurnId];
+    if (current == null || !current.ackUncertain) return;
+    try {
+      _observers[submitted.clientTurnId]?.call(current);
+    } catch (_) {
+      // Durable state is authoritative; observer code cannot fail the turn.
+    }
+  }
 
   Future<GatewayTurnAttachmentReceipt> stageAttachment({
     required String clientAttachmentId,

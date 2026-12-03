@@ -173,21 +173,54 @@ class AutoMessagingService {
       return;
     }
     final mutation = ConnectionMutationBarrier.capture(id);
+    final opening = action['kind'] == 'open';
     SavedConnection? connection() =>
         manager.getConnections().where((c) => c.id == id).firstOrNull;
-    bool current() =>
+    // Account authority applies to every action. The reply-only gates (a
+    // running NextGen turn, the replies preference) never block a tap that
+    // merely opens the chat the notification was about.
+    bool sameAccount() =>
         !_closed &&
-        !nextGenTurnActive.value &&
         ConnectionMutationBarrier.isCurrent(id, mutation) &&
-        notificationKindEnabled(HermesNotificationKind.turnDone) &&
         connection() != null &&
         MobilePushService.binding(connection()!) == action['binding'];
+    bool current() =>
+        sameAccount() &&
+        (opening ||
+            (!nextGenTurnActive.value &&
+                notificationKindEnabled(HermesNotificationKind.turnDone)));
     Future<bool> allowed() async {
       if (!current()) return false;
       final native = await channel.invokeMethod<bool>('current', {
         'token': token,
       });
       return native == true && current();
+    }
+
+    if (opening) {
+      try {
+        // A cold start can claim before any shell has read the secure store;
+        // the account binding needs the current credentials, not an empty
+        // cache.
+        await manager.refreshConnectionCredentials(id);
+        if (!await allowed()) return;
+        // The root opens the chat through its own authenticated, fenced
+        // gateway lookup (and its fallbacks), in Classic and NextGen alike.
+        // A second lookup here used the dashboard API: an unreachable
+        // dashboard, a compressed session's newer tip or a slow first page
+        // silently dropped the tap, leaving the last-open chat on screen.
+        final open = onOpen;
+        if (open != null) await open(connection()!, sessionId);
+      } catch (_) {
+        // Opening is best effort; never resend or create anything.
+      } finally {
+        try {
+          await channel.invokeMethod<void>('finish', {'token': token});
+        } catch (_) {
+          /* single-use either way */
+        }
+      }
+      return;
     }
 
     try {
@@ -214,10 +247,6 @@ class AutoMessagingService {
           manager.prefs,
           id,
         ).markLooked(sessionId, DateTime.now().millisecondsSinceEpoch / 1000.0);
-        return;
-      }
-      if (action['kind'] == 'open') {
-        await onOpen?.call(c, sessionId);
         return;
       }
       if (action['kind'] != 'reply') return;

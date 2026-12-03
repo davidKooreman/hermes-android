@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:file_picker/src/platform/file_picker_method_channel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +30,7 @@ class _Files extends Fake implements RemoteFilesDataSource {
   }
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final names = <String?>[];
   final payloads = <Uint8List?>[];
 
@@ -80,9 +82,9 @@ void main() {
   late _Picker picker;
   setUp(() {
     picker = _Picker();
-    FilePicker.platform = picker;
+    FilePickerPlatform.instance = picker;
   });
-  tearDown(() => FilePicker.platform = FilePickerIO());
+  tearDown(() => FilePickerPlatform.instance = MethodChannelFilePicker());
 
   for (final replacement in ['unmount', 'source', 'reference']) {
     testWidgets(

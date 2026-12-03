@@ -22,12 +22,13 @@ class VoiceComposerIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
     final elapsed = _formatElapsed(controller.elapsed);
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       liveRegion: true,
-      label: context.l10n.listening_elapsed(elapsed),
+      label: l10n.listening_elapsed(elapsed),
       child: Container(
         key: indicatorKey,
         width: double.infinity,
@@ -49,7 +50,7 @@ class VoiceComposerIndicator extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    context.l10n.listening(elapsed),
+                    l10n.listening(elapsed),
                     style: TextStyle(color: scheme.onErrorContainer),
                   ),
                 ),
@@ -60,7 +61,7 @@ class VoiceComposerIndicator extends StatelessWidget {
               spacing: 4,
               children: [
                 Semantics(
-                  label: context.l10n.stop_voice_input,
+                  label: l10n.stop_voice_input,
                   button: true,
                   excludeSemantics: true,
                   child: TextButton.icon(
@@ -70,11 +71,11 @@ class VoiceComposerIndicator extends StatelessWidget {
                     ),
                     onPressed: onStop,
                     icon: const Icon(Icons.stop_rounded),
-                    label: Text(context.l10n.stop),
+                    label: Text(l10n.stop),
                   ),
                 ),
                 Semantics(
-                  label: context.l10n.cancel_voice_input,
+                  label: l10n.cancel_voice_input,
                   button: true,
                   excludeSemantics: true,
                   child: TextButton.icon(
@@ -84,7 +85,7 @@ class VoiceComposerIndicator extends StatelessWidget {
                     ),
                     onPressed: onCancel,
                     icon: const Icon(Icons.close),
-                    label: Text(context.l10n.cancel),
+                    label: Text(l10n.cancel),
                   ),
                 ),
               ],
@@ -114,6 +115,104 @@ class VoiceComposerIndicator extends StatelessWidget {
     final minutes = elapsed.inMinutes.toString().padLeft(2, '0');
     final seconds = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
+  }
+}
+
+class VoiceComposerPausedIndicator extends StatelessWidget {
+  static const indicatorKey = Key('voice-paused-indicator');
+  static const continueKey = Key('voice-continue');
+  static const dismissKey = Key('voice-paused-dismiss');
+
+  final bool enabled;
+  final VoidCallback onContinue;
+  final VoidCallback onDismiss;
+
+  const VoiceComposerPausedIndicator({
+    this.enabled = true,
+    required this.onContinue,
+    required this.onDismiss,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        key: indicatorKey,
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                label: l10n.dictation_paused_tap_to_continue,
+                button: true,
+                enabled: enabled,
+                excludeSemantics: true,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: continueKey,
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: enabled ? onContinue : null,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.mic_none,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.dictation_paused_tap_to_continue,
+                                style: TextStyle(
+                                  color: scheme.onSecondaryContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Semantics(
+              label: l10n.dismiss,
+              button: true,
+              excludeSemantics: true,
+              child: IconButton(
+                key: dismissKey,
+                icon: Icon(Icons.close, color: scheme.onSecondaryContainer),
+                tooltip: l10n.dismiss,
+                onPressed: onDismiss,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

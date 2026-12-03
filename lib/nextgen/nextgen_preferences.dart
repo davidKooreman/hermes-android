@@ -4,10 +4,13 @@
 // sign-in. Only how the app looks and which connection NextGen opens on launch
 // are kept here.
 import 'package:flutter/material.dart';
+import '../core/services/turn_notification_service.dart'
+    show WindowsToastTarget;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Whether the app runs the NextGen interface. Toggled from Settings in either
-/// interface; the root rebuilds when it changes.
+/// interface; the root rebuilds when it changes. [NextGenPreferences.load]
+/// resolves it at startup: a saved choice wins, fresh installs get NextGen.
 final ValueNotifier<bool> nextGenEnabled = ValueNotifier(false);
 
 /// A chat a notification tap asked NextGen to open.
@@ -17,12 +20,25 @@ typedef NgOpenRequest = ({String connectionId, String sessionId});
 /// NextGen switches to the connection, opens the chat and clears it.
 final ValueNotifier<NgOpenRequest?> nextGenOpenRequest = ValueNotifier(null);
 
+/// Set by the app root when something owned by a connection (a quick-entry
+/// hand-back waiting in the deep-link service) must be shown there: NextGen
+/// switches to that connection and clears it. Its main page then consumes
+/// the owned link.
+final ValueNotifier<String?> nextGenConnectionRequest = ValueNotifier(null);
+
 /// Routes a notification tap to NextGen. Returns false when NextGen is off
 /// or the payload names no chat, so the classic routing handles it.
-bool routeNotificationToNextGen(String? connectionId, String? sessionId) {
+WindowsToastTarget? pendingWindowsToastTarget;
+
+bool routeNotificationToNextGen(
+  String? connectionId,
+  String? sessionId, {
+  WindowsToastTarget? target,
+}) {
   if (!nextGenEnabled.value) return false;
   if (connectionId == null || connectionId.isEmpty) return false;
   if (sessionId == null || sessionId.isEmpty) return false;
+  pendingWindowsToastTarget = target;
   nextGenOpenRequest.value = (connectionId: connectionId, sessionId: sessionId);
   return true;
 }
@@ -99,10 +115,32 @@ abstract final class NextGenPreferences {
   static const recentModelsKey = 'nextgen_recent_models';
   static const lastSessionKeyPrefix = 'nextgen_last_session.';
 
+  /// The connection manager's saved-connection list. Its presence marks an
+  /// install that existed before NextGen became the default.
+  static const savedConnectionsKey = 'saved_connections';
+
+  /// The interface to run: the saved choice when there is one. Without one,
+  /// a fresh install (nothing saved yet) gets NextGen, while an existing
+  /// install that never chose keeps the Classic it has been using.
+  static bool resolveEnabled(SharedPreferences prefs) {
+    final saved = prefs.getBool(enabledKey);
+    if (saved != null) return saved;
+    return !prefs.containsKey(savedConnectionsKey);
+  }
+
+  /// Saves the interface [resolveEnabled] picked when nothing was saved yet,
+  /// so the install default sticks once connections exist: a fresh install
+  /// that connects without touching the choice stays in NextGen, and an
+  /// upgraded install stays in Classic. Never overwrites a saved choice.
+  static Future<void> pinInstallDefault(SharedPreferences prefs) async {
+    if (prefs.containsKey(enabledKey)) return;
+    await prefs.setBool(enabledKey, resolveEnabled(prefs));
+  }
+
   /// Reads every NextGen preference into memory. Synchronous: the shared
   /// [SharedPreferences] instance is already loaded at startup.
   static void load(SharedPreferences prefs) {
-    nextGenEnabled.value = prefs.getBool(enabledKey) ?? false;
+    nextGenEnabled.value = resolveEnabled(prefs);
     final look = NextGenLook.instance;
     look.themeMode = switch (prefs.getString(themeModeKey)) {
       'light' => ThemeMode.light,
@@ -173,6 +211,17 @@ abstract final class NextGenPreferences {
     final next = [key, ...recentModels(prefs).where((k) => k != key)];
     return prefs.setStringList(recentModelsKey, next.take(6).toList());
   }
+
+  static const reopenKey = 'nextgen_reopen_last_chat';
+  static bool reopenLastChat(SharedPreferences prefs) =>
+      prefs.getBool(reopenKey) ?? true;
+  static String? launchSession(
+    SharedPreferences prefs,
+    String connectionId, {
+    String? requested,
+  }) =>
+      requested ??
+      (reopenLastChat(prefs) ? lastSession(prefs, connectionId) : null);
 
   /// The chat NextGen last had open on [connectionId], reopened on launch.
   static String? lastSession(SharedPreferences prefs, String connectionId) =>

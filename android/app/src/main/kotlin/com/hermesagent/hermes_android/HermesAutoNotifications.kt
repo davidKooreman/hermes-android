@@ -27,6 +27,7 @@ internal object HermesAutoNotifications {
     // Channels cannot be raised from DEFAULT to HIGH once created, so the
     // car conversation channel uses its own id with IMPORTANCE_HIGH.
     private const val CAR_CHANNEL = "hermes_auto_car_v2"
+    private const val OPEN_TTL_SECONDS = 7L * 24 * 3600
     private fun now() = System.currentTimeMillis() / 1000
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
     private fun policy(c: Context): Boolean {
@@ -48,8 +49,20 @@ internal object HermesAutoNotifications {
     }
 
     private fun records(state: JSONObject) = state.optJSONObject(RECORDS) ?: JSONObject().also { state.put(RECORDS, it) }
-    private fun valid(c: Context, row: JSONObject) = row.optLong("expires") > now() && policy(c) &&
+    private fun account(c: Context, row: JSONObject) =
         MobilePushBridge.autoAccountCurrent(c, row.optString("connectionId"), row.optJSONObject("metadata"))
+    /** Reply/read authority: short-lived, so a delayed automatic action cannot replay. */
+    private fun valid(c: Context, row: JSONObject) = row.optLong("expires") > now() && policy(c) && account(c, row)
+    /** A body tap only navigates (Dart re-verifies the account and the chat), so it
+     * stays usable while the notification is plausibly still in the shade. Before,
+     * a tap more than 30 minutes after the reply silently opened the last chat. */
+    private fun openValid(c: Context, row: JSONObject) =
+        maxOf(row.optLong("expires"), row.optLong("openExpires")) > now() && account(c, row)
+    private fun opening(row: JSONObject) = row.optString("kind") == "open"
+    private fun usable(c: Context, row: JSONObject) = if (opening(row)) openValid(c, row) else valid(c, row)
+    private fun lastUse(row: JSONObject) =
+        if (row.optString("status") == "issued" || opening(row)) maxOf(row.optLong("expires"), row.optLong("openExpires"))
+        else row.optLong("expires")
 
     fun ticket(c: Context, args: Map<*, *>): Long? = synchronized(MobilePushBridge) {
         val metadata = args["metadata"] as? Map<*, *> ?: return null
@@ -71,13 +84,13 @@ internal object HermesAutoNotifications {
         val rows = records(state)
         rows.keys().asSequence().toList().forEach { key ->
             val old = rows.getJSONObject(key)
-            if (old.optLong("expires") <= now() || old.optInt("id") == id) rows.remove(key)
+            if (lastUse(old) <= now() || old.optInt("id") == id) rows.remove(key)
         }
         // Bound sealed storage; expiry/single-use prevent delayed automatic replay.
         while (rows.length() >= 64) rows.remove(rows.keys().next())
         rows.put(token, JSONObject().put("connectionId", connection).put("sessionId", session)
             .put("binding", binding).put("metadata", JSONObject(metadata)).put("id", id)
-            .put("expires", now() + 1800).put("status", "issued"))
+            .put("expires", now() + 1800).put("openExpires", now() + OPEN_TTL_SECONDS).put("status", "issued"))
         MobilePushStore.write(c, state) // write authority BEFORE exposing PendingIntents
         val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
         fun action(kind: String, flags: Int) = PendingIntent.getBroadcast(c, 0,
@@ -243,7 +256,8 @@ internal object HermesAutoNotifications {
         val token = intent.data?.takeIf { it.scheme == "ares-auto" && it.host == "action" }?.lastPathSegment ?: return
         val state = MobilePushStore.read(c)
         val row = records(state).optJSONObject(token) ?: return
-        if (row.optString("status") != "issued" || !valid(c, row)) return
+        if (row.optString("status") != "issued") return
+        if (if (intent.action == OPEN) !openValid(c, row) else !valid(c, row)) return
         val text = if (intent.action == REPLY) RemoteInput.getResultsFromIntent(intent)?.getCharSequence("reply")?.toString() else null
         if (intent.action == REPLY && (text.isNullOrBlank() || text.length > 16000)) return
         row.put("status", "pending").put("kind", when (intent.action) { REPLY -> "reply"; READ -> "read"; else -> "open" })
@@ -257,7 +271,7 @@ internal object HermesAutoNotifications {
         val rows = records(state)
         for (token in rows.keys()) {
             val row = rows.getJSONObject(token)
-            if (row.optString("status") != "pending" || !valid(c, row)) continue
+            if (row.optString("status") != "pending" || !usable(c, row)) continue
             val result = mapOf("token" to token, "connectionId" to row.getString("connectionId"),
                 "sessionId" to row.getString("sessionId"), "binding" to row.getString("binding"),
                 "kind" to row.getString("kind"), "text" to row.optString("text"))
@@ -270,17 +284,28 @@ internal object HermesAutoNotifications {
     }
     fun current(c: Context, token: String): Boolean = synchronized(MobilePushBridge) {
         val row = records(MobilePushStore.read(c)).optJSONObject(token) ?: return false
-        row.optString("status") == "claimed" && valid(c, row)
+        row.optString("status") == "claimed" && usable(c, row)
     }
     fun cancel(c: Context, id: Int): Unit = synchronized(MobilePushBridge) {
         val state = MobilePushStore.read(c); val rows = records(state)
         // Invalidate outstanding post tickets before cleanup, even if this ID
         // has not reached notify() yet. Existing sibling records remain valid.
         state.put("auto_epoch", state.optLong("auto_epoch") + 1)
-        rows.keys().asSequence().toList().forEach { key -> if (rows.getJSONObject(key).optInt("id") == id) rows.remove(key) }
+        // A body tap the user already made is not outstanding notification
+        // authority: the posted record is gone and only the open waits for
+        // Dart. Cleaning up this ID (NextGen clears its reply notifications as
+        // the app resumes, i.e. right after the tap) must not revoke it, or
+        // the app comes forward on the last-open chat. Account mutations,
+        // expiry and cancelAll still invalidate it.
+        rows.keys().asSequence().toList().forEach { key ->
+            val row = rows.getJSONObject(key)
+            if (row.optInt("id") == id && !tappedOpen(row)) rows.remove(key)
+        }
         MobilePushStore.write(c, state)
         manager(c).cancel(id)
     }
+    private fun tappedOpen(row: JSONObject) = row.optString("kind") == "open" &&
+        row.optString("status") in setOf("pending", "claimed")
     fun finish(c: Context, token: String) = synchronized(MobilePushBridge) {
         val state = MobilePushStore.read(c); records(state).remove(token); MobilePushStore.write(c, state)
     }

@@ -92,7 +92,20 @@ class QuickChatStore {
   final SharedPreferences _preferences;
   final String connectionId;
 
+  /// Every mutation is a read-modify-write on one JSON blob. The queue makes
+  /// each load→save pair atomic so an in-flight write can never be overwritten
+  /// with a snapshot read before it landed (a lost promotion silently puts
+  /// kept work back on the archive timer). An action must never await
+  /// another mutation on the same store: the queue would deadlock behind it.
+  Future<void> _mutationTail = Future<void>.value();
+
   QuickChatStore(this._preferences, {required this.connectionId});
+
+  Future<void> _serialized(Future<void> Function() action) {
+    final next = _mutationTail.then((_) => action());
+    _mutationTail = next.catchError((Object _) {});
+    return next;
+  }
 
   String get _key => 'quick_chats_v1_$connectionId';
 
@@ -145,29 +158,33 @@ class QuickChatStore {
   /// a promoted chat is never demoted back onto a timer.
   Future<void> record(String sessionId, {required DateTime expiresAt}) async {
     final id = _requireId(sessionId);
-    final state = await load();
-    if (state.promoted.contains(id)) return;
-    if (state.expiries.containsKey(id)) return;
-    await _save(
-      QuickChatState(
-        expiries: {...state.expiries, id: expiresAt},
-        promoted: state.promoted,
-      ),
-    );
+    return _serialized(() async {
+      final state = await load();
+      if (state.promoted.contains(id)) return;
+      if (state.expiries.containsKey(id)) return;
+      await _save(
+        QuickChatState(
+          expiries: {...state.expiries, id: expiresAt},
+          promoted: state.promoted,
+        ),
+      );
+    });
   }
 
   /// Keeps a Quick chat for good. A chat that was never Quick is untouched.
   Future<void> promote(String sessionId) async {
     final id = _requireId(sessionId);
-    final state = await load();
-    if (!state.expiries.containsKey(id)) return;
-    if (state.promoted.contains(id)) return;
-    await _save(
-      QuickChatState(
-        expiries: state.expiries,
-        promoted: {...state.promoted, id},
-      ),
-    );
+    return _serialized(() async {
+      final state = await load();
+      if (!state.expiries.containsKey(id)) return;
+      if (state.promoted.contains(id)) return;
+      await _save(
+        QuickChatState(
+          expiries: state.expiries,
+          promoted: {...state.promoted, id},
+        ),
+      );
+    });
   }
 
   /// Forgets records for chats the gateway no longer lists.
@@ -177,33 +194,32 @@ class QuickChatStore {
   /// becomes one on its first turn — so dropping it here would silently make
   /// it durable. Only a record whose deadline has already passed at [now] may
   /// be pruned on absence.
-  Future<void> prune(
-    Set<String> liveSessionIds, {
-    required DateTime now,
-  }) async {
-    final state = await load();
-    bool keep(String id) {
-      if (liveSessionIds.contains(id)) return true;
-      final expiresAt = state.expiries[id];
-      // A promoted record has no deadline of its own; it is kept until its
-      // chat is gone, exactly like a live one.
-      if (expiresAt == null) return false;
-      return !now.isAfter(expiresAt);
-    }
+  Future<void> prune(Set<String> liveSessionIds, {required DateTime now}) {
+    return _serialized(() async {
+      final state = await load();
+      bool keep(String id) {
+        if (liveSessionIds.contains(id)) return true;
+        final expiresAt = state.expiries[id];
+        // A promoted record has no deadline of its own; it is kept until its
+        // chat is gone, exactly like a live one.
+        if (expiresAt == null) return false;
+        return !now.isAfter(expiresAt);
+      }
 
-    final expiries = <String, DateTime>{
-      for (final entry in state.expiries.entries)
-        if (keep(entry.key)) entry.key: entry.value,
-    };
-    final promoted = <String>{
-      for (final id in state.promoted)
-        if (keep(id)) id,
-    };
-    if (expiries.length == state.expiries.length &&
-        promoted.length == state.promoted.length) {
-      return;
-    }
-    await _save(QuickChatState(expiries: expiries, promoted: promoted));
+      final expiries = <String, DateTime>{
+        for (final entry in state.expiries.entries)
+          if (keep(entry.key)) entry.key: entry.value,
+      };
+      final promoted = <String>{
+        for (final id in state.promoted)
+          if (keep(id)) id,
+      };
+      if (expiries.length == state.expiries.length &&
+          promoted.length == state.promoted.length) {
+        return;
+      }
+      await _save(QuickChatState(expiries: expiries, promoted: promoted));
+    });
   }
 
   String _requireId(String sessionId) {

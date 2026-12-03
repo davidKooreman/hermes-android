@@ -320,6 +320,95 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Android left-edge back swipe keeps the sidebar open instead of opening then closing it',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final conn = SavedConnection(
+        id: 'c1',
+        label: 'Home',
+        host: '10.0.0.5',
+        port: 9119,
+        apiKey: '',
+        desktopGatewayUrl: 'http://10.0.0.5:9119',
+        singleLogin: true,
+        signInMethod: 'none',
+      );
+      final gateway = NextGenGateway(conn);
+      final navigator = GlobalKey<NavigatorState>();
+
+      Widget buildApp({required EdgeInsets systemGestureInsets}) {
+        return MaterialApp(
+          theme: nextGenTheme(
+            Brightness.light,
+            NextGenLook.instance,
+          ).copyWith(platform: TargetPlatform.android),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(systemGestureInsets: systemGestureInsets),
+            child: child!,
+          ),
+          home: NgScope(
+            connManager: ConnectionManager(prefs),
+            gateway: gateway,
+            connections: [conn],
+            switchTo: (_) async {},
+            addGateway: () async {},
+            signOut: (_) async {},
+            reload: () async {},
+            signInAgain: () async {},
+            child: NavigatorPopHandler(
+              onPopWithResult: (_) => navigator.currentState?.maybePop(),
+              child: Navigator(
+                key: navigator,
+                onGenerateInitialRoutes: (_, _) => [
+                  MaterialPageRoute<void>(builder: (_) => const NgMainPage()),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      // With Android gesture navigation active, a left-edge swipe followed by
+      // system Back must open the sidebar and leave it open (not drag-open
+      // and then immediately close in _onBack).
+      await tester.pumpWidget(
+        buildApp(
+          systemGestureInsets: const EdgeInsets.only(left: 24, right: 24),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      ScaffoldState scaffold() =>
+          tester.state<ScaffoldState>(find.byType(Scaffold).first);
+      expect(scaffold().isDrawerOpen, isFalse);
+
+      await tester.flingFrom(const Offset(4, 300), const Offset(160, 0), 800);
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(scaffold().isDrawerOpen, isTrue);
+
+      // A second back gesture closes it.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(scaffold().isDrawerOpen, isFalse);
+
+      // With 3-button navigation (no system left gesture inset), edge drag
+      // still opens the drawer.
+      await tester.pumpWidget(buildApp(systemGestureInsets: EdgeInsets.zero));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.flingFrom(const Offset(4, 300), const Offset(160, 0), 800);
+      await tester.pumpAndSettle();
+      expect(scaffold().isDrawerOpen, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      gateway.dispose();
+    },
+  );
+
   group('background results and runtime notices', () {
     late NextGenGateway gateway;
     late NgChatController chat;

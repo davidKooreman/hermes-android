@@ -106,16 +106,24 @@ class AndroidVoiceComposerAdapter implements VoiceComposerAdapter {
   ) async {
     await _cleanup;
     if (_disposed || intent != _intent || _releaseFailed) return;
-    await platform.recognizeOnce(
-      ownerId: ownerId,
-      generation: generation,
-      requestId: request,
-      purpose: VoiceRecognitionPurpose.manual,
-      localeId: locale,
-      listenForMs: 60000,
-      pauseForMs: 3000,
-      noSpeechTimeoutMs: null,
-    );
+    try {
+      await platform.recognizeOnce(
+        ownerId: ownerId,
+        generation: generation,
+        requestId: request,
+        purpose: VoiceRecognitionPurpose.manual,
+        localeId: locale,
+        listenForMs: 60000,
+        pauseForMs: manualDictationPauseFor.inMilliseconds,
+        noSpeechTimeoutMs: null,
+      );
+    } catch (_) {
+      if (intent == _intent && _requestId == request) {
+        _acceptResults = false;
+        _requestId = null;
+      }
+      rethrow;
+    }
   }
 
   void _event(VoicePlatformEvent event) {
@@ -138,11 +146,17 @@ class AndroidVoiceComposerAdapter implements VoiceComposerAdapter {
       case VoicePlatformEventType.recognitionEnded:
         _acceptResults = false;
         _requestId = null;
-        _onStatus?.call('done');
+        if (event.reason == 'error' || event.reason == 'deadline') {
+          _onError?.call('Speech recognition is unavailable');
+        } else if (event.reason == 'canceled') {
+          _onStatus?.call('stopped');
+        } else {
+          _onStatus?.call('done');
+        }
       case VoicePlatformEventType.stopped:
         _acceptResults = false;
         _requestId = null;
-        _onStatus?.call('notListening');
+        _onStatus?.call('stopped');
       case VoicePlatformEventType.error:
         _acceptResults = false;
         _requestId = null;
@@ -167,6 +181,7 @@ class AndroidVoiceComposerAdapter implements VoiceComposerAdapter {
         requestId: request,
       );
     }
+    if (_disposed || intent != _intent || _requestId != request) return;
     _acceptResults = false;
     _requestId = null;
   }

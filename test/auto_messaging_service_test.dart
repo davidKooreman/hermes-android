@@ -17,6 +17,8 @@ import 'package:hermes_android/core/services/normal_gateway_pending_store.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart'
+    show nextGenTurnActive;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/recording_turn_notification_sink.dart';
@@ -244,6 +246,68 @@ void main() {
     final seen =
         jsonDecode(f.manager.prefs.getString('nextgen.seen_chats.c')!) as Map;
     expect((seen['chats'] as Map).keys, ['stored']);
+  });
+
+  group('body tap open', () {
+    Future<(Fixture, List<(String, String)>)> openFixture() async {
+      final f = await Fixture.create(kind: 'open');
+      final opened = <(String, String)>[];
+      f.service.dispose();
+      f.service = AutoMessagingService(
+        manager: f.manager,
+        turns: f.turns,
+        channel: f.service.channel,
+        supported: true,
+        sessionFor: (_) => f.session,
+        // Any dashboard lookup is a regression: the root does its own.
+        lookup: (c, id, allowed, current) async {
+          f.lookups.add('${c.id}:$id');
+          throw StateError('dashboard unreachable');
+        },
+        onOpen: (c, id) async => opened.add((c.id, id)),
+      );
+      return (f, opened);
+    }
+
+    test(
+      'hands the exact chat to the root without a dashboard lookup',
+      () async {
+        final (f, opened) = await openFixture();
+        addTearDown(f.close);
+        await f.service.drain();
+        expect(opened, [('c', 'stored')]);
+        expect(f.lookups, isEmpty);
+        expect(f.sent, isEmpty);
+        expect(f.finished, 1);
+      },
+    );
+
+    test('is not swallowed by a running NextGen turn or replies off', () async {
+      final (f, opened) = await openFixture();
+      addTearDown(f.close);
+      nextGenTurnActive.value = true;
+      addTearDown(() => nextGenTurnActive.value = false);
+      notificationPrefs.value = notificationPrefs.value.copyWith(
+        kind: HermesNotificationKind.turnDone,
+        kindValue: false,
+      );
+      await f.service.drain();
+      expect(opened, [('c', 'stored')]);
+    });
+
+    test('revoked native token or changed account opens nothing', () async {
+      final (f, opened) = await openFixture();
+      addTearDown(f.close);
+      f.nativeCurrent = false;
+      await f.service.drain();
+      expect(opened, isEmpty);
+      expect(f.finished, 1);
+      final (g, gOpened) = await openFixture();
+      addTearDown(g.close);
+      g.secrets.value = jsonEncode({'api_key': 'changed'});
+      await g.service.drain();
+      expect(gOpened, isEmpty);
+    });
   });
   test(
     'disposal during held lookup cannot obtain an application owner',

@@ -10,6 +10,7 @@ class SetupInterfaceChoice extends StatelessWidget {
     required this.onSelected,
   });
 
+  /// The interface in use, highlighted. New installs run NextGen.
   final bool nextGen;
   final ValueChanged<bool> onSelected;
 
@@ -36,22 +37,23 @@ class SetupInterfaceChoice extends StatelessWidget {
                 style: SegmentedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                 ),
+                // NextGen first: it is the default for new installs.
                 segments: [
                   ButtonSegment<bool>(
-                    value: false,
-                    label: Text(
-                      l10n.setup_interface_classic,
-                      key: const Key('setup-interface-classic'),
-                    ),
-                    icon: const Icon(Icons.grid_view_outlined),
-                  ),
-                  ButtonSegment<bool>(
                     value: true,
-                    label: Text(
+                    label: _SegmentLabel(
                       l10n.setup_interface_nextgen,
-                      key: const Key('setup-interface-nextgen'),
+                      textKey: const Key('setup-interface-nextgen'),
                     ),
                     icon: const Icon(Icons.auto_awesome),
+                  ),
+                  ButtonSegment<bool>(
+                    value: false,
+                    label: _SegmentLabel(
+                      l10n.setup_interface_classic,
+                      textKey: const Key('setup-interface-classic'),
+                    ),
+                    icon: const Icon(Icons.grid_view_outlined),
                   ),
                 ],
                 selected: {nextGen},
@@ -65,10 +67,10 @@ class SetupInterfaceChoice extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
                 children: [
                   TextSpan(
-                    text: '${l10n.setup_interface_classic}: ',
+                    text: '${l10n.setup_interface_nextgen}: ',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  TextSpan(text: l10n.setup_interface_classic_description),
+                  TextSpan(text: l10n.setup_interface_nextgen_description),
                 ],
               ),
             ),
@@ -78,10 +80,10 @@ class SetupInterfaceChoice extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
                 children: [
                   TextSpan(
-                    text: '${l10n.setup_interface_nextgen}: ',
+                    text: '${l10n.setup_interface_classic}: ',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  TextSpan(text: l10n.setup_interface_nextgen_description),
+                  TextSpan(text: l10n.setup_interface_classic_description),
                 ],
               ),
             ),
@@ -97,4 +99,19 @@ class SetupInterfaceChoice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A segment label that shrinks to fit rather than breaking the word when
+/// large text meets a narrow screen.
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel(this.text, {required this.textKey});
+
+  final String text;
+  final Key textKey;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, key: textKey, maxLines: 1, softWrap: false),
+  );
 }

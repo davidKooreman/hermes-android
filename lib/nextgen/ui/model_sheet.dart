@@ -2,6 +2,8 @@
 // search, starred and recent models, then every configured provider.
 import 'package:flutter/material.dart';
 
+import '../../core/services/model_admin.dart';
+import '../../core/services/model_picker_visibility.dart';
 import '../data/chat_controller.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
@@ -24,6 +26,16 @@ List<(String, String)> get ngEfforts => [
 
 String ngEffortLabel(String? wire) =>
     ngEfforts.where((e) => e.$1 == wire).firstOrNull?.$2 ?? ngL.ng_default;
+
+/// `Ultra→Max` when the gateway stamps a different wire effort, otherwise the
+/// picked level. Nothing is inferred when the wire value is still unknown.
+String ngRouteEffortLabel(String? effort, String? wire) {
+  final clamp = reasoningEffortClamp(effort, wire);
+  if (clamp == null) return ngEffortLabel(effort);
+  final picked = ngEfforts.where((e) => e.$1 == clamp.picked).firstOrNull?.$2;
+  final sent = ngEfforts.where((e) => e.$1 == clamp.wire).firstOrNull?.$2;
+  return '${picked ?? clamp.picked}→${sent ?? clamp.wire}';
+}
 
 class NgModelChoice {
   final String provider;
@@ -100,6 +112,7 @@ class _ModelSheet extends StatefulWidget {
 class _ModelSheetState extends State<_ModelSheet> {
   List<NgProviderModels>? _providers;
   Set<String> _configuredSlugs = const {};
+  ModelPickerVisibility _visibility = ModelPickerVisibility.empty;
   String? _error;
   String _query = '';
   String? _providerFilter;
@@ -113,27 +126,23 @@ class _ModelSheetState extends State<_ModelSheet> {
 
   Future<void> _load() async {
     try {
-      final data = await NgScope.of(
-        context,
-      ).gateway.dashboard.getModelOptions();
-      final rows = data['providers'] is List ? data['providers'] as List : const [];
-      final slugs = <String>{
-        for (final row in rows)
-          // Mirror the gateway's explicit-only semantics: local-runtime rows
-          // are configured by existence and the MoA row only exists when the
-          // user opted in, so both stay even without a configured flag.
-          if (row is Map &&
-              (row['is_user_defined'] == true ||
-                  row['is_current'] == true ||
-                  row['source'] == 'local-runtime' ||
-                  row['source'] == 'virtual'))
-            (row['slug'] ?? row['id'] ?? '').toString(),
-      };
-      slugs.remove('');
+      final scope = NgScope.of(context);
+      // Automatic (the gateway's configured signal, trusted only when the
+      // dashboard confirms explicit_only) plus this connection and profile's
+      // Model picker settings decide which providers are offered.
+      final visibility = ModelPickerVisibilityStore.read(
+        scope.prefs,
+        ModelPickerVisibilityStore.identityOf(scope.connection),
+      );
+      final inventory = await loadModelPickerInventory(
+        ModelPickerSource.dashboard(scope.gateway.dashboard),
+        visibility: visibility,
+      );
       if (mounted) {
         setState(() {
-          _providers = parseModelOptions(data);
-          _configuredSlugs = slugs;
+          _providers = parseModelOptions(inventory.options);
+          _configuredSlugs = inventory.automaticallyConfiguredSlugs;
+          _visibility = visibility;
         });
       }
     } catch (e) {
@@ -215,36 +224,37 @@ class _ModelSheetState extends State<_ModelSheet> {
     final prefs = NgScope.of(context).prefs;
     final chat = widget.chat;
     final providers = _providers;
-    // Only providers the gateway flags as configured (user-defined or the
-    // current profile) are offered. A legacy payload without any flags, or
-    // a filter that would leave nothing to pick, keeps the full list.
+    // Automatic offers the providers the gateway reports as configured, and
+    // the user's Model picker settings adjust that (filterModelPickerChoices,
+    // shared with the Classic picker). The provider+model pair the session is
+    // pinned to always stays visible, but only that exact pair and only when
+    // it really exists in the inventory.
     List<NgProviderModels>? shownProviders;
+    var hiddenByUser = false;
     if (providers != null) {
-      shownProviders = providers;
-      if (_configuredSlugs.isNotEmpty) {
-        final filtered = [
+      final pinnedProvider = chat.provider;
+      final pinnedModel = chat.model;
+      final result = filterModelPickerChoices(
+        [
           for (final p in providers)
-            if (_configuredSlugs.contains(p.slug)) p,
-        ];
-        // The provider+model pair the session is pinned to stays visible
-        // even when its provider is not configured — but only that exact
-        // pair, and only when it really exists in the inventory.
-        final pinnedProvider = chat.provider;
-        final pinnedModel = chat.model;
-        if (pinnedProvider != null &&
-            pinnedModel != null &&
-            !filtered.any(
-              (p) => p.slug == pinnedProvider && p.models.contains(pinnedModel),
-            )) {
-          for (final p in providers) {
-            if (p.slug == pinnedProvider && p.models.contains(pinnedModel)) {
-              filtered.add(NgProviderModels(p.slug, p.name, [pinnedModel]));
-              break;
-            }
-          }
-        }
-        if (filtered.isNotEmpty) shownProviders = filtered;
+            for (final m in p.models) (provider: p.slug, model: m),
+        ],
+        automaticallyConfigured: _configuredSlugs,
+        visibility: _visibility,
+        pinned: pinnedProvider == null || pinnedModel == null
+            ? null
+            : (provider: pinnedProvider, model: pinnedModel),
+      );
+      final byProvider = <String, List<String>>{};
+      for (final pair in result.visible) {
+        byProvider.putIfAbsent(pair.provider, () => []).add(pair.model);
       }
+      shownProviders = [
+        for (final p in providers)
+          if (byProvider[p.slug] case final models?)
+            NgProviderModels(p.slug, p.name, models),
+      ];
+      hiddenByUser = result.hiddenByUser;
     }
     final visibleProviders = [
       for (final p in shownProviders ?? const <NgProviderModels>[])
@@ -429,7 +439,9 @@ class _ModelSheetState extends State<_ModelSheet> {
             Padding(
               padding: const EdgeInsets.all(20),
               child: Text(
-                ngL.ng_no_providers_are_set_up_on,
+                hiddenByUser
+                    ? ngL.model_picker_all_hidden
+                    : ngL.ng_no_providers_are_set_up_on,
                 style: NgType.bodySmall.copyWith(color: c.text3),
               ),
             )

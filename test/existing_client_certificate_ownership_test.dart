@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +41,7 @@ class _Paths extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => support.path;
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final files = <PlatformFile>[];
 
   @override
@@ -50,10 +51,10 @@ class _Picker extends FilePicker {
     FileType type = FileType.any,
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = false,
     int compressionQuality = 0,
     bool allowMultiple = false,
     bool withData = false,
+    bool cancelUploadOnWindowBlur = true,
     bool withReadStream = false,
     bool lockParentWindow = false,
     bool readSequential = false,
@@ -119,11 +120,11 @@ class _ExistingEditor {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     final oldPaths = PathProviderPlatform.instance;
-    final oldPicker = FilePicker.platform;
+    final oldPicker = FilePickerPlatform.instance;
     addTearDown(() async {
       releaseValidation();
       PathProviderPlatform.instance = oldPaths;
-      FilePicker.platform = oldPicker;
+      FilePickerPlatform.instance = oldPicker;
       await server.close();
       await controller.close();
       if (support.existsSync()) await support.delete(recursive: true);
@@ -134,7 +135,7 @@ class _ExistingEditor {
       validationRelease = Completer<void>();
       support = await Directory.systemTemp.createTemp('existing-certificate-');
       PathProviderPlatform.instance = _Paths(support);
-      FilePicker.platform = picker;
+      FilePickerPlatform.instance = picker;
       files = ClientCertificateService(supportDirectory: () async => support);
       original = await _identity(files, 'existing X');
       server = MutualTlsFixture();
@@ -292,7 +293,7 @@ class _ExistingEditor {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  FilePicker.platform = _Picker();
+  FilePickerPlatform.instance = _Picker();
 
   for (final separateFiles in [false, true]) {
     for (final rotate in [false, true]) {

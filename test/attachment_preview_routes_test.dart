@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:file_picker/src/platform/file_picker_method_channel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_voice_composer_adapter.dart';
+import 'support/markdown_file_fixture.dart';
 
 const _session = Session(
   id: 'preview-session',
@@ -98,7 +101,7 @@ class _Assets implements ChatAssetsDataSource {
   );
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final names = <String?>[];
   final payloads = <Uint8List?>[];
 
@@ -197,7 +200,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
-    FilePicker.platform = picker = _Picker();
+    FilePickerPlatform.instance = picker = _Picker();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/image_picker'),
@@ -205,7 +208,7 @@ void main() {
         );
   });
   tearDown(() {
-    FilePicker.platform = FilePickerIO();
+    FilePickerPlatform.instance = MethodChannelFilePicker();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/image_picker'),
@@ -214,6 +217,34 @@ void main() {
   });
 
   for (final surface in ['Chat', 'Assets']) {
+    testWidgets(
+      '$surface opens Markdown, toggles original source and saves original bytes',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = markdownViewport;
+        addTearDown(tester.view.reset);
+        const path = '/gateway/field report.MaRkDoWn';
+        final files = _Files(utf8.encode(markdownFixture));
+        await _open(tester, surface, path, files);
+        expect(files.paths, isEmpty);
+        await tester.ensureVisible(find.text('field report.MaRkDoWn'));
+        await tester.tap(find.text('field report.MaRkDoWn'));
+        await tester.pumpAndSettle();
+        await verifyMarkdownPreview(tester);
+        await tester.tap(find.byKey(const Key('attachment-preview-save')));
+        await tester.pumpAndSettle();
+        expect(picker.names, ['field report.MaRkDoWn']);
+        expect(
+          picker.payloads.single,
+          orderedEquals(utf8.encode(markdownFixture)),
+        );
+        expect(files.paths, [path]);
+        await tester.tap(find.byKey(const Key('attachment-preview-close')));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: markdownPlatforms,
+    );
     for (final extension in ['docx', 'mp4']) {
       testWidgets(
         '$surface routes $extension to its viewer, saves original bytes '

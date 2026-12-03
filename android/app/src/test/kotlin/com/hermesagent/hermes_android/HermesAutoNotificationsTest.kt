@@ -150,4 +150,47 @@ class HermesAutoNotificationsTest {
         receive("invented")
         assertNull(HermesAutoNotifications.claim(context))
     }
+    private fun expire(token: String, vararg fields: String) {
+        val state = MobilePushStore.read(context)
+        val row = state.getJSONObject("auto_notifications").getJSONObject(token)
+        fields.forEach { row.put(it, 1) }
+        MobilePushStore.write(context, state)
+    }
+    @Test fun tappedOpenSurvivesItsOwnNotificationCleanupButNotAccountChange() {
+        post(); val token = token()
+        receive(token, HermesAutoNotifications.OPEN)
+        // NextGen clears its posted reply notifications as the app resumes,
+        // which is exactly when the tap is being delivered.
+        HermesAutoNotifications.cancel(context, 0x10000001)
+        val claim = HermesAutoNotifications.claim(context)!!
+        assertEquals("open", claim["kind"])
+        assertEquals("stored", claim["sessionId"])
+        HermesAutoNotifications.cancel(context, 0x10000001)
+        assertTrue(HermesAutoNotifications.current(context, token))
+        MobilePushBridge.command(context, "beginConnectionChange", mapOf("mutation" to "m", "connections" to listOf("c")))
+        assertFalse(HermesAutoNotifications.current(context, token))
+        MobilePushBridge.command(context, "endConnectionChange", mapOf("mutation" to "m"))
+    }
+    @Test fun cleanupStillRevokesAnUntappedNotification() {
+        post(); val untapped = token()
+        HermesAutoNotifications.cancel(context, 0x10000001)
+        receive(untapped, HermesAutoNotifications.OPEN)
+        assertNull(HermesAutoNotifications.claim(context))
+    }
+    @Test fun bodyTapStillOpensAfterTheReplyWindow() {
+        post(); val token = token()
+        expire(token, "expires")
+        receive(token) // A late spoken reply is refused and leaves the record issued.
+        assertNull(HermesAutoNotifications.claim(context))
+        receive(token, HermesAutoNotifications.OPEN)
+        val claim = HermesAutoNotifications.claim(context)!!
+        assertEquals("open", claim["kind"])
+        assertTrue(HermesAutoNotifications.current(context, token))
+    }
+    @Test fun bodyTapWindowStillEnds() {
+        post(); val token = token()
+        expire(token, "expires", "openExpires")
+        receive(token, HermesAutoNotifications.OPEN)
+        assertNull(HermesAutoNotifications.claim(context))
+    }
 }

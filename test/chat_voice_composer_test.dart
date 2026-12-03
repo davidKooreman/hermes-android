@@ -233,7 +233,163 @@ void main() {
       await tester.pump();
       expect(voice.stopCount, 1);
       expect(find.byKey(VoiceComposerIndicator.indicatorKey), findsNothing);
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsNothing,
+      );
       await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'natural end shows paused continuation, explicit tap resumes without loss, explicit Send clears banner',
+    (tester) async {
+      final voice = FakeVoiceComposerAdapter();
+      var submitCount = 0;
+      String? submittedText;
+      await _pumpChat(
+        tester,
+        voice: voice,
+        remoteSubmit:
+            ({
+              required sessionId,
+              required text,
+              required onEvent,
+              required onSent,
+            }) async {
+              onSent();
+              submitCount += 1;
+              submittedText = text;
+            },
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+
+      await tester.enterText(find.byType(TextField), 'Intro.');
+      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.pump();
+      voice.emitFinal('First thought.');
+      await tester.pump();
+
+      expect(field.controller!.text, 'Intro. First thought.');
+      expect(find.byKey(VoiceComposerIndicator.indicatorKey), findsNothing);
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Dictation paused — tap to continue'),
+        findsOneWidget,
+      );
+      expect(voice.listenCount, 1);
+      expect(submitCount, 0);
+
+      // Explicit tap on continuation indicator resumes without losing/duplicating.
+      await tester.tap(find.byKey(VoiceComposerPausedIndicator.continueKey));
+      await tester.pump();
+      expect(voice.listenCount, 2);
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsNothing,
+      );
+      expect(find.byKey(VoiceComposerIndicator.indicatorKey), findsOneWidget);
+
+      voice.emitFinal('Second thought.');
+      await tester.pump();
+      expect(field.controller!.text, 'Intro. First thought. Second thought.');
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsOneWidget,
+      );
+      expect(submitCount, 0);
+
+      // Explicit Send submits once and clears the paused indicator.
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(submitCount, 1);
+      expect(submittedText, 'Intro. First thought. Second thought.');
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'empty/no-speech never shows paused indicator; dismiss hides it while keeping draft',
+    (tester) async {
+      final voice = FakeVoiceComposerAdapter();
+      await _pumpChat(tester, voice: voice);
+      final field = tester.widget<TextField>(find.byType(TextField));
+
+      await tester.enterText(find.byType(TextField), 'Existing draft');
+      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.pump();
+      voice.emitStatus('done');
+      await tester.pump();
+
+      expect(field.controller!.text, 'Existing draft');
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsNothing,
+      );
+
+      // After real speech, dismiss removes banner while preserving draft.
+      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.pump();
+      voice.emitFinal('added');
+      await tester.pump();
+      expect(field.controller!.text, 'Existing draft added');
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(VoiceComposerPausedIndicator.dismissKey));
+      await tester.pump();
+      expect(
+        find.byKey(VoiceComposerPausedIndicator.indicatorKey),
+        findsNothing,
+      );
+      expect(field.controller!.text, 'Existing draft added');
+    },
+  );
+
+  testWidgets(
+    'paused continuation stays accessible without overflow at narrow width and 2x text scale',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final voice = FakeVoiceComposerAdapter();
+      final semantics = tester.ensureSemantics();
+
+      await _pumpChat(tester, voice: voice, textScale: 2);
+      await tester.tap(find.bySemanticsLabel('Start voice input'));
+      await tester.pump();
+      voice.emitFinal('Compact draft');
+      await tester.pump();
+
+      expect(
+        find.bySemanticsLabel('Dictation paused — tap to continue'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Dismiss'), findsOneWidget);
+      expect(find.bySemanticsLabel('Start voice input'), findsOneWidget);
+      expect(find.byTooltip('Send'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(
+        find.bySemanticsLabel('Dictation paused — tap to continue'),
+      );
+      await tester.pump();
+      expect(voice.listenCount, 2);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(VoiceComposerIndicator.cancelKey));
+      await tester.pump();
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },

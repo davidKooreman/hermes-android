@@ -1,0 +1,1 @@
+Ares 5.0.3: when speech recognition ends after you speak, your text stays in the draft. Choose Continue to add more, then send when you're ready. Ares asks for a longer pause, but your speech service may still stop sooner. Listening never restarts and messages never send automatically.

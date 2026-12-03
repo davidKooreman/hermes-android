@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:file_picker/src/platform/file_picker_method_channel.dart';
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -32,7 +34,7 @@ class _Files extends Fake implements RemoteFilesDataSource {
   }
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final names = <String?>[];
   final payloads = <Uint8List?>[];
   final types = <FileType>[];
@@ -93,10 +95,10 @@ void main() {
   final png = image.encodePng(image.Image(width: 2, height: 2));
   setUp(() {
     picker = _Picker();
-    FilePicker.platform = picker;
+    FilePickerPlatform.instance = picker;
   });
   tearDown(() {
-    FilePicker.platform = FilePickerIO();
+    FilePickerPlatform.instance = MethodChannelFilePicker();
     debugDefaultTargetPlatformOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(AttachmentPdfDocument.channel, null);
@@ -235,31 +237,31 @@ void main() {
     },
   );
 
-  testWidgets(
-    'text and Markdown are selectable inert text and popup Save reuses bytes',
-    (tester) async {
-      const source =
-          '# Report\n![remote](https://example.invalid/private.png)\n<script>fetch("https://example.invalid")</script>';
-      final files = _Files(utf8.encode(source));
-      await tester.pumpWidget(_host(() => files, path: '/gateway/report.md'));
-      await tester.tap(find.text('report.md'));
-      await tester.pumpAndSettle();
-      final text = tester.widget<SelectableText>(
-        find.byKey(const Key('attachment-text-preview')),
-      );
-      expect(text.data, source);
-      expect(find.byType(Image), findsNothing);
-      expect(find.byType(Dialog), findsOneWidget);
-      await tester.tap(find.byKey(const Key('attachment-preview-save')));
-      await tester.pumpAndSettle();
-      expect(picker.names, ['report.md']);
-      expect(picker.payloads.single, utf8.encode(source));
-      expect(files.paths.length, 1);
-      expect(find.byKey(const Key('attachment-preview-share')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('attachment-preview-close')));
-      await tester.pumpAndSettle();
-    },
-  );
+  testWidgets('plain text stays literal and popup Save reuses bytes', (
+    tester,
+  ) async {
+    const source =
+        '# Report\n![remote](https://example.invalid/private.png)\n<script>fetch("https://example.invalid")</script>';
+    final files = _Files(utf8.encode(source));
+    await tester.pumpWidget(_host(() => files));
+    await tester.tap(find.text('report.txt'));
+    await tester.pumpAndSettle();
+    final text = tester.widget<SelectableText>(
+      find.byKey(const Key('attachment-text-preview')),
+    );
+    expect(text.data, source);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tap(find.byKey(const Key('attachment-preview-save')));
+    await tester.pumpAndSettle();
+    expect(picker.names, ['report.txt']);
+    expect(find.text('Source'), findsNothing);
+    expect(picker.payloads.single, utf8.encode(source));
+    expect(files.paths.length, 1);
+    expect(find.byKey(const Key('attachment-preview-share')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('attachment-preview-close')));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets(
     'image opens zoom preview and keeps the existing cinema exception',
@@ -672,8 +674,108 @@ void main() {
     },
   );
 
+  test('PDF preview gating names exactly the platforms with a renderer', () {
+    expect(
+      {
+        for (final platform in TargetPlatform.values)
+          platform: attachmentPdfPreviewSupported(
+            platform: platform,
+            isWeb: false,
+          ),
+      },
+      {
+        TargetPlatform.android: true,
+        TargetPlatform.iOS: true,
+        TargetPlatform.macOS: true,
+        TargetPlatform.windows: true,
+        // pdfx has no Linux implementation and the Linux runner registers no
+        // attachment_pdf channel; Linux is deferred out of 5.0.0.
+        TargetPlatform.linux: false,
+        TargetPlatform.fuchsia: false,
+      },
+    );
+    for (final platform in TargetPlatform.values) {
+      expect(
+        attachmentPdfPreviewSupported(platform: platform, isWeb: true),
+        isFalse,
+      );
+    }
+  });
+
   testWidgets(
-    'non-Android PDF fallback does not call a missing native renderer',
+    'iOS and macOS PDF previews use the native Apple channel renderer',
+    (tester) async {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AttachmentPdfDocument.channel,
+        (call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'open' => {'id': 'apple-pdf', 'pageCount': 1},
+            'render' => {
+              'bytes': Uint8List.fromList(png),
+              'width': 2,
+              'height': 2,
+            },
+            _ => null,
+          };
+        },
+      );
+      await tester.pumpWidget(
+        _host(() => _Files(utf8.encode('%PDF-fixture')), path: '/report.pdf'),
+      );
+      await tester.tap(find.text('report.pdf'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('attachment-pdf-preview')), findsOneWidget);
+      expect(find.text('Page 1 of 1'), findsOneWidget);
+      expect(find.textContaining('PDF previews aren'), findsNothing);
+      expect(calls.map((c) => c.method), ['open', 'render']);
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await tester.pumpAndSettle();
+      expect(calls.last.method, 'close');
+      expect(calls.last.arguments, {'id': 'apple-pdf'});
+    },
+    variant: TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.macOS}),
+  );
+
+  testWidgets(
+    'Windows PDF previews render in-process, never via the native channel',
+    (tester) async {
+      var nativeCalls = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        AttachmentPdfDocument.channel,
+        (_) async {
+          nativeCalls++;
+          return null;
+        },
+      );
+      final windowsOpens = <List<int>>[];
+      AttachmentPdfDocument.debugOpenWindowsData = (bytes) async {
+        windowsOpens.add(bytes);
+        throw PlatformException(code: 'no_pdfium_on_test_host');
+      };
+      addTearDown(() => AttachmentPdfDocument.debugOpenWindowsData = null);
+      await tester.pumpWidget(
+        _host(() => _Files(utf8.encode('%PDF-fixture')), path: '/report.pdf'),
+      );
+      await tester.tap(find.text('report.pdf'));
+      await tester.pumpAndSettle();
+      // Not gated: the in-process pdfx renderer was asked to open exactly
+      // the downloaded bytes. Its failure here is reported honestly.
+      expect(windowsOpens, [utf8.encode('%PDF-fixture')]);
+      expect(find.textContaining('PDF previews aren'), findsNothing);
+      expect(
+        find.textContaining('This PDF could not be previewed'),
+        findsOneWidget,
+      );
+      expect(nativeCalls, 0);
+      expect(find.byKey(const Key('attachment-preview-save')), findsOneWidget);
+    },
+    variant: TargetPlatformVariant({TargetPlatform.windows}),
+  );
+
+  testWidgets(
+    'Linux PDF fallback does not call a missing native renderer',
     (tester) async {
       var nativeCalls = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -687,13 +789,17 @@ void main() {
       await tester.tap(find.text('report.pdf'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('PDF previews are available on Android'),
+        find.text(
+          "PDF previews aren't available on this platform. "
+          'You can still save or share this file.',
+        ),
         findsOneWidget,
       );
+      expect(find.byKey(const Key('attachment-pdf-preview')), findsNothing);
       expect(nativeCalls, 0);
       expect(find.byKey(const Key('attachment-preview-save')), findsOneWidget);
     },
-    variant: TargetPlatformVariant({TargetPlatform.iOS}),
+    variant: TargetPlatformVariant({TargetPlatform.linux}),
   );
 
   testWidgets(

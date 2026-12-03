@@ -2,45 +2,107 @@
   <img src="assets/icon/icon.png" alt="Ares app icon" width="144">
 </p>
 
+<h1 align="center">Ares</h1>
+
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android&amp;utm_source=github&amp;utm_campaign=ares_readme" target="_blank">
-    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60">
-  </a>
-  <a href="https://f-droid.org/packages/com.hermesagent.hermes_android/" target="_blank">
-    <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="60">
-  </a>
+  <strong>One Hermes Agent app on Android, iPhone, iPad, Mac and Windows.</strong><br>
+  Free and open source. Formerly Hermes Android.
 </p>
 
 <p align="center">
-  <a href="https://buymeacoffee.com/rusty4" target="_blank">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50">
-  </a>
+  <a href="https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android&amp;utm_source=github&amp;utm_campaign=ares_readme"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60"></a>
+  <a href="https://f-droid.org/packages/com.hermesagent.hermes_android/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="60"></a>
+</p>
+<p align="center">
+  <a href="https://apps.apple.com/app/ares-hermes-client/id6838264591"><img src="docs/images/badges/app-store.svg" alt="Download on the App Store" height="44"></a>
+  &nbsp;
+  <a href="https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac"><img src="docs/images/badges/mac-app-store.svg" alt="Download on the Mac App Store" height="44"></a>
+  &nbsp;
+  <a href="https://apps.microsoft.com/detail/9nc2ds1m30dd"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="44"></a>
 </p>
 
 <p align="center">
-  Ares (formerly Hermes Android) is free and open source. If it is useful to you, you can
-  <a href="https://buymeacoffee.com/rusty4">buy me a coffee</a> — entirely optional,
-  and it never gates a feature.
+  <a href="https://samrusselltech.net/apps/ares/"><strong>Website</strong></a> ·
+  <a href="https://github.com/rusty4444/ares/releases/latest"><strong>Downloads</strong></a> ·
+  <a href="docs/video/ares-5.0-announcement.mp4"><strong>5.0 video</strong></a> ·
+  <a href="CHANGELOG.md"><strong>Changelog</strong></a> ·
+  <a href="PRIVACY.md"><strong>Privacy</strong></a>
 </p>
 
-[![Ares 4.0.0 showcase: Classic and NextGen](docs/video/ares-4.0-poster.png)](docs/video/ares-4.0-showcase.mp4)
+[![Watch the Ares 5.0 announcement video](docs/video/ares-5.0-poster.jpg)](docs/video/ares-5.0-announcement.mp4)
 
-**[Watch the 80 second showcase](docs/video/ares-4.0-showcase.mp4).** No voiceover. The score is original synthwave written for this film. It was recorded on the production-signed [4.0.0-rc.7](https://github.com/rusty4444/hermes-android/releases/tag/v4.0.0-rc.7) build during the candidate cycle, with illustrative fixture chats. **4.0.19** is the latest stable release. NextGen adapts the [Kyllene](https://github.com/Giton22/kyllene) design by Giton22 (MIT).
+**[Watch the Ares 5.0 announcement](docs/video/ares-5.0-announcement.mp4)** (1 min 36 s, with sound; also on [the website](https://samrusselltech.net/apps/ares/)). Ares and Hermes fight the bugs in a black-and-white anime opening, then the film tours what is new in 5.0. The anime was made with Adobe Firefly, the song is an original written for the film, and the app screens are rendered from the real app with sample data.
 
-# Ares - formerly Hermes Android v4.0.19
+## One app, every screen
 
-> **Hermes Android is now Ares.** In 4.0.0 the app is called "Ares - formerly
-> Hermes Android", and the launcher label is Ares. **4.0.19** is the latest
-> stable release. The package
-> `com.hermesagent.hermes_android` and the signing key are unchanged, so the
-> update installs over the existing app. It still connects to
-> [Hermes Agent](https://hermes-agent.nousresearch.com/).
+Ares is a client for [Hermes Agent](https://hermes-agent.nousresearch.com/), the open-source agent from [Nous Research](https://nousresearch.com/). You run Hermes on your own machine; Ares connects to it over your home network, Tailscale or HTTPS.
 
-Android client for [Hermes Agent](https://hermes-agent.nousresearch.com/) — chat with your Hermes sessions from a phone or tablet over local Wi-Fi or a private Tailscale network.
+**Ares 5.0 is one app on every platform.** Android, iPhone, iPad, Mac and Windows run the same Flutter code, with the same Classic and NextGen layouts, the same parallel workspace, Kanban board, live voice, terminals and gateway tools. Your chats live on your Hermes server, so a session you start at your desk is there when you open Ares on your phone. Each platform adds what makes sense there: background push on Android, Keychain sign-in and Approve/Deny notifications on Apple devices, and a tray icon, global hotkey and native toasts on Windows.
+
+| Platform | Get it | Requires |
+| --- | --- | --- |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android&amp;utm_source=github&amp;utm_campaign=ares_readme) · [F-Droid](https://f-droid.org/packages/com.hermesagent.hermes_android/) · [APK](https://github.com/rusty4444/ares/releases/latest) | Android 7.0 or later |
+| iPhone and iPad | [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) · [IPA for sideloading](https://github.com/rusty4444/ares/releases/latest) | iOS / iPadOS 15.0 or later |
+| Mac | [Mac App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac) · [DMG](https://github.com/rusty4444/ares/releases/latest) | macOS 13.0 or later, Apple silicon |
+| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd) · [Installer](https://github.com/rusty4444/ares/releases/latest) | Windows 10 (1809) or 11, x64 |
+| Linux | Planned for a later release | |
+
+The App Store listing is one free download for iPhone, iPad and Mac. F-Droid builds from source and can lag the other stores.
 
 ## Screenshots
 
-Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Classic and NextGen ship in the same app. Each Classic shot uses a different palette. Each NextGen shot uses a different accent. The chats, jobs and insight figures are illustrative fixture data. See [capture details](docs/screenshots/4.0.0-rc.7/README.md). The [3.0.0 gallery](docs/screenshots/3.0.0/README.md) stays on disk for history.
+Ares 5.0 rendered from the production Flutter widgets with fictional sample data ([provenance](docs/screenshots/5.0.0/README.md)). The same app on every screen:
+
+### Phone
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/iphone-03-parallel-workspaces.webp" width="200" alt="Parallel workspace on a phone"><br><sub>Parallel workspace</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/iphone-04-kanban-board.webp" width="200" alt="Kanban board on a phone"><br><sub>Kanban board</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/iphone-08-kanban-dock.webp" width="200" alt="Kanban cards in a chat on a phone"><br><sub>Kanban in the chat</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/iphone-01-nextgen-chat.webp" width="200" alt="NextGen chat on a phone"><br><sub>NextGen chat</sub></td>
+  </tr>
+</table>
+
+### iPad
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/ipad-03-parallel-workspaces.webp" width="380" alt="Two chats side by side on iPad"><br><sub>Two chats side by side</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/ipad-04-kanban-board.webp" width="380" alt="Kanban board on iPad"><br><sub>Kanban board</sub></td>
+  </tr>
+</table>
+
+### Mac
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/mac-03-parallel-workspaces.webp" width="420" alt="Parallel workspace on a Mac"><br><sub>Parallel workspace</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/mac-04-kanban-board.webp" width="420" alt="Kanban board on a Mac"><br><sub>Kanban board</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/mac-08-kanban-dock.webp" width="420" alt="Kanban cards in a chat on a Mac"><br><sub>Kanban in the chat</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/mac-00-home.webp" width="420" alt="Ares home screen on a Mac"><br><sub>Home</sub></td>
+  </tr>
+</table>
+
+### Windows
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/windows-03-parallel-workspaces.webp" width="420" alt="Parallel workspace on Windows"><br><sub>Parallel workspace</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/windows-04-kanban-board.webp" width="420" alt="Kanban board on Windows"><br><sub>Kanban board</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/5.0.0/windows-08-kanban-dock.webp" width="420" alt="Kanban cards in a chat on Windows"><br><sub>Kanban in the chat</sub></td>
+    <td align="center"><img src="docs/screenshots/5.0.0/windows-06-settings-nextgen.webp" width="420" alt="NextGen settings on Windows"><br><sub>Settings, regrouped</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>Earlier galleries (Ares 4.0 on Android)</summary>
+
+Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each Classic shot uses a different palette and each NextGen shot a different accent. The chats, jobs and insight figures are illustrative fixture data. See [capture details](docs/screenshots/4.0.0-rc.7/README.md). The [3.0.0 gallery](docs/screenshots/3.0.0/README.md) stays on disk for history. The [4.0 showcase film](docs/video/ares-4.0-showcase.mp4) is kept too.
 
 ### Classic
 
@@ -84,33 +146,33 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Clas
   </tr>
 </table>
 
-[![Hermes Android 3.0.0 announcement](docs/images/hermes-android-3.0.0-hero.jpg)](https://github.com/rusty4444/hermes-android/releases/tag/v3.0.0)
+</details>
 
-> **v2.0.0** merges the community Remote Gateway edition contributed by
-> [@CristianGCiocoi](https://github.com/CristianGCiocoi), with review and
-> testing from [@AI-Guru](https://github.com/AI-Guru) and
-> [@grunjol](https://github.com/grunjol). The merge brings a unified Desktop
-> Gateway JSON-RPC transport, per-chat model selection, multi-attachment uploads,
-> durable turn recovery, voice dictation, and a comprehensive test suite.
-> See [CHANGELOG.md](CHANGELOG.md) for the full list and the
-> [merge PR thread](https://github.com/rusty4444/hermes-android/issues/81) for
-> the community discussion.
+<p align="center">
+  Ares is free and open source. If it is useful to you, you can
+  <a href="https://buymeacoffee.com/rusty4">buy me a coffee</a>. It is entirely optional
+  and never gates a feature.<br>
+  <a href="https://buymeacoffee.com/rusty4"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="40"></a>
+</p>
 
 ## Current release
 
-**4.0.19** (base build **3075**) is the latest stable release. Its ABI splits are
-`30751`, `30752` and `30753`, each above the highest published 4.0.18
-split (`30743`). The production package and signer are unchanged. Install over
-the existing app; do not uninstall or clear app data. 4.0.19 narrows the
-chat model pickers to the providers actually configured on the gateway.
+**5.0.3** (base build **5003**) is the current release, for Android, iOS, iPadOS, macOS and Windows. 5.0.3 keeps dictated text when speech recognition ends and offers Continue so you can add more before sending. 5.0.2 keeps unsent text as a draft, including in a new chat. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe on Android. The 5.0 line adds the parallel workspace, terminals and the Hermes CLI, the gateway fleet, remote profiles, Bots and Kanban, GPT-Live voice, session history and rewind, Model picker settings and native Windows notifications. Linux is planned for a later release.
 
-| Download | Device | Version code |
+The stores are the easiest way to install and update. Each GitHub release also carries direct downloads:
+
+| Download | For | Notes |
 | --- | --- | --- |
-| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v4.0.19/app-arm64-v8a-release.apk) | Most current Android phones/tablets | `30752` |
-| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v4.0.19/app-armeabi-v7a-release.apk) | Older 32-bit ARM devices | `30751` |
-| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v4.0.19/app-x86_64-release.apk) | x86_64 Android devices/emulators | `30753` |
+| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `50032` |
+| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `50031` |
+| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `50033` |
+| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Installs for the current user, no admin rights. Unsigned, so SmartScreen asks before it runs. Same files as the Store build. |
+| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-macOS.dmg) | macOS 13.0 or later, Apple silicon | Signed with Developer ID and notarised by Apple. |
+| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Unsigned, for sideloading with AltStore or Sideloadly, which sign it with your own Apple ID. Most people should use the App Store. |
 
-[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v4.0.19) · [4.0.19 release notes](docs/releases/4.0.19.md) · [Full changelog](CHANGELOG.md)
+[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.0.3) · [5.0.3 release notes](docs/releases/5.0.3.md) · [Full changelog](CHANGELOG.md)
+
+The Android package `com.hermesagent.hermes_android` and its signing key are unchanged since Hermes Android, so every update installs over the existing app. Do not uninstall or clear app data first.
 
 Debug builds use the separate `com.hermesagent.hermes_android.dev` package and Android debug certificate. Older production APKs have lower version codes; downgrading can require uninstalling and restoring a backup.
 
@@ -123,7 +185,7 @@ Debug builds use the separate `com.hermesagent.hermes_android.dev` package and A
 
 ### Updates
 
-Ares does not check for updates and cannot install them. Update through the store you installed it from (Google Play or F-Droid), or download the APK for your device from the [GitHub releases page](https://github.com/rusty4444/ares/releases) and install it over the existing app. Builds up to 4.0.17 not installed from Google Play checked GitHub Releases on launch and could download and install an update; later versions have no update check, no installer and no Android permission to install packages. A GitHub APK installs over an existing copy only when that copy also came from GitHub releases: other channels may sign with a different key.
+Ares does not check for updates and cannot install them. Update through the store you installed it from (Google Play, F-Droid, the App Store or the Microsoft Store), or download the new file for your device from the [GitHub releases page](https://github.com/rusty4444/ares/releases) and install it over the existing app. Builds up to 4.0.17 not installed from Google Play checked GitHub Releases on launch; later versions have no update check, no installer and no Android permission to install packages. A GitHub APK installs over an existing copy only when that copy also came from GitHub releases: other channels may sign with a different key.
 
 The separate Play AAB is built with `ARES_PLAY_BUILD=true` and `--dart-define=ARES_PLAY_BUILD=true`. Every distribution links the [privacy policy](PRIVACY.md) and provides an AI-output report action.
 
@@ -327,45 +389,36 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
-## What's new in v4.0.19
+## What's new in v5.0.3
 
-- **Chat model pickers list only configured providers (#381).** In both
-  Classic and NextGen, the picker now shows only the LLMs from providers you
-  actually configured on the gateway — on a typical gateway ~170 models across
-  five providers become the ~10 that are yours — instead of dumping the whole
-  provider catalog. A pinned provider/model pair stays visible and selected,
-  managed local-runtime and MoA rows stay visible, and the picker falls back
-  to the full list when the gateway sends no flags or the filter would leave
-  it empty. The cron picker, model management screen and NextGen models page
-  are unchanged.
+- **Continue dictation.** When speech recognition ends after you speak, your
+  text stays in the draft. Choose **Continue** to add more, then send when
+  you're ready. Ares asks for a longer pause before stopping, but the speech
+  service may still end sooner. It never restarts or sends automatically.
 
-See [4.0.19 release notes](docs/releases/4.0.19.md).
+See [5.0.3 release notes](docs/releases/5.0.3.md).
 
-## What's new in v4.0.18
+## What's new in v5.0.2
 
-- **No in-app updater (#379).** Ares no longer checks GitHub for a newer
-  version, prompts on launch, or downloads and installs an APK. Update through
-  the store you installed it from, or from the
-  [releases page](https://github.com/rusty4444/ares/releases). The Android
-  permission to install packages is gone, and the update controls have left
-  **Settings → About**.
+- **Typed messages are drafts.** Unsent text stays in its chat when you switch
+  to another chat and back. A new chat you leave without sending is no longer
+  lost: the next new chat continues it. Sending or clearing the text ends it.
 
-See [4.0.18 release notes](docs/releases/4.0.18.md).
+See [5.0.2 release notes](docs/releases/5.0.2.md).
 
-## What's new in v4.0.17
+## What's new in v5.0.1
 
-- **Parked Android Automotive preview (#376).** Isolated packaging for the
-  Android Automotive target under the existing Ares application id, with
-  driver-display checks, text-first preview handling across media and update
-  boundaries, and CI-verified Play-bundle checks. The phone release package
-  and the Play listing are unchanged; the preview is parked and not published
-  to either Play track.
+- **What's new after an update.** The first launch after an update shows what
+  changed, once, in Classic and NextGen and in every app language. The 5.0.1
+  screen also lists what 5.0.0 added.
+- **Left-edge back swipe on Android.** Swiping back from the left edge in
+  NextGen opened the sidebar and closed it again at once. It now stays open.
 
-See [4.0.17 release notes](docs/releases/4.0.17.md).
+See [5.0.1 release notes](docs/releases/5.0.1.md).
 
 ## Features
 
-- **Hermes chat on Android** — browse sessions, create new chats, and send prompts to your Hermes Agent.
+- **Hermes chat everywhere:** browse sessions, create new chats and send prompts to your Hermes Agent from Android, iPhone, iPad, Mac or Windows.
 - **Streaming responses:** Remote Gateway chat uses JSON-RPC over WebSocket;
   REST chat uses `POST /v1/chat/completions` with SSE. Live text, exposed reasoning
   and tool activity keep their receipt order without changing request history.
@@ -426,20 +479,19 @@ and connect to its port (9119 by default).
 
 ### Prerequisites
 
-- Android device or emulator (Android 8+).
+- A device running Ares: Android 7.0+, iOS/iPadOS 15.0+, macOS 13.0+ (Apple silicon) or Windows 10 (1809)/11 x64.
 - Hermes Agent installed on the host machine.
-- Hermes Gateway API Server reachable from the Android device.
+- Hermes Gateway API Server reachable from that device.
 - `API_SERVER_KEY` from the Hermes host environment (`~/.hermes/.env`).
 - Optional: Hermes dashboard reachable for Memory/Cron/Skills/Settings screens.
 
 Hermes Agent docs: <https://hermes-agent.nousresearch.com/docs>
 
-### Install the APK
+### Install Ares
 
-Download the latest APK from this repository's
-[GitHub Releases](https://github.com/rusty4444/hermes-android/releases) page.
+Install from [Google Play](https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android), [F-Droid](https://f-droid.org/packages/com.hermesagent.hermes_android/), the [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) (iPhone, iPad and Mac) or the [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd). Direct downloads (APK, Windows installer, macOS DMG and an unsigned IPA for sideloading) are on the [GitHub releases](https://github.com/rusty4444/ares/releases) page.
 
-For most Android phones, install the ARM64 APK:
+To sideload the APK on an Android phone, install the ARM64 build:
 
 ```bash
 adb install -r app-arm64-v8a-release.apk
@@ -694,8 +746,21 @@ Android's restrictions; the app does not request an exemption on startup.
 
 While protection is active, Android requires a foreground-service disclosure.
 Hermes uses one service for active chats and separate quiet ongoing entries for
-their status. **Settings → Notifications** controls optional alerts. Returning
-to the app does not mean all chat notifications should disappear: ongoing work
+their status. **Settings → Notifications** controls optional alerts, including
+an opt-in report of activity in the open chat and a completion sound. The
+activity report is off until enabled, counts only input inside the chat
+(touches, clicks, keys, and typing or focus in the composer), and is sent on
+the chat's existing connection when the gateway accepts it. Panes that share a
+connection send one report for the pane used most recently, and leaving the
+chat withdraws it at once. Pop-out chat windows follow the same setting. The
+completion sound can be the system sound, Mail, Reminder or silent. Mail and
+Reminder are original short tones on Android and Apple, and Windows
+notification sounds on Windows. While Ares is open
+it also plays the chosen sound in the app when a reply finishes (System default
+plays a short chime); **Mute app sounds** turns that off. Approvals, other
+notification kinds, background notifications from the server and Android Auto
+messages keep the system sound. Returning to the app does not mean all chat
+notifications should disappear: ongoing work
 and other chats retain their own state. Grant or revoke OS notification permission
 in Android settings; the app refreshes that status on return without another
 startup prompt.
@@ -815,6 +880,194 @@ The Cron Jobs screen supports full CRUD:
 - **Pause/Resume** — Toggle job enabled state.
 - **Delete** — Remove a job (with confirmation).
 
+## iOS, iPadOS and macOS (Apple port)
+
+Ares ships the **same Dart chat client** on iOS/iPadOS and macOS (bundle id
+`com.hermesagent.ares`, display name **Ares**) alongside Android. The Apple
+bundle id deliberately differs from the Android application id
+`com.hermesagent.hermes_android`: App Store Connect's bundle-id form rejects
+underscores, so `com.hermesagent.ares` was registered for the iOS/macOS app
+container. This is a native Flutter port, not an APK wrapper or a web shell. Deployment
+floors are **iOS 15.0** and **macOS 13.0**; the Xcode 27 / Flutter 3.44 runner
+uses arm64-only `ARCHS` and a Podfile deployment-target clamp because Xcode 27
+rejects the older Flutter ancillary targets.
+
+### Adaptive layout (size-driven, never a device-name check)
+
+| Window width | Behaviour |
+| --- | --- |
+| `< 600 pt` | Normal phone navigation/stack: bottom `NavigationBar` (Classic), modal sessions drawer (NextGen). |
+| `600..<840 pt` | Navigation rail where appropriate; NextGen keeps the drawer with a sidebar toggle. |
+| `>= 840 pt` (and `>= 480 pt` tall) | Productive wide layout: **list + detail** in Classic (sessions list beside an inline conversation) and a **docked sessions sidebar** beside the chat in NextGen. |
+
+The same code serves an unfolded foldable, an iPad in Split View, and an
+arbitrarily resized Mac window. Selection, session-list filters, composer
+drafts and scroll state survive resize/fold: Classic keeps every visited pane
+mounted in its `IndexedStack`, and NextGen reuses one `NgChatController`
+(`ObjectKey(chat)`) plus one keyed `NgSessionsSidebar` state as it moves
+between the drawer and the docked pane. Folding a Classic wide window back to
+compact re-homes the inline chat as a full-screen route.
+
+### macOS desktop polish
+
+- Keyboard shortcuts: `Cmd+N` new chat, `Cmd+K`/`Cmd+F` search, `Cmd+,`
+  settings, `Cmd+1..4` switch destinations/pages. Plain `Enter` sends the
+  composer and `Shift+Enter` inserts a newline.
+- A purposeful commented sidebar/rail, readable content widths, full-width
+  transcript/code views, hover/pointer-aware controls, Dynamic Type, dark
+  mode, safe areas and accessible labels/targets.
+
+### Apple platform notes
+
+- Local notifications use `DarwinInitializationSettings`/`DarwinNotificationDetails`
+  with Approve/Deny categories and passive permission checks; the secure
+  credential stores use `MacOsOptions(usesDataProtectionKeychain: false)` so
+  ad-hoc local macOS builds do not fail with `errSecMissingEntitlement`.
+- Native Swift channels implement PDF preview, voice-fragment duration/join
+  (AAC M4A), and cached-file export via `UIDocumentPicker` / `NSSavePanel`.
+- Privacy usage strings are present only for features actually used:
+  microphone, speech recognition, camera and photo library (iOS/macOS), plus
+  local-network access for gateway connections.
+- **Android-only features are hidden, not broken:** the foreground/background
+  work service, battery-optimisation prompts, embedded FCM push bridge and the
+  Android hands-free wake-word service do not apply to Apple platforms and are
+  omitted there. The in-app GitHub updater is removed on every platform.
+- **Known limitations:** background execution follows iOS/macOS rules (no
+  Android-style foreground service), so a backgrounded turn is reported via
+  local notifications rather than a persistent socket. `image_picker` camera
+  capture is unavailable on macOS (gallery/file import works). Apple builds
+  must be code-signed/provisioned by the release owner; local ad-hoc builds
+  are unsigned.
+
+### Build & verify
+
+```bash
+flutter pub get
+flutter analyze                       # excludes build/** (SPM checkouts)
+flutter test                          # includes apple_adaptive_layout_test.dart
+flutter build ios --simulator         # unsigned simulator build
+flutter build macos --release         # unsigned/ad-hoc local build
+```
+
+Signed App Store archives, notarisation, upload and metadata are owned
+centrally and are **not** performed here. Releases carry a Developer ID signed,
+notarised DMG of the Mac App Store build and an unsigned IPA for sideloading.
+
+## Windows
+
+Ares runs on Windows 10 (1809 or later) and Windows 11, x64, from the same
+Dart sources as the Android, iOS and macOS apps. The app is `ares.exe`,
+version `5.0.3`, on the [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd)
+as an MSIX, and as an installer on the [releases page](https://github.com/rusty4444/ares/releases).
+
+What is specific to Windows:
+
+- **Runner** (`windows/runner`): one Ares window per user. A second launch
+  brings the running window forward and exits.
+- **Saving large attachments**: a native save dialog copies the downloaded
+  file to the place you choose (`ares_platform.cpp`, channel
+  `com.hermesagent.hermes_android/attachment_save`). Only files Ares itself
+  downloaded to its temporary folder can be saved this way.
+- **PDF previews** are rendered in Dart with `pdfx` (PDFium), inside the same
+  size limits as the other platforms.
+- **Voice drafts**: recording uses the `record` plugin. Measuring a draft and
+  joining it after pause/resume uses the `ffmpeg.exe` and `ffprobe.exe` that
+  ship in an `ffmpeg` folder beside `ares.exe`. Ares only ever runs that
+  bundled copy.
+- **Notifications**: Classic and NextGen use Windows toasts
+  for background replies and requests. Category controls, the test
+  notification, the completion sound and optional chat activity sharing are
+  the same controls as on the other platforms; Windows plays the chosen
+  completion sound as a Windows notification sound.
+  Turn notifications on or off in Windows **Settings → System → Notifications**.
+  Installed, portable and MSIX builds all post toasts: an unpackaged copy
+  registers its own per-user notification identity when it starts.
+  [Native verification and remaining gates](docs/windows-notifications.md).
+- **Android-only settings** (mobile push and background work) are hidden.
+
+### Build
+
+On a Windows machine with Flutter and the Visual Studio C++ tools. `nuget.exe`
+must be on `PATH`: the `flutter_tts` plugin needs it and the build stops
+without it.
+
+```powershell
+flutter pub get --enforce-lockfile
+flutter build windows --release
+```
+
+The app is written to `build\windows\x64\runner\Release`.
+
+Windows builds do not check GitHub for updates. Update through the Microsoft
+Store for Store installs, or use the releases page for manually installed
+builds. No platform includes an in-app update check or APK installer.
+
+### Test
+
+```powershell
+flutter analyze
+flutter test
+```
+
+`test/windows_voice_tools_ffmpeg_test.dart` runs the voice-draft tools against
+real FFmpeg executables. It is skipped unless both are named:
+
+```powershell
+$env:ARES_TEST_FFMPEG = 'C:\path\to\ffmpeg.exe'
+$env:ARES_TEST_FFPROBE = 'C:\path\to\ffprobe.exe'
+flutter test test/windows_voice_tools_ffmpeg_test.dart
+```
+
+### Package
+
+1. Copy an **LGPL** FFmpeg build (`ffmpeg.exe`, `ffprobe.exe` and their DLLs)
+   into `build\windows\x64\runner\Release\ffmpeg`, and its licence text and a
+   link to its source into `Release\licenses`. Ares is MIT-licensed; do not
+   ship a GPL build of FFmpeg with it.
+2. Remove the `.lib`, `.exp` and `.pdb` files from `Release`.
+3. Build the package:
+
+```powershell
+dart run msix:build --build-windows false
+dart run msix:pack
+```
+
+`pubspec.yaml` holds the identity used for sideloading. A Microsoft Store
+package must instead carry the values Partner Center shows under
+**Product identity**, and its display name must be the reserved product name.
+Pass them on the command line to both commands:
+
+```powershell
+--store --identity-name <Package/Identity/Name> `
+  --publisher <Package/Identity/Publisher> `
+  --publisher-display-name <PublisherDisplayName> `
+  --display-name "<reserved product name>" --version 5.0.3.0
+```
+
+Between `msix:build` and `msix:pack`, edit `Release\AppxManifest.xml`:
+
+- `Application Id`: msix derives `hermesandroid` from the Dart package name.
+  Set it to `Ares`. Windows treats it as part of the app's identity, so it
+  must not change after the first release.
+- `uap:VisualElements DisplayName` and `uap:DefaultTile ShortName`: set to
+  `Ares` so the Start menu shows the short name.
+
+To upload, put the `.msix` at the root of a ZIP and name it `.msixupload`.
+Partner Center signs Store packages, so the package is left unsigned.
+
+### Test installer
+
+A Store package cannot be installed until Microsoft has signed it. To try the
+same files on a PC, build the Inno Setup installer from an unpacked copy of the
+package. It installs for the current user and needs no administrator rights:
+
+```powershell
+ISCC.exe /DSourceDir=C:\path\to\unpacked-msix windows\installer\ares.iss
+```
+
+The installer is unsigned, so Windows SmartScreen asks for confirmation before
+running it.
+
 ## Development
 
 ```bash
@@ -839,7 +1092,7 @@ cp build/app/outputs/flutter-apk/app-*-release.apk release-apks/
 block in `android/app/build.gradle.kts` derives per-ABI codes as
 `base * 10 + ABI code` (armeabi-v7a = 1, arm64-v8a = 2, x86_64 = 3), so the
 codes stay ordered armeabi-v7a < arm64-v8a < x86_64 as fdroiddata requires.
-For v4.0.19, base `3075` produces codes `30751`/`30752`/`30753`.
+For v5.0.3, base `5003` produces codes `50031`/`50032`/`50033`.
 Before publication, CI verifies all three actual APKs: package, version, ABI,
 effective code, production signer and required licence/source assets. Releases
 include checksums and exact-commit source/relink materials. Release-floor checks

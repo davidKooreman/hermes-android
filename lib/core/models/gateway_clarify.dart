@@ -1,11 +1,13 @@
 /// A request-ID keyed clarification prompt emitted by Hermes.
 ///
-/// Stock Hermes gateways emit clarification prompts in two wire shapes:
+/// Stock Hermes gateways emit clarification prompts in three wire shapes:
 ///
 /// * Flat (single question, legacy):
 ///   `{"request_id": ..., "question": ..., "choices": [...], "multi_select": ...}`
 /// * Batch (current Hermes agent builds, even for a single question):
 ///   `{"request_id": ..., "questions": [{"qid": ..., "question": ..., "choices": [...], "multi_select": ...}]}`
+/// * Canonical (session-authority gateway publishing one prompt per event):
+///   `{"prompt_id": ..., "execution_generation": ..., "question": ..., "choices": [...], "multi_select": ...}`
 ///
 /// Batch responses must echo the per-question `qid` back as `question_id` so
 /// the gateway can lock each answer independently.
@@ -35,10 +37,21 @@ class GatewayClarifyRequest {
   /// `questionId`); flat payloads expand to a single prompt with no
   /// `questionId`. Questions missing a usable `qid` in a batch are dropped,
   /// since the gateway cannot correlate an answer without one.
+  /// Resolves the gateway-side request identity: canonical events carry
+  /// `prompt_id`, legacy `clarify` events carry `request_id` (an `id` fallback
+  /// covers session-authority replay payloads).
+  static String canonicalRequestId(Map<String, dynamic> data) {
+    final promptId = data['prompt_id']?.toString().trim() ?? '';
+    if (promptId.isNotEmpty) return promptId;
+    final requestId = data['request_id']?.toString().trim() ?? '';
+    if (requestId.isNotEmpty) return requestId;
+    return data['id']?.toString().trim() ?? '';
+  }
+
   static List<GatewayClarifyRequest> fromEventDataList(
     Map<String, dynamic> data,
   ) {
-    final requestId = data['request_id']?.toString().trim() ?? '';
+    final requestId = canonicalRequestId(data);
     if (requestId.isEmpty) return const [];
 
     final rawQuestions = data['questions'];
@@ -53,9 +66,7 @@ class GatewayClarifyRequest {
           GatewayClarifyRequest(
             requestId: requestId,
             questionId: qid,
-            question: _normalizeQuestion(
-              rawQuestion['question']?.toString(),
-            ),
+            question: _normalizeQuestion(rawQuestion['question']?.toString()),
             choices: choices,
             multiSelect:
                 rawQuestion['multi_select'] == true && choices.isNotEmpty,
@@ -71,7 +82,7 @@ class GatewayClarifyRequest {
 
   /// Parses the legacy flat single-question payload.
   static GatewayClarifyRequest? fromEventData(Map<String, dynamic> data) {
-    final requestId = data['request_id']?.toString().trim() ?? '';
+    final requestId = canonicalRequestId(data);
     if (requestId.isEmpty) return null;
 
     final choices = _normalizeChoices(data['choices']);
@@ -106,7 +117,6 @@ class GatewayClarifyRequest {
 
   /// Identity key for queue de-duplication: two prompts are the same prompt
   /// only when both the gateway request id and the per-question id agree.
-  String get identityKey => questionId == null
-      ? requestId
-      : '$requestId::$questionId';
+  String get identityKey =>
+      questionId == null ? requestId : '$requestId::$questionId';
 }

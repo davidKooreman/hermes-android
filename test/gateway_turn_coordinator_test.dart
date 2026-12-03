@@ -4683,4 +4683,170 @@ void main() {
       },
     );
   });
+
+  group('socket drop after prompt.submit, before its acknowledgement', () {
+    // The held-queue double-run regression: the drain must learn the exact
+    // client_turn_id of a send whose ACK was lost, and recovery must settle
+    // that id one way or the other without a second prompt.submit.
+    Future<void> runDrop({
+      required FutureOr<Map<String, dynamic>> Function(
+        Map<String, dynamic> params,
+      )
+      reconcile,
+      required Future<void> Function(
+        GatewayTurnCoordinator coordinator,
+        List<GatewayTurnRecoveryState> recovered,
+      )
+      verify,
+    }) async {
+      late _GatewayFixture fixture;
+      fixture = await _GatewayFixture.start(
+        handler: (request, connectionIndex) async {
+          final params = request['params'] as Map<String, dynamic>;
+          switch (request['method']) {
+            case 'session.open':
+              return _openResult(
+                mobileSessionId: params['mobile_session_id'] as String,
+                connectionIndex: connectionIndex,
+                storedSessionId: 'stored-1',
+                bindingVersion: connectionIndex,
+              );
+            case 'prompt.submit':
+              // The frame arrived; the socket dies before the reply.
+              unawaited(fixture.closeSocket(connectionIndex - 1));
+              return Completer<Map<String, dynamic>>().future;
+            case 'turn.reconcile':
+              return reconcile(params);
+          }
+          throw StateError('Unexpected method ${request['method']}');
+        },
+      );
+      final journal = GatewayTurnJournal(store: _MemoryJournalStore());
+      final coordinator = _coordinator(fixture: fixture, journal: journal);
+      final submitObserved = <GatewayTurnRecoveryState>[];
+      try {
+        Object? error;
+        try {
+          await coordinator.submit(
+            text: 'held prompt',
+            onState: submitObserved.add,
+          );
+        } catch (caught) {
+          error = caught;
+        }
+        expect(error, isNotNull);
+        expect(gatewayTurnSubmissionWasDefinitelyRejected(error!), isFalse);
+        // Reported before the ambiguous error escaped: the caller can
+        // reconcile this exact turn instead of calling it unsent.
+        expect(submitObserved, hasLength(1));
+        expect(submitObserved.single.clientTurnId, _clientA);
+        expect(submitObserved.single.ackUncertain, isTrue);
+        expect(submitObserved.single.turnId, isNull);
+        final journaled = await journal.loadAll();
+        expect(journaled.single.clientTurnId, _clientA);
+        expect(journaled.single.ackUncertain, isTrue);
+
+        final recovered = <GatewayTurnRecoveryState>[];
+        await verify(coordinator, recovered);
+        expect(
+          fixture.requests.where((r) => r['method'] == 'prompt.submit'),
+          hasLength(1),
+        );
+        final reconciles = fixture.requests
+            .where((r) => r['method'] == 'turn.reconcile')
+            .toList();
+        expect(reconciles, isNotEmpty);
+        expect(reconciles.first['params']['client_turn_id'], _clientA);
+      } finally {
+        await coordinator.close();
+        await fixture.close();
+      }
+    }
+
+    test(
+      'a malformed ACK whose in-place reconcile loses the socket still names '
+      'the turn',
+      () async {
+        late _GatewayFixture fixture;
+        fixture = await _GatewayFixture.start(
+          handler: (request, connectionIndex) async {
+            final params = request['params'] as Map<String, dynamic>;
+            switch (request['method']) {
+              case 'session.open':
+                return _openResult(
+                  mobileSessionId: params['mobile_session_id'] as String,
+                  connectionIndex: connectionIndex,
+                );
+              case 'prompt.submit':
+                return <String, dynamic>{'accepted': 'maybe'};
+              case 'turn.reconcile':
+                unawaited(fixture.closeSocket(connectionIndex - 1));
+                return Completer<Map<String, dynamic>>().future;
+            }
+            throw StateError('Unexpected method ${request['method']}');
+          },
+        );
+        final journal = GatewayTurnJournal(store: _MemoryJournalStore());
+        final coordinator = _coordinator(fixture: fixture, journal: journal);
+        final observed = <GatewayTurnRecoveryState>[];
+        try {
+          await expectLater(
+            coordinator.submit(text: 'held prompt', onState: observed.add),
+            throwsA(anything),
+          );
+          expect(observed, isNotEmpty);
+          expect(observed.first.clientTurnId, _clientA);
+          expect(observed.first.ackUncertain, isTrue);
+          expect(observed.first.turnId, isNull);
+          expect(
+            fixture.requests.where((r) => r['method'] == 'prompt.submit'),
+            hasLength(1),
+          );
+        } finally {
+          await coordinator.close();
+          await fixture.close();
+        }
+      },
+    );
+
+    test('recovery finds the turn: it ran, by its client_turn_id', () async {
+      await runDrop(
+        reconcile: (params) =>
+            _snapshotPage(clientTurnId: _clientA, text: 'ran once'),
+        verify: (coordinator, recovered) async {
+          final states = await coordinator.recoverPending(
+            onState: recovered.add,
+          );
+          final state = states.singleWhere((s) => s.clientTurnId == _clientA);
+          expect(state.turnId, 'turn-1');
+          expect(state.status, GatewayRecoveryTurnStatus.completed);
+          expect(state.failure, isNull);
+        },
+      );
+    });
+
+    test('recovery reports turn_unknown: it never arrived', () async {
+      await runDrop(
+        reconcile: (params) => _rpcError('turn_unknown'),
+        verify: (coordinator, recovered) async {
+          await expectLater(
+            coordinator.recoverPending(onState: recovered.add),
+            throwsA(
+              isA<GatewayTurnCoordinatorException>().having(
+                (e) => e.failure,
+                'failure',
+                GatewayTurnCoordinatorFailure.turnUnknown,
+              ),
+            ),
+          );
+          // The recovery observer still receives the verdict for that id.
+          final verdict = recovered.singleWhere(
+            (s) => s.clientTurnId == _clientA,
+          );
+          expect(verdict.turnId, isNull);
+          expect(verdict.failure, GatewayTurnRecoveryFailure.turnUnknown);
+        },
+      );
+    });
+  });
 }

@@ -73,7 +73,9 @@ class QuotaDashboard extends DashboardClient {
   }
 
   @override
-  Future<Map<String, dynamic>> getModelOptions() async {
+  Future<Map<String, dynamic>> getModelOptions({
+    bool explicitOnly = false,
+  }) async {
     quotaReads++;
     if (heldQuota != null) return heldQuota!.future;
     if (failQuota) throw StateError('private quota detail');
@@ -331,6 +333,10 @@ void main() {
     // Exact translated copy protects five-hour/weekly semantics without
     // requiring English words in non-English locales or accepting fallback.
     const expected = <String, (String, String)>{
+      "ar": (
+        "لاشتراكات Codex وClaude حدود لكل جلسة مدتها خمس ساعات وحدود أسبوعية. لا تظهر إلا الفترات التي يُبلغ عنها المزوّد. إذا لم يذكر حدًا أو موعدًا لتجديد الحصة، تظل هذه المعلومة غير متاحة. قد تسري الحدود الأسبوعية على الحساب أو على نماذج معيّنة.",
+        "جلسة مدتها 5 ساعات",
+      ),
       "uk": (
         "Передплати Codex і Claude мають п’ятигодинні та тижневі обмеження. Показуються лише дані провайдера; відсутні межі й час скидання лишаються невідомими. Тижневі межі можуть стосуватися облікового запису або окремих моделей.",
         "П’ятигодинна сесія",
@@ -378,6 +384,10 @@ void main() {
       "zh_Hans": (
         "Codex 和 Claude 订阅设有五小时会话限额和每周限额。仅显示提供商报告的周期；未报告的限额和重置时间仍不可用。每周限额可能适用于整个账户或特定模型。",
         "5小时会话",
+      ),
+      "zh_Hant": (
+        "Codex 和 Claude 訂閱設有五小時工作階段限額和每週限額。僅顯示供應商報告的週期；未報告的限額和重設時間仍不可用。每週限額可能適用於整個帳戶或特定模型。",
+        "5 小時工作階段",
       ),
     };
     expect(

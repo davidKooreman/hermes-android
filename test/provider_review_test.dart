@@ -67,7 +67,9 @@ class FakeDashboard extends DashboardClient {
   }
 
   @override
-  Future<Map<String, dynamic>> getModelOptions() async => {
+  Future<Map<String, dynamic>> getModelOptions({
+    bool explicitOnly = false,
+  }) async => {
     'providers': [
       {
         'slug': 'openai',
@@ -165,6 +167,8 @@ void main() {
       expect(usage.entries.map((entry) => entry.id), [
         'provider-sign-in',
         'nous-portal',
+        'provider-admin',
+        'nous-billing',
         'openrouter',
         'openai',
         'anthropic',

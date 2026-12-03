@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,7 +121,7 @@ class _Paths extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => support.path;
 }
 
-class _Picker extends FilePicker {
+class _Picker extends FilePickerPlatform {
   final files = <PlatformFile>[];
   @override
   Future<FilePickerResult?> pickFiles({
@@ -129,10 +130,10 @@ class _Picker extends FilePicker {
     FileType type = FileType.any,
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileLoading,
-    bool allowCompression = false,
     int compressionQuality = 0,
     bool allowMultiple = false,
     bool withData = false,
+    bool cancelUploadOnWindowBlur = true,
     bool withReadStream = false,
     bool lockParentWindow = false,
     bool readSequential = false,
@@ -331,13 +332,13 @@ class _Editor {
       () => Directory.systemTemp.createTemp('certificate-editor-'),
     ))!;
     final oldPaths = PathProviderPlatform.instance;
-    final oldPicker = FilePicker.platform;
+    final oldPicker = FilePickerPlatform.instance;
     PathProviderPlatform.instance = _Paths(support);
     final picker = _Picker();
-    FilePicker.platform = picker;
+    FilePickerPlatform.instance = picker;
     addTearDown(() {
       PathProviderPlatform.instance = oldPaths;
-      FilePicker.platform = oldPicker;
+      FilePickerPlatform.instance = oldPicker;
     });
     addTearDown(() async {
       if (support.existsSync()) await support.delete(recursive: true);
@@ -449,7 +450,7 @@ class _Editor {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  FilePicker.platform = _Picker();
+  FilePickerPlatform.instance = _Picker();
 
   for (final fault in _MetadataFault.values) {
     testWidgets('real editor physical metadata/rollback fault: $fault', (

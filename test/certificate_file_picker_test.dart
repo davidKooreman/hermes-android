@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Records what the connection dialog asks `file_picker` for.
-class _FakeFilePicker extends FilePicker {
+class _FakeFilePicker extends FilePickerPlatform {
   final files = <PlatformFile>[];
   Completer<FilePickerResult?>? held;
   final List<
@@ -30,12 +31,11 @@ class _FakeFilePicker extends FilePicker {
     FileType type = FileType.any,
     List<String>? allowedExtensions,
     Function(FilePickerStatus)? onFileLoading,
-    @Deprecated('allowCompression is deprecated and has no effect.')
-    bool? allowCompression = false,
     int compressionQuality = 0,
     bool allowMultiple = false,
-    bool? withData = false,
-    bool? withReadStream = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool cancelUploadOnWindowBlur = true,
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async {
@@ -84,8 +84,8 @@ Future<_FakeFilePicker> _openClientCertificateSection(
   WidgetTester tester,
 ) async {
   final picker = _FakeFilePicker();
-  FilePicker.platform = picker;
-  addTearDown(() => FilePicker.platform = _FakeFilePicker());
+  FilePickerPlatform.instance = picker;
+  addTearDown(() => FilePickerPlatform.instance = _FakeFilePicker());
 
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();

@@ -75,7 +75,7 @@ class NgCertificateController extends ChangeNotifier {
     error = null;
     _changed();
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.any,
         allowMultiple: true,
         withData: false,

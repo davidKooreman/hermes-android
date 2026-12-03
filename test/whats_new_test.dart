@@ -1,0 +1,205 @@
+// "What's new" after an update: which releases are shown, once, and to whom.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/whats_new/release_notes.dart';
+import 'package:hermes_android/core/whats_new/whats_new_gate.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _upgraded = <String, Object>{'saved_connections': <String>[]};
+
+Future<SharedPreferences> _prefs(Map<String, Object> initial) async {
+  SharedPreferences.setMockInitialValues(initial);
+  return SharedPreferences.getInstance();
+}
+
+List<String> _versions(List<ReleaseNote> notes) => [
+  for (final n in notes) n.version,
+];
+
+Widget _app(SharedPreferences prefs, {Locale? locale}) => MaterialApp(
+  locale: locale,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: WhatsNewGate(
+    prefs: prefs,
+    child: const Scaffold(body: Text('home')),
+  ),
+);
+
+void main() {
+  test('the newest notes entry is the version being released', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version:\s*([^\s+]+)\+',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1);
+    expect(releaseNotes.first.version, version);
+    for (var i = 1; i < releaseNotes.length; i++) {
+      expect(
+        compareReleaseVersions(
+          releaseNotes[i - 1].version,
+          releaseNotes[i].version,
+        ),
+        greaterThan(0),
+        reason: 'release notes must be newest first',
+      );
+    }
+  });
+
+  test('version comparison is numeric', () {
+    expect(compareReleaseVersions('5.0.10', '5.0.9'), greaterThan(0));
+    expect(compareReleaseVersions('5.0.1', '5.0.1'), 0);
+    expect(compareReleaseVersions('5.0', '5.0.1'), lessThan(0));
+    expect(compareReleaseVersions('5.0.1-rc.1', '5.0.1'), 0);
+  });
+
+  test('a fresh install is shown nothing', () async {
+    expect(pendingReleaseNotes(await _prefs({})), isEmpty);
+  });
+
+  test('an update from a build without the screen sees every entry', () async {
+    final pending = pendingReleaseNotes(
+      await _prefs(_upgraded),
+      platform: TargetPlatform.android,
+    );
+    expect(_versions(pending), _versions(releaseNotes));
+    expect(_versions(pending), containsAllInOrder(['5.0.1', '5.0.0']));
+  });
+
+  test('only releases newer than the one last seen are shown', () async {
+    final seen500 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.0',
+    });
+    expect(
+      _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
+      ['5.0.3', '5.0.2', '5.0.1'],
+    );
+    final seen501 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.1',
+    });
+    expect(_versions(pendingReleaseNotes(seen501)), ['5.0.3', '5.0.2']);
+    final seen502 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.2',
+    });
+    expect(_versions(pendingReleaseNotes(seen502)), ['5.0.3']);
+    final current = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: releaseNotes.first.version,
+    });
+    expect(pendingReleaseNotes(current), isEmpty);
+    final newer = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '99.0.0',
+    });
+    expect(pendingReleaseNotes(newer), isEmpty);
+  });
+
+  test('platform-specific items are left out elsewhere', () async {
+    final prefs = await _prefs(_upgraded);
+    const notes = [
+      ReleaseNote('2.0.0', [
+        ReleaseNoteItem(_a, platforms: {TargetPlatform.android}),
+      ]),
+      ReleaseNote('1.0.0', [
+        ReleaseNoteItem(_a, platforms: {TargetPlatform.android}),
+        ReleaseNoteItem(_a),
+      ]),
+    ];
+    final ios = pendingReleaseNotes(
+      prefs,
+      notes: notes,
+      platform: TargetPlatform.iOS,
+    );
+    expect(_versions(ios), ['1.0.0']);
+    expect(ios.single.items, hasLength(1));
+    final android = pendingReleaseNotes(
+      prefs,
+      notes: notes,
+      platform: TargetPlatform.android,
+    );
+    expect(_versions(android), ['2.0.0', '1.0.0']);
+    expect(android.last.items, hasLength(2));
+  });
+
+  test('every note has text in every language', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = lookupAppLocalizations(locale);
+      expect(l10n.whats_new_title.trim(), isNotEmpty);
+      expect(l10n.whats_new_dismiss.trim(), isNotEmpty);
+      for (final note in releaseNotes) {
+        expect(note.items, isNotEmpty);
+        for (final item in note.items) {
+          expect(item.text(l10n).trim(), isNotEmpty, reason: '$locale');
+        }
+      }
+    }
+  });
+
+  testWidgets('shows once after an update, with this and the last release', (
+    tester,
+  ) async {
+    final prefs = await _prefs(_upgraded);
+    await tester.pumpWidget(_app(prefs));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsOneWidget);
+    expect(find.text("What's new in Ares"), findsOneWidget);
+    expect(find.text('Version 5.0.1'), findsOneWidget);
+    expect(find.text('Version 5.0.0'), findsOneWidget);
+    expect(
+      find.text('Parallel workspace with tabs and side-by-side chats.'),
+      findsOneWidget,
+    );
+    expect(prefs.getString(whatsNewSeenVersionKey), releaseNotes.first.version);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsNothing);
+    expect(find.text('home'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(prefs));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsNothing);
+  });
+
+  testWidgets('a fresh install records the version without a dialog', (
+    tester,
+  ) async {
+    final prefs = await _prefs({});
+    await tester.pumpWidget(_app(prefs));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsNothing);
+    expect(prefs.getString(whatsNewSeenVersionKey), releaseNotes.first.version);
+
+    // Connecting later must not bring the dialog up for the same release.
+    await prefs.setStringList('saved_connections', ['{}']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(prefs));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsNothing);
+  });
+
+  testWidgets('fits a small phone at large text in a long language', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final prefs = await _prefs(_upgraded);
+    await tester.pumpWidget(_app(prefs, locale: const Locale('de')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('whats-new-dialog')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+String _a(AppLocalizations l) => l.whats_new_dismiss;

@@ -119,7 +119,8 @@ void main() {
   testWidgets(
     'share bridge PlatformException leaves startup usable after required hydration',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      // Fresh installs open NextGen; this exercises Classic's HomeScreen.
+      SharedPreferences.setMockInitialValues({'nextgen_enabled': false});
       final hydration = Completer<void>();
       var shareProbes = 0;
       messenger.setMockMethodCallHandler(shareChannel, (call) async {
@@ -270,7 +271,8 @@ void main() {
   testWidgets('cold-start intents are collected before Home mounts', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    // Fresh installs open NextGen; this exercises Classic's HomeScreen.
+    SharedPreferences.setMockInitialValues({'nextgen_enabled': false});
     final initialShare = Completer<String?>();
     messenger.setMockMethodCallHandler(
       shareChannel,

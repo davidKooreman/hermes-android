@@ -2,6 +2,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/quick_chat_store.dart';
 import 'package:hermes_android/core/utils/new_chat_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+class _FailingWriteStore extends InMemorySharedPreferencesStore {
+  _FailingWriteStore(super.data) : super.withData();
+
+  bool failNextWrite = false;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) {
+    if (failNextWrite) {
+      failNextWrite = false;
+      return Future.value(false);
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
+
+class _ConcurrentWriteProbe extends InMemorySharedPreferencesStore {
+  _ConcurrentWriteProbe(super.data) : super.withData();
+  String? watchKey;
+  int _inFlight = 0;
+  int maxInFlight = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == watchKey) {
+      _inFlight++;
+      if (_inFlight > maxInFlight) maxInFlight = _inFlight;
+      // Yield so an unserialized second mutation can enter while this
+      // physical write is still on the wire.
+      await Future<void>.delayed(Duration.zero);
+      _inFlight--;
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -200,4 +236,71 @@ void main() {
     expect(() => state.expiries['quick-2'] = deadline, throwsUnsupportedError);
     expect(() => state.promoted.add('quick-1'), throwsUnsupportedError);
   });
+
+  test('concurrent mutations never overlap their physical writes', () async {
+    final store = await storeFor('gateway');
+    await store.record('quick-1', expiresAt: deadline);
+
+    // Every mutation is a read-modify-write of one blob. If two physical
+    // writes for the same key are in flight at once, the later one can land
+    // a snapshot read before the earlier one and silently lose an update.
+    // Serialization must keep at most one write per store outstanding.
+    final original = SharedPreferencesStorePlatform.instance;
+    final platform = _ConcurrentWriteProbe(await original.getAll())
+      ..watchKey = 'flutter.quick_chats_v1_gateway';
+    SharedPreferencesStorePlatform.instance = platform;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+
+    await Future.wait([
+      store.record('quick-2', expiresAt: deadline),
+      store.promote('quick-1'),
+      store.prune({'quick-1', 'quick-2'}, now: deadline),
+    ]);
+
+    expect(platform.maxInFlight, 1);
+    final state = await store.load();
+    expect(state.promoted.contains('quick-1'), isTrue);
+    expect(state.isQuick('quick-2'), isTrue);
+  });
+
+  test(
+    'prune forgets expired records for sessions that no longer exist',
+    () async {
+      final store = await storeFor('gateway');
+      await store.record('gone', expiresAt: deadline);
+      await store.record('live', expiresAt: deadline);
+
+      await store.prune({
+        'live',
+        'other',
+      }, now: deadline.add(const Duration(days: 1)));
+
+      final state = await store.load();
+      expect(state.expiries.containsKey('gone'), isFalse);
+      expect(state.isQuick('live'), isTrue);
+    },
+  );
+
+  test(
+    'a failed write surfaces to its caller and does not poison the queue',
+    () async {
+      final store = await storeFor('gateway');
+      final original = SharedPreferencesStorePlatform.instance;
+      final platform = _FailingWriteStore(await original.getAll())
+        ..failNextWrite = true;
+      SharedPreferencesStorePlatform.instance = platform;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+
+      await expectLater(
+        store.record('quick-1', expiresAt: deadline),
+        throwsStateError,
+      );
+
+      // The next mutation must run normally, not inherit the stale failure.
+      await store.record('quick-2', expiresAt: deadline);
+      final state = await store.load();
+      expect(state.isQuick('quick-1'), isFalse);
+      expect(state.isQuick('quick-2'), isTrue);
+    },
+  );
 }
