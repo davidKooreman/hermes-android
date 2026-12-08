@@ -287,6 +287,15 @@ class NgColors extends ThemeExtension<NgColors> {
 }
 
 /// NextGen radii.
+/// Light and shade for raised surfaces (the model wheel's keys and slots, the
+/// glass pill): what a lit edge catches and what a recess holds. They model
+/// light rather than brand, so they are the same in every palette, and are
+/// only ever blended into a theme colour or drawn translucent.
+abstract final class NgDepth {
+  static const light = Color(0xFFFFFFFF);
+  static const shade = Color(0xFF000000);
+}
+
 abstract final class NgRadii {
   static const xs = 6.0;
   static const sm = 10.0;
@@ -483,6 +492,9 @@ ThemeData nextGenTheme(
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: AppBarTheme(
       backgroundColor: c.background,
+      // Without this, an AppBar with a transparent background (ConnectScreen)
+      // is estimated as dark and forces white status-bar icons in light mode.
+      systemOverlayStyle: material.appBarTheme.systemOverlayStyle,
       surfaceTintColor: Colors.transparent,
       foregroundColor: c.text,
       elevation: 0,

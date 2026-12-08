@@ -25,6 +25,13 @@ plugins {
 
 include(":app")
 
+// Optional experimental on-device local runtime module: included ONLY when
+// ARES_LOCAL_RUNTIME=true so normal remote-only / Play / Automotive / F-Droid
+// builds never load Chaquopy, CPython, or native inference artifacts.
+if (System.getenv("ARES_LOCAL_RUNTIME") == "true") {
+    include(":local-runtime-android")
+}
+
 
 // file_picker 11's AGP >= 9 branch skips the Kotlin plugin, leaving its
 // src/main/kotlin sources uncompiled; apply KGP to that module instead.

@@ -66,8 +66,8 @@ void main() {
       GatewayApprovalChoice? sentChoice;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -106,8 +106,8 @@ void main() {
       var sends = 0;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayApprovalDialog(
               request: GatewayApprovalRequest.fromEventData({
@@ -135,8 +135,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayApprovalDialog(
               request: GatewayApprovalRequest.fromEventData({

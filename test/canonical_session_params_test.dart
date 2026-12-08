@@ -215,9 +215,13 @@ MockClient _mockHttp() => MockClient((request) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? savedHttpOverrides;
   setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({});
   });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   group('readyFrameHasSessionAuthority wire shape (#291)', () {
     test('reads the flag from params.payload like the real gateway', () {

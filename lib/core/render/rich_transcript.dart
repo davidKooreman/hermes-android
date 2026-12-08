@@ -11,6 +11,7 @@ import 'plugin_slots.dart';
 import 'render_contract.dart';
 import 'render_scope.dart';
 import 'rich_blocks.dart';
+import 'sandbox_webview.dart';
 
 /// An HTML widget file as the gateway returned it.
 class WidgetHtmlSource {
@@ -840,12 +841,76 @@ class _HtmlBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _WidgetPreview(
+      html: document.renderHtml,
+      fallback: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (document.droppedActiveContent)
+            Text(context.sharedL10n.render_active_content_removed),
+          Text(document.text),
+        ],
+      ),
+    );
+  }
+}
+
+/// A widget page drawn live where the platform can, and otherwise
+/// [fallback] with a way to open the page in the browser where that works.
+///
+/// The live preview replaces the fallback: showing both repeats the page
+/// with its scripts' output missing.
+class _WidgetPreview extends StatefulWidget {
+  const _WidgetPreview({
+    required this.html,
+    required this.fallback,
+    this.onSend,
+  });
+
+  final String html;
+  final Widget fallback;
+  final void Function(String prompt, bool userGesture)? onSend;
+
+  @override
+  State<_WidgetPreview> createState() => _WidgetPreviewState();
+}
+
+class _WidgetPreviewState extends State<_WidgetPreview> {
+  var _inlineFailed = false;
+  var _browserFailed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.sharedL10n;
+    final renderable = widget.html.isNotEmpty;
+    if (renderable && SandboxWebView.inlineSupported && !_inlineFailed) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SandboxWebView(
+          html: widget.html,
+          onSend: widget.onSend,
+          onUnavailable: () {
+            if (mounted) setState(() => _inlineFailed = true);
+          },
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (document.droppedActiveContent)
-          Text(context.sharedL10n.render_active_content_removed),
-        Text(document.text),
+        widget.fallback,
+        if (renderable && SandboxWebView.browserSupported) ...[
+          TextButton.icon(
+            key: const Key('widget-open-in-browser'),
+            icon: const Icon(Icons.open_in_browser, size: 18),
+            label: Text(l.render_widget_open_browser),
+            onPressed: () async {
+              final opened = await openWidgetInBrowser(context, widget.html);
+              if (mounted) setState(() => _browserFailed = !opened);
+            },
+          ),
+          if (_browserFailed) Text(l.render_widget_browser_failed),
+        ],
       ],
     );
   }
@@ -915,7 +980,7 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
     });
   }
 
-  Future<void> _send(String prompt) async {
+  Future<void> _send(String prompt, {bool userGesture = true}) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final decision = evaluateWidgetIntent(
       data: {
@@ -927,7 +992,7 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
       token: _token,
       nowMs: now,
       lastAcceptedAtMs: _lastAcceptedAt,
-      userGesture: true,
+      userGesture: userGesture,
       origin: opaqueWidgetOrigin(widget.file),
       expectedOrigin: opaqueWidgetOrigin(widget.file),
       inFlight: _delivering,
@@ -960,6 +1025,12 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
   Widget build(BuildContext context) {
     final l = context.sharedL10n;
     final document = _document;
+    // The header's full-screen button needs the inline view; where there is
+    // none the preview itself offers the browser.
+    final fullScreen =
+        document != null &&
+        SandboxWebView.inlineSupported &&
+        document.renderHtml.isNotEmpty;
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
@@ -967,11 +1038,21 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.render_widget_file(widget.file)),
-            Text(l.render_widget_runs_as_text),
-            if (!_loaded)
-              TextButton(onPressed: _load, child: Text(l.render_load_widget))
-            else if (_missing)
+            Row(
+              children: [
+                Expanded(child: Text(l.render_widget_file(widget.file))),
+                if (fullScreen)
+                  IconButton(
+                    tooltip: l.render_widget_file(widget.file),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    onPressed: () => _openPreview(context, document.renderHtml),
+                  ),
+              ],
+            ),
+            if (!_loaded) ...[
+              Text(l.render_widget_runs_as_text),
+              TextButton(onPressed: _load, child: Text(l.render_load_widget)),
+            ] else if (_missing)
               Text(l.render_not_html_widget)
             else if (document != null) ...[
               if (_truncated)
@@ -979,19 +1060,56 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
                   l.render_widget_file_truncated,
                   key: const Key('widget-file-truncated'),
                 ),
-              if (document.droppedActiveContent)
-                Text(l.render_active_content_removed),
-              Text(document.text),
-              for (final control in document.controls)
-                TextButton(
-                  onPressed: () => unawaited(_send(control.prompt)),
-                  child: Text(
-                    control.label.isEmpty ? control.prompt : control.label,
-                  ),
+              _WidgetPreview(
+                html: document.renderHtml,
+                onSend: (prompt, gesture) =>
+                    unawaited(_send(prompt, userGesture: gesture)),
+                // The extracted text and controls, for where the page
+                // cannot be drawn in the chat.
+                fallback: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.render_widget_runs_as_text),
+                    if (document.droppedActiveContent)
+                      Text(l.render_active_content_removed),
+                    Text(document.text),
+                    for (final control in document.controls)
+                      TextButton(
+                        onPressed: () => unawaited(_send(control.prompt)),
+                        child: Text(
+                          control.label.isEmpty
+                              ? control.prompt
+                              : control.label,
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
             if (_status case final status?) Text(_statusText(l, status)),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openPreview(BuildContext context, String html) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(routeContext).pop(),
+            ),
+            title: Text(widget.file),
+          ),
+          body: SandboxWebView(
+            html: html,
+            fill: true,
+            onSend: (prompt, gesture) =>
+                unawaited(_send(prompt, userGesture: gesture)),
+          ),
         ),
       ),
     );

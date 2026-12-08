@@ -1,0 +1,5 @@
+name: ares_phone
+version: 1.0.0
+description: "Phone use for the Ares Android app: read and control the phone screen (accessibility), open apps and links, calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard. Client-executed: the tools appear only in sessions opened from an Ares app that declared phone support, and the app asks the user before any state-changing action."
+author: Ares
+provides_hooks: []

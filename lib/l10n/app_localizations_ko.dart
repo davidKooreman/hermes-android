@@ -839,6 +839,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 게이트웨이의 채팅은 아직 그룹화되지 않았습니다. 그룹화는 게이트웨이가 프로젝트를 호스팅할 수 있을 때까지 이 휴대전화에 유지됩니다.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return '이 게이트웨이의 채팅은 아직 그룹화되지 않았습니다. 그룹화는 게이트웨이가 프로젝트를 호스팅할 수 있을 때까지 이 $device에 유지됩니다.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       '이 프로젝트의 채팅은 여기에 상태와 마지막 활동을 표시합니다.';
 
@@ -2574,6 +2581,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 Hermes 게이트웨이는 아직 프로젝트 열기를 지원하지 않습니다. 휴대폰에서 프로젝트를 탐색하려면 서버의 Hermes를 업데이트하세요.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return '이 Hermes 게이트웨이는 아직 프로젝트 열기를 지원하지 않습니다. 이 $device에서 프로젝트를 탐색하려면 서버의 Hermes를 업데이트하세요.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       '이 Hermes 게이트웨이는 서버 측 프로젝트보다 구버전이므로 채팅이 이 기기에만 그룹화됩니다. 기기 간에 동일한 프로젝트를 공유하려면 Hermes를 업데이트하세요.';
 
@@ -3243,6 +3257,81 @@ class AppLocalizationsKo extends AppLocalizations {
   String get client_certificate_mtls => '클라이언트 인증서 (mTLS)';
 
   @override
+  String get tailnet_title => '내장 Tailscale';
+
+  @override
+  String get tailnet_subtitle =>
+      '저장된 이 Hermes 호스트와 포트만 앱 내 노드를 통해 라우팅합니다. Android VPN은 사용하지 않습니다.';
+
+  @override
+  String get tailnet_enable => '이 연결에 내장 Tailscale 사용';
+
+  @override
+  String get tailnet_unavailable =>
+      '이 빌드에는 네이티브 Tailscale 지원이 포함되어 있지 않습니다. 연결은 변경되지 않습니다.';
+
+  @override
+  String get tailnet_auth_key => 'Tailscale 인증 키';
+
+  @override
+  String get tailnet_auth_key_hint => '최초 등록 시 필요하며 성공 후 삭제됩니다';
+
+  @override
+  String get tailnet_auth_key_masked => '안전하게 저장된 인증 키: ';
+
+  @override
+  String get tailnet_control_url => '제어 URL(선택 사항, Headscale용)';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Tailnet 호스트 이름';
+
+  @override
+  String get tailnet_ephemeral => '임시 노드';
+
+  @override
+  String get tailnet_ephemeral_hint => '오프라인 상태가 되면 이 노드를 자동으로 제거합니다.';
+
+  @override
+  String get tailnet_status => '노드 상태';
+
+  @override
+  String get tailnet_retry => '시작 다시 시도';
+
+  @override
+  String get tailnet_forget => '노드 지우기';
+
+  @override
+  String get tailnet_forget_title => '이 Tailscale 노드를 지울까요?';
+
+  @override
+  String get tailnet_forget_body =>
+      'Ares가 노드에서 로그아웃하고 프록시를 닫으며 이 연결의 사용 설정을 끄고 저장된 인증 키를 삭제합니다. 로그아웃이 완료되면 재사용 가능한 노드 상태는 복원할 수 없습니다.';
+
+  @override
+  String get tailnet_forget_confirm => '노드 지우기';
+
+  @override
+  String get tailnet_cancel => '취소';
+
+  @override
+  String get tailnet_acl_guidance =>
+      '이 기기로 제한된 태그가 지정된 재사용 가능 인증 키를 사용하세요. tailnet ACL은 이 노드가 Hermes 호스트와 포트에만 접근하도록 허용해야 합니다. 외부 URL, 브라우저 로그인, WebRTC 및 라디오는 라우팅되지 않습니다.';
+
+  @override
+  String get tailnet_validation =>
+      '호스트 이름, 제어 URL 및 tskey- 인증 키를 확인하세요. 제어 URL에는 자격 증명, 쿼리 또는 프래그먼트를 포함할 수 없습니다.';
+
+  @override
+  String get tailnet_save_first => '내장 Tailscale을 구성하기 전에 이 연결을 저장하세요.';
+
+  @override
+  String get tailnet_operation_failed =>
+      'Tailscale 설정을 변경하지 못했습니다. 직접 네트워크 폴백은 활성화되지 않았습니다.';
+
+  @override
   String get client_certificate_mtls_description =>
       'HTTPS 프록시에서 상호 TLS를 요구할 때 인증서를 제시합니다.';
 
@@ -3637,6 +3726,52 @@ class AppLocalizationsKo extends AppLocalizations {
       '외부 브라우저에서 제공업체에 로그인하세요. 토큰은 이 기기가 아닌 Hermes 호스트에만 저장됩니다. 로그인해도 이 앱의 채팅 모델은 선택되지 않습니다.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return '브라우저에서 $provider를 인증하세요. Ares가 자동으로 다시 열리지 않으면 전체 리디렉션 URL 또는 인증 코드를 복사해 아래에 붙여 넣으세요.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      '인증 후 Anthropic에 표시된 전체 코드(#과 그 뒤의 모든 텍스트 포함)를 복사해 아래에 붙여 넣으세요.';
+
+  @override
+  String get provider_oauth_paste_label => '리디렉션 URL 또는 인증 코드';
+
+  @override
+  String get provider_oauth_submit_code => '로그인 완료';
+
+  @override
+  String get provider_oauth_connected => '연결되었습니다. 모델 목록을 새로 고쳤습니다.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      '연결되었지만 모델 목록을 새로 고치지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get provider_oauth_code_required => '먼저 리디렉션 URL 또는 인증 코드를 붙여 넣으세요.';
+
+  @override
+  String get provider_oauth_done => '완료';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return '이 공급자는 컴퓨터에서 해당 CLI가 필요합니다: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Qwen 레거시 CLI OAuth 로그인은 중단되었습니다. 이 휴대폰에서 클라우드 공급자 → API 키에 Qwen API 키를 추가한 다음 Qwen 모델을 선택하세요.';
+
+  @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Qwen 레거시 CLI OAuth 로그인은 중단되었습니다. 이 $device에서 클라우드 공급자 → API 키에 Qwen API 키를 추가한 다음 Qwen 모델을 선택하세요.';
+  }
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      '이 카드는 컴퓨터의 Claude Code CLI가 필요합니다. 해당 컴퓨터에서 claude setup-token을 실행해 자격 증명을 만드세요. 휴대폰 브라우저로 로그인하려면 대신 Anthropic Account를 사용하세요.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Nous 무료 계정 교체를 비롯한 일부 호스트 절차는 호스트 기본값을 변경할 수 있습니다. 로그인 후 호스트 설정을 확인하세요.';
 
@@ -3812,6 +3947,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get projects_root_description =>
       '이 휴대폰에서 만든 프로젝트의 폴더가 여기에 생성됩니다. Hermes가 직접 사용하는 폴더로 지정하면 휴대폰과 서버가 같은 프로젝트를 공유합니다.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return '이 $device에서 만든 프로젝트의 폴더가 여기에 생성됩니다. Hermes가 직접 사용하는 폴더로 지정하면 이 $device 및 서버가 같은 프로젝트를 공유합니다.';
+  }
 
   @override
   String get projects_root_label => '프로젝트 루트 경로';
@@ -4287,6 +4427,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       '이 휴대폰과 서버에서 Tailscale이 켜져 있는지 확인하세요.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return '이 $device 및 서버에서 Tailscale이 켜져 있는지 확인하세요.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -4947,6 +5092,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 휴대폰에 암호화되어 저장되며, 이 주소로만 전송돼요.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return '이 $device에 암호화되어 저장되며, 이 주소로만 전송돼요.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes에 연결할 수 있어요';
 
   @override
@@ -5092,6 +5242,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 휴대폰에서 Tailscale을 켜고 서버의 Tailscale 주소를 사용하세요. 예: 100.64.0.1:9119 또는 .ts.net 이름. 집 밖에서도 사용할 수 있습니다.';
 
   @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return '이 $device에서 Tailscale을 켜고 서버의 Tailscale 주소를 사용하세요. 예: 100.64.0.1:9119 또는 .ts.net 이름. 집 밖에서도 사용할 수 있습니다.';
+  }
+
+  @override
   String get ng_use_your_https_address_when_the =>
       '인증서가 있는 프록시 뒤에서 대시보드를 실행한다면 https:// 주소를 사용하세요. 프록시는 /api/ws의 WebSocket 업그레이드도 전달해야 합니다.';
 
@@ -5194,6 +5349,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_thinking_2 => '생각 중';
+
+  @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
 
   @override
   String get ng_search_models => '모델 검색';
@@ -5593,6 +5761,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 게이트웨이와 저장된 로그인 정보가 두 인터페이스 모두에서 이 휴대폰에서 삭제됩니다. 채팅은 게이트웨이에 남아 있습니다.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return '이 게이트웨이와 저장된 로그인 정보가 두 인터페이스 모두에서 이 $device에서 삭제됩니다. 채팅은 게이트웨이에 남아 있습니다.';
+  }
+
+  @override
   String get ng_password_or_browser => '비밀번호 또는 브라우저';
 
   @override
@@ -5620,6 +5793,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       '여기에서 미리보기에는 파일이 너무 큽니다. 저장 또는 공유를 누르면 휴대폰에 다운로드됩니다(최대 1GB).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return '여기에서 미리보기에는 파일이 너무 큽니다. 저장 또는 공유를 누르면 이 $device에 다운로드됩니다(최대 1GB).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -6770,6 +6948,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get render_load_widget => '위젯 불러오기';
+
+  @override
+  String get render_widget_open_browser => '브라우저에서 열기';
+
+  @override
+  String get render_widget_browser_failed => '브라우저를 열 수 없습니다.';
 
   @override
   String get render_not_html_widget => '이 파일은 HTML 위젯이 아닙니다.';
@@ -8318,6 +8502,52 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_more_kanban_subtitle => '보드, 작업 종속성, 워커 할당 및 로그';
+
+  @override
+  String get ng_agents => '에이전트';
+
+  @override
+  String ng_agents_title(String connection) {
+    return '에이전트 · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => '아바타 변경';
+
+  @override
+  String get ng_pantheon_tone_theme => '내 테마';
+
+  @override
+  String get ng_pantheon_tone_mono => '모노';
+
+  @override
+  String get ng_pantheon_suggested => '추천';
+
+  @override
+  String get ng_pantheon_publish => '다른 앱용 사진으로도 저장';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      '이 기기에만 저장했습니다. 이 게이트웨이는 아바타를 저장할 수 없습니다.';
+
+  @override
+  String get ng_pantheon_save_failed => '아바타를 저장하지 못했습니다.';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '에이전트 $count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => '에이전트를 선택하면 채팅이 열립니다.';
+
+  @override
+  String get ng_agents_details => '에이전트 세부 정보';
 
   @override
   String get ng_more_bots => '봇';
@@ -15289,6 +15519,81 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_501_popup => '이제 업데이트할 때마다 변경된 내용을 보여 줍니다.';
 
   @override
+  String get whats_new_520_picker =>
+      '모델 선택 휠이 새로워졌습니다. 화면 안으로 미끄러져 들어가는 입체 키, 한 번에 다섯 개의 모델, 그리고 모델 검색을 지원합니다.';
+
+  @override
+  String get whats_new_520_widgets =>
+      '답변 속 위젯이 이제 텍스트로 표시되지 않고 채팅 안에서 바로 실행됩니다.';
+
+  @override
+  String get whats_new_520_widgets_browser =>
+      '답변 속 위젯을 이제 브라우저에서 실행되는 상태로 열 수 있습니다.';
+
+  @override
+  String get whats_new_520_context =>
+      '컨텍스트 미터가 움직이는 별빛이 있는 더 두꺼운 막대로 바뀌었고, ‘컨텍스트’ 글자와 백분율이 막대 안에 표시됩니다.';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      '이제 Ares가 이 컴퓨터에 Hermes를 설치하고 실행할 수 있으며 로컬 모델도 사용할 수 있습니다. 연결을 추가할 때 ‘이 컴퓨터에서 Hermes 실행’ 또는 설정에서 찾을 수 있습니다.';
+
+  @override
+  String get whats_new_520_install_game =>
+      '설치와 모델 다운로드에 진행률이 표시되고, 기다리는 동안 즐길 수 있는 작은 스케이트보드 게임이 생겼습니다.';
+
+  @override
+  String get whats_new_520_agents =>
+      '에이전트가 사이드바에 새로 자리 잡았습니다. 각 에이전트는 그리스 신의 메달을 달고 있으며, 만들 때나 아바타 변경에서 고를 수 있습니다. 탭하면 채팅이 열립니다.';
+
+  @override
+  String get whats_new_520_skate => '버튼 하나로 즐기는 스케이트보드 게임 \'스케이트\'가 더보기에 있습니다.';
+
+  @override
+  String get whats_new_512_slider =>
+      '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
+
+  @override
+  String get whats_new_511_links =>
+      '답변의 파일 링크가 이제 다른 앱을 요구하지 않고 Ares 안에서 열립니다. 이메일 및 전화 링크도 열립니다.';
+
+  @override
+  String get whats_new_510_nextgen =>
+      '이제 Ares는 모든 곳에서 NextGen 인터페이스를 사용합니다. 클래식 모드는 제거되었습니다.';
+
+  @override
+  String get whats_new_510_picker =>
+      '새 모델 선택 휠: 제공자까지 돌려 탭한 다음 모델을 고르세요. 뒤로를 누르면 제공자 목록으로 돌아갑니다.';
+
+  @override
+  String get whats_new_510_slider =>
+      '사고 수준 슬라이더가 더 높아졌고, 수준이 올라갈수록 빨라지는 애니메이션 별빛이 추가되었습니다.';
+
+  @override
+  String get whats_new_510_notifications =>
+      '알림 설정이 한 페이지로 정리되었으며, Android에서는 Hermes Mobile 커넥터를 통해 서버 푸시를 받을 수 있습니다.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      '휴대폰 사용: 사용자의 허용을 받아 Hermes가 화면을 읽고, 탭하고 입력하며, 캘린더와 연락처를 확인하고 메시지 초안을 작성할 수 있습니다. 민감한 작업마다 승인을 요청합니다.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      '휴대폰 사용: 사용자의 허용을 받아 Hermes가 캘린더와 연락처를 확인하고, 위치를 사용하며, 링크와 앱을 열고 메시지 및 통화 초안을 작성할 수 있습니다. 민감한 작업마다 승인을 요청합니다.';
+
+  @override
+  String get whats_new_506_play_packaging =>
+      'Play 휴대전화 버전에서 Android Auto 지원을 제거했습니다.';
+
+  @override
+  String get whats_new_505_context_meter =>
+      'Classic과 NextGen 입력창 근처에 항상 표시되는 실시간 컨텍스트 미터를 추가했습니다. 실시간 컨텍스트 창 사용률을 백분율로 표시하며(사용량에 따라 초록·주황·빨강, 추정치는 ~, 미제공 시 —), 탭하여 항목별 세부 내역을 열 수 있습니다.';
+
+  @override
+  String get whats_new_504_profiles =>
+      '프로필 목록을 제공하는 Dashboard 기반 호스트에서는 하나의 로그인으로 Classic과 NextGen에서 서버 프로필을 바로 전환할 수 있습니다. 초안, 고정, 프로젝트, 읽지 않음 상태, 턴 복구는 프로필별로 분리되며 실행 중인 턴과 알림 출처도 유지됩니다.';
+
+  @override
   String get whats_new_503_dictation =>
       '음성 입력이 끝나도 텍스트는 초안에 남습니다. 계속을 선택해 더 입력한 뒤 준비되면 보내세요. 음성 인식 서비스는 잠깐 말을 멈춰도 종료될 수 있습니다.';
 
@@ -15323,4 +15628,1089 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dictation_paused_tap_to_continue => '받아쓰기 일시 중지됨 — 탭하여 계속하기';
+
+  @override
+  String get server_profile_label => '서버 프로필';
+
+  @override
+  String get server_profile_switch => '서버 프로필 전환';
+
+  @override
+  String get server_profile_sheet_title => '서버 프로필';
+
+  @override
+  String server_profile_server_default_subtitle(String profile) {
+    return '서버 기본 프로필 사용 ($profile)';
+  }
+
+  @override
+  String get server_profile_server_default_hint => '서버 기본 프로필 사용';
+
+  @override
+  String get server_profile_unavailable_current =>
+      '선택한 프로필이 이 서버 목록에 더 이상 없습니다';
+
+  @override
+  String get server_profile_load_failed => '서버 프로필을 불러오지 못했습니다';
+
+  @override
+  String get server_profile_unsupported =>
+      '이 서버는 프로필 전환을 지원하지 않습니다. 현재 연결은 그대로 유지됩니다.';
+
+  @override
+  String get server_profile_auth_failed =>
+      '서버 프로필을 불러오는 중 인증이 거부되었습니다. 현재 연결은 그대로 유지됩니다.';
+
+  @override
+  String get server_profile_malformed =>
+      '서버가 예기치 않은 프로필 목록을 반환했습니다. 현재 연결은 그대로 유지됩니다.';
+
+  @override
+  String get server_profile_network_failed =>
+      '프로필을 불러오기 위해 서버에 연결할 수 없습니다. 현재 연결은 그대로 유지됩니다.';
+
+  @override
+  String get server_profile_save_failed => '선택한 서버 프로필을 저장하지 못했습니다.';
+
+  @override
+  String get server_profile_switch_connection => '연결 전환';
+
+  @override
+  String get server_profile_saved_connections => '저장된 연결';
+
+  @override
+  String get ng_local_title => '로컬 Hermes';
+
+  @override
+  String get ng_local_run_on_device => '이 기기에서 Hermes 실행';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      '온디바이스 모델을 사용하는 실험적 오프라인 기본 채팅. 클라우드 폴백 없음.';
+
+  @override
+  String get ng_local_experimental_badge => '실험적 · 기본 채팅';
+
+  @override
+  String get ng_local_experimental_notice =>
+      '에이전트 도구나 사고 모드 없는 실험적 로컬 텍스트 채팅입니다. 포그라운드에서만 실행되며 클라우드 모델로 폴백하지 않습니다.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      '이 실험 빌드는 고정된 단일 모델만 지원합니다(카탈로그/검색 없음). Hugging Face 로그인이 필요하지 않습니다.';
+
+  @override
+  String get ng_local_runtime_section => '런타임 및 출처';
+
+  @override
+  String get ng_local_fork_commit => 'Hermes 포크';
+
+  @override
+  String get ng_local_upstream_base => '업스트림 기준';
+
+  @override
+  String get ng_local_context_window => '컨텍스트 창';
+
+  @override
+  String get ng_local_model_section => '고정 모델';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      '다운로드 크기는 약 639 MB이지만 추론 실행에는 훨씬 더 많은 RAM(보통 약 1.5~1.8 GiB)이 필요합니다.';
+
+  @override
+  String get ng_local_device_preflight => '기기 확인';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'RAM $total 중 $available 사용 가능';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return '여유 저장 공간 $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient => '모델을 다운로드하고 검증할 여유 저장 공간이 부족합니다.';
+
+  @override
+  String get ng_local_memory_low =>
+      '기기 메모리가 부족합니다. 추론이 느리거나 Android가 언로드할 수 있습니다.';
+
+  @override
+  String get ng_local_download_model => '모델 다운로드 (~639 MB)';
+
+  @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_connector_pair => 'Pair this phone';
+
+  @override
+  String get ng_connector_unpair => 'Unpair';
+
+  @override
+  String get ng_connector_pairing => 'Pairing…';
+
+  @override
+  String get ng_connector_relay_missing => 'Relay offline';
+
+  @override
+  String ng_connector_relay_missing_hint(String command) {
+    return 'The Ares push relay is not running on the server. Install it with $command';
+  }
+
+  @override
+  String ng_connector_this_phone(int received, int shown) {
+    return 'This phone receives server push. $received received, $shown shown.';
+  }
+
+  @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
+  String get ng_connector_title => 'Hermes Mobile connector';
+
+  @override
+  String get ng_connector_hint =>
+      'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.';
+
+  @override
+  String get ng_connector_checking => 'Checking';
+
+  @override
+  String get ng_connector_paired => 'Paired';
+
+  @override
+  String get ng_connector_not_paired => 'Not paired';
+
+  @override
+  String get ng_connector_not_paired_hint =>
+      'Pair this phone to get notifications from the server, even when Ares is closed.';
+
+  @override
+  String get ng_connector_missing => 'Not installed';
+
+  @override
+  String get ng_connector_unavailable => 'Unavailable';
+
+  @override
+  String get ng_connector_plugin_page => 'Plugin page';
+
+  @override
+  String get ng_connector_announcement => 'Announcement';
+
+  @override
+  String get ng_connector_refresh => 'Refresh';
+
+  @override
+  String ng_connector_relay(String relay, String source) {
+    return 'Relay $relay ($source)';
+  }
+
+  @override
+  String ng_connector_missing_hint(String command) {
+    return 'Install it on the server: $command';
+  }
+
+  @override
+  String ng_local_download_offline(String size) {
+    return 'Download for offline use ~$size';
+  }
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
+  String get ng_local_resume_download => '다운로드 재개';
+
+  @override
+  String get ng_local_pause_download => '일시 중지';
+
+  @override
+  String get ng_local_cancel_download => '취소';
+
+  @override
+  String get ng_local_retry_download => '다시 시도';
+
+  @override
+  String get ng_local_delete_model => '모델 삭제';
+
+  @override
+  String get ng_local_verifying_model => 'SHA-256 체크섬 검증 중…';
+
+  @override
+  String get ng_local_downloading => '다운로드 중';
+
+  @override
+  String get ng_skate_start => '기다리는 동안 탭해서 스케이트 타기';
+
+  @override
+  String get ng_skate_again => '넘어졌어요. 탭해서 다시 하기';
+
+  @override
+  String get ng_skate_start_desktop => '기다리는 동안 클릭하거나 스페이스바를 눌러 스케이트 타기';
+
+  @override
+  String get ng_skate_again_desktop => '넘어졌어요. 클릭하거나 스페이스바를 눌러 다시 하기';
+
+  @override
+  String get ng_skate_play => '탭해서 플레이';
+
+  @override
+  String get ng_skate_play_desktop => '클릭하거나 스페이스바를 눌러 플레이';
+
+  @override
+  String get ng_skate => '스케이트';
+
+  @override
+  String get ng_skate_subtitle => '버튼 하나로 즐기는 스케이트보드 게임';
+
+  @override
+  String get ng_skate_semantics => '스케이트보드 게임. 탭해서 장애물을 뛰어넘으세요.';
+
+  @override
+  String get ng_local_model_ready => '기기에서 모델 검증됨';
+
+  @override
+  String get ng_local_model_not_downloaded => '다운로드되지 않음';
+
+  @override
+  String get ng_local_start => '로컬 Hermes 시작';
+
+  @override
+  String get ng_local_stop => '로컬 Hermes 중지';
+
+  @override
+  String get ng_local_use_this_device => '이 기기 사용';
+
+  @override
+  String get ng_local_starting => '로컬 Hermes 시작 중…';
+
+  @override
+  String get ng_local_stopping => '중지 중…';
+
+  @override
+  String get ng_local_running_status => '기기에서 실행 중 (비공개 루프백)';
+
+  @override
+  String get ng_local_stopped_status => '중지됨';
+
+  @override
+  String get ng_local_device_account_label => '이 기기 (로컬 Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => '온디바이스 (비공개 루프백)';
+
+  @override
+  String get ng_local_resuming_title => '이 기기에서 로컬 Hermes 시작 중';
+
+  @override
+  String get ng_local_resuming_body =>
+      '비공개 온디바이스 런타임과 검증된 모델 준비를 기다리는 중입니다. 클라우드 폴백은 사용되지 않습니다.';
+
+  @override
+  String get ng_local_open_setup => '로컬 Hermes 설정 열기';
+
+  @override
+  String get ng_local_switch_gateway => '게이트웨이 전환';
+
+  @override
+  String get ng_local_unsupported_message =>
+      '이 빌드 또는 기기에서는 로컬 Hermes를 사용할 수 없습니다.';
+
+  @override
+  String get ng_local_badge_on_device => '기기 내';
+
+  @override
+  String get ng_local_full_subtitle =>
+      '이 휴대폰에서 Hermes를 실행합니다. 기기 내 모델로 오프라인 채팅하거나 도구를 쓰려면 클라우드 제공자를 연결하세요.';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes가 도구와 함께 이 기기에서 실행됩니다. 기기 내 모델은 텍스트 전용이며 Ares가 열려 있을 때만 작동합니다. 클라우드 모델은 도구를 사용하고 백그라운드에서도 계속 작업할 수 있습니다.';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes가 이 기기에서 실행 중입니다.';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      '이 채팅은 기기 내 모델을 사용합니다: 텍스트 전용, 도구 없음, Ares가 열려 있을 때만 작동합니다. 도구를 쓰려면 클라우드 모델을 선택하세요.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model은(는) 여기서 도구를 사용할 수 있습니다: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return '$model은(는) 여기서 켜진 도구가 없어 텍스트로만 답합니다.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens개 토큰';
+  }
+
+  @override
+  String get ng_model_badge_on_device => '기기 내 · 텍스트 전용 · 포그라운드 전용';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return '도구: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => '도구 없음';
+
+  @override
+  String get ng_cloud_providers => '클라우드 제공자';
+
+  @override
+  String get ng_cloud_providers_subtitle => '이 기기의 Hermes용 API 키와 제공자 로그인';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      '키를 추가하거나 로그인하면 이 기기의 Hermes가 클라우드 모델을 사용할 수 있습니다. 입력한 내용은 이 기기의 Hermes로 바로 전송되며 Ares는 사본을 보관하지 않습니다.';
+
+  @override
+  String get ng_cloud_api_keys => 'API 키';
+
+  @override
+  String get ng_cloud_key_saved => '저장됨';
+
+  @override
+  String get ng_cloud_key_not_set => '설정 안 됨';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return '$provider API 키';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API 키';
+
+  @override
+  String get ng_cloud_key_save => '확인 후 저장';
+
+  @override
+  String get ng_cloud_key_remove => '키 삭제';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return '$provider 키를 저장했습니다';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return '$provider 키를 삭제했습니다';
+  }
+
+  @override
+  String get ng_cloud_key_rejected => '키가 거부되었습니다. 확인 후 다시 시도하세요.';
+
+  @override
+  String get ng_cloud_key_save_failed => '키를 저장하지 못했습니다. 변경된 내용은 없습니다.';
+
+  @override
+  String get ng_cloud_keys_unavailable => '이 기기의 Hermes에서 제공자 키를 불러오지 못했습니다.';
+
+  @override
+  String get ng_cloud_no_keys => '이 Hermes에는 제공자 키 목록이 없습니다.';
+
+  @override
+  String get ng_cloud_more => '더보기';
+
+  @override
+  String get ng_cloud_default_model => '기본 모델';
+
+  @override
+  String get ng_cloud_default_model_subtitle => '새 채팅에 사용할 모델 선택(로컬 또는 클라우드)';
+
+  @override
+  String get ng_onboarding_cloud_title => '클라우드 제공자 연결(선택)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      '기기 내 모델은 오프라인 텍스트 채팅만 합니다. 클라우드 제공자를 연결하면 Hermes가 도구를 사용하고 백그라운드에서 계속 작업할 수 있습니다. 나중에 설정 → 로컬 Hermes에서 할 수도 있습니다.';
+
+  @override
+  String get ng_onboarding_cloud_connect => '클라우드 제공자 연결';
+
+  @override
+  String get ng_onboarding_cloud_skip => '지금은 건너뛰기';
+
+  @override
+  String get ng_local_background_title => '클라우드 모델은 백그라운드에서 계속 작업';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Ares를 나간 뒤에도 클라우드 모델 채팅은 알림과 함께 계속 실행됩니다. 기기 내 모델은 Ares가 열려 있을 때만 실행됩니다.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      '백그라운드에서 계속 작업하려면 Ares 알림을 허용하세요.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      '이 빌드는 아직 Hermes를 백그라운드에서 실행할 수 없습니다.';
+
+  @override
+  String get ng_local_background_failed => '백그라운드 작동을 변경하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get ng_phone_use_title => '휴대폰 사용';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Hermes(이 휴대폰 또는 원격 서버)가 이 휴대폰을 사용하도록 허용';
+
+  @override
+  String get ng_phone_use_search_terms => '휴대폰 사용 접근성 화면 탭 입력 캘린더 연락처 원격 서버';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      '이 기기 또는 이 Ares 빌드에서는 휴대폰 사용 기능을 이용할 수 없습니다.';
+
+  @override
+  String get ng_phone_use_save_failed => '휴대폰 사용 설정을 저장하지 못했습니다.';
+
+  @override
+  String get ng_phone_use_intro_heading => 'Hermes가 이 휴대폰을 사용하도록 허용';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes는 화면 읽기, 탭 및 입력과 함께 캘린더, 연락처, SMS/통화 초안, 알람, 위치, 알림, 클립보드를 사용할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다. 비밀번호를 읽거나 입력하지 않으며 Ares 내부에서는 동작하지 않습니다.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes는 캘린더와 연락처 확인, 위치 사용, 링크 및 앱 열기, 메시지·통화 초안 작성, 클립보드 사용을 할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      '기기 내 Hermes: 별도 설치 없이 바로 작동합니다. client-toolsets 패치와 ares_phone 플러그인이 이미 포함되어 있습니다.\n원격 Hermes 서버: 서버에 client-toolsets 패치와 ares_phone 플러그인이 필요합니다.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      '원격 Hermes 서버: 서버에 client-toolsets 패치와 ares_phone 플러그인이 필요합니다.';
+
+  @override
+  String get ng_phone_use_remote_guide_link => '원격 Hermes 서버에서 휴대폰 사용 설정하기';
+
+  @override
+  String get ng_phone_use_master_on => '켜짐. 새 채팅에서 아래 범주를 사용할 수 있습니다.';
+
+  @override
+  String get ng_phone_use_master_off => '꺼짐. Hermes가 이 휴대폰을 사용할 수 없습니다.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Android 접근 권한';
+
+  @override
+  String get ng_phone_use_section_permissions => '권한';
+
+  @override
+  String get ng_phone_use_reset_disclosures => '동의 초기화';
+
+  @override
+  String get ng_phone_use_section_categories => 'Hermes에 허용할 항목';
+
+  @override
+  String get ng_phone_use_section_activity => '활동';
+
+  @override
+  String get ng_phone_use_clear_activity => '지우기';
+
+  @override
+  String get ng_phone_use_no_activity => '아직 휴대폰 작업 기록이 없습니다.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => '묻지 않고 허용';
+
+  @override
+  String get ng_phone_use_access_open => '열기';
+
+  @override
+  String get ng_phone_use_status_on => '켜짐';
+
+  @override
+  String get ng_phone_use_status_granted => '허용됨';
+
+  @override
+  String get ng_phone_use_access_a11y_title => '접근성 서비스';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      '화면을 읽고 제어하는 데 필요합니다. \"Ares phone use\"를 켜세요.';
+
+  @override
+  String get ng_phone_use_access_notifications_title => '알림 접근 권한';
+
+  @override
+  String get ng_phone_use_access_notifications_fix => '선택 사항: 알림을 읽을 때만 필요합니다.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => '캘린더 권한';
+
+  @override
+  String get ng_phone_use_access_calendar_fix => '선택 사항: 일정을 읽을 때 필요합니다.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => '연락처 권한';
+
+  @override
+  String get ng_phone_use_access_contacts_fix => '선택 사항: 연락처를 검색할 때 필요합니다.';
+
+  @override
+  String get ng_phone_use_access_location_title => '위치 권한';
+
+  @override
+  String get ng_phone_use_access_location_fix => '선택 사항: 위치 확인에 필요합니다.';
+
+  @override
+  String get ng_phone_use_location_precise => '정확한 위치';
+
+  @override
+  String get ng_phone_use_location_approximate => '대략적인 위치';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => '화면 읽기';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc => '화면 내용 및 스크린샷(접근성 서비스 필요)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => '화면 제어';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc => '탭, 입력, 스와이프, 스크롤, 뒤로/홈';
+
+  @override
+  String get ng_phone_use_cat_apps_title => '앱 및 링크 열기';
+
+  @override
+  String get ng_phone_use_cat_apps_desc => '이름으로 앱 실행, 웹 링크 열기';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios => 'URL 스킴으로 앱 열기, 웹 링크 열기';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => '캘린더';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc => '일정 읽기, 새 일정은 캘린더에서 열어 저장';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => '연락처';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc => '이름, 전화번호, 이메일 검색';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'SMS 및 통화 초안';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      '초안 또는 다이얼러를 엽니다(전송/통화는 사용자가 누름)';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => '알람 및 타이머';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc => '알람 또는 타이머로 시계 앱 열기';
+
+  @override
+  String get ng_phone_use_cat_location_title => '위치';
+
+  @override
+  String get ng_phone_use_cat_location_desc => '마지막으로 알려진 위치(GPS를 켜지 않음)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      '앱 사용 중 1회 위치 조회(백그라운드 추적 없음)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => '알림';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc => '현재 알림 읽기(알림 접근 권한 필요)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => '클립보드';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => '텍스트 읽기 및 복사';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title => '접근성 권한 안내';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Hermes에 화면 읽기 또는 제어를 요청하면 Ares는 Android 접근성 서비스를 사용하여 화면의 텍스트, 상호작용 요소, 실행 중인 앱 이름 및(요청 시) 스크린샷을 읽고, 사용자를 대신해 탭·입력·스와이프·스크롤·탐색을 수행합니다. 비밀번호 입력란과 Ares 자체 화면은 항상 차단됩니다.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title => '알림 접근 권한 안내';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Hermes에 알림 확인을 요청하면 Ares가 현재 활성화된 알림을 읽습니다. 알림은 백그라운드에서 저장되거나 수집되지 않습니다.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title => '캘린더 접근 권한 안내';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Hermes에 일정 확인을 요청하면 Ares가 기기 캘린더에서 일정을 읽습니다(읽기 전용이며, 일정 생성 시 사용자가 저장할 수 있도록 캘린더 앱을 엽니다).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title => '연락처 접근 권한 안내';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Hermes에 연락처 검색을 요청하면 Ares가 기기의 연락처 이름, 전화번호, 이메일 주소를 검색합니다.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title => '위치 접근 권한 안내';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Hermes에 위치를 물어보면 Ares가 기기의 마지막으로 알려진 위치를 읽습니다(연속 GPS 추적은 켜지 않음).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Hermes에 위치를 물어보면 Ares가 앱 사용 중 1회 위치 조회를 요청합니다(연속 또는 백그라운드 추적 없음).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      '데이터 사용 방식: 휴대폰 사용과 해당 범주가 켜져 있고 요청을 처리하는 데 필요할 때만 접근합니다. 데이터는 연결한 Hermes 서버로만 전송되거나(또는 기기 내 로컬 Hermes에서 처리됨) Ares가 제3자와 공유하지 않습니다.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => '나중에';
+
+  @override
+  String get ng_phone_use_disclosure_agree => '동의 및 계속';
+
+  @override
+  String get ng_phone_use_remote_guide_title => '원격 서버 설정';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'GitHub에서 열기';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error => '브라우저를 열지 못했습니다.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error => '설정 가이드를 불러오지 못했습니다.';
+
+  @override
+  String get ng_phone_use_approval_title => '이 휴대폰 작업을 허용할까요?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return '요소 $elementId 탭';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return '요소 $elementId 길게 누르기';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return '($x, $y) 탭';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return '($x, $y) 길게 누르기';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count자 입력: “$text”',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return '($x1, $y1)에서 ($x2, $y2)로 스와이프';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return '$direction 방향으로 스크롤';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return '$action 누르기';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return '앱 “$app” 열기';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return '$url 열기';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return '“$title” 일정으로 캘린더 열기(저장은 직접 탭)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return '$recipient에게 보낼 SMS 초안 열기(전송은 직접 누름)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return '$number 번호로 다이얼러 열기(통화는 직접 누름)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return '$seconds초 타이머 시작';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => '알람 보기';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return '$time 알람 설정';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count자를 클립보드에 복사',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return '$tool 실행';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      '이 컴퓨터에 아직 Hermes가 설치되지 않았습니다.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return '시작 중 Hermes가 종료되었습니다 (종료 코드 $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes가 예기치 않게 중지되었습니다 (종료 코드 $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'Hermes가 준비되는 데 시간이 너무 오래 걸렸습니다.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      '이 컴퓨터에서 Hermes를 시작할 수 없습니다.';
+
+  @override
+  String get ng_desktop_local_account_label => '이 컴퓨터 (로컬 Hermes)';
+
+  @override
+  String get ng_desktop_local_run_on_computer => '이 컴퓨터에서 Hermes 실행';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      '로컬 모델 또는 클라우드 공급자와 함께 Hermes를 로컬에 설치하고 실행합니다.';
+
+  @override
+  String get ng_desktop_local_badge_computer => '이 컴퓨터';
+
+  @override
+  String get ng_desktop_local_use_this_computer => '이 컴퓨터 사용';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return '이 컴퓨터에서 실행 중 (포트 $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title => '이 컴퓨터에서 로컬 Hermes 시작 중';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      '이 컴퓨터의 로컬 Hermes가 준비될 때까지 기다리는 중입니다.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac => '이 Mac의 Hermes에 연결';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      '이 컴퓨터에서 이미 실행 중인 Hermes 대시보드(포트 9119)를 찾습니다.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'localhost 포트 9119에서 Hermes 대시보드를 찾을 수 없습니다. 먼저 이 컴퓨터에서 Hermes를 시작한 뒤 다시 시도하세요.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'localhost 포트 9119에서 Hermes를 찾았습니다.';
+
+  @override
+  String get ng_desktop_local_hermes_section => '이 컴퓨터의 Hermes';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares는 이 컴퓨터의 기존 Hermes 설치와 분리된 전용 폴더에서 프라이빗 Hermes 설치를 관리합니다.';
+
+  @override
+  String get ng_desktop_local_checking => '로컬 Hermes 설치 확인 중…';
+
+  @override
+  String get ng_desktop_local_not_installed => '설치되지 않음';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      '최신 공식 Hermes 릴리스를 Ares 전용 폴더에 다운로드하여 설치합니다.';
+
+  @override
+  String get ng_desktop_local_install => 'Hermes 설치';
+
+  @override
+  String get ng_desktop_local_installing => 'Hermes 설치 중…';
+
+  @override
+  String get ng_desktop_local_updating => 'Hermes 업데이트 중…';
+
+  @override
+  String get ng_desktop_local_cancel_install => '취소';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return '설치됨 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => '설치됨';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return '업데이트 가능 (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => '업데이트';
+
+  @override
+  String get ng_desktop_local_install_failed => '설치 실패';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return '설치 실패 (종료 코드 $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => '다시 시도';
+
+  @override
+  String get ng_desktop_local_view_log => '로그 보기';
+
+  @override
+  String get ng_desktop_local_log_title => '로컬 Hermes 로그';
+
+  @override
+  String get ng_desktop_local_log_install_tab => '설치 프로그램';
+
+  @override
+  String get ng_desktop_local_log_server_tab => '서버';
+
+  @override
+  String get ng_desktop_local_log_empty => '아직 로그 출력이 없습니다.';
+
+  @override
+  String get ng_desktop_local_log_copied => '로그 복사됨';
+
+  @override
+  String get ng_desktop_local_models_section => '로컬 모델';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      '하드웨어 호환성을 확인하고 모델을 다운로드하며 로컬 모델 서버를 관리하려면 위에서 로컬 Hermes를 시작하세요.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      '이 Hermes 버전은 로컬 모델 API를 지원하지 않습니다. 로컬 모델을 관리하려면 Hermes를 업데이트하세요.';
+
+  @override
+  String get ng_desktop_local_hardware_title => '하드웨어 및 엔진';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return '통합 메모리: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'GPU 메모리: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return '시스템 RAM: $total 중 $available 사용 가능';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return '로컬 모델 엔진 준비됨 ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed => '로컬 모델 엔진이 아직 설치되지 않음';
+
+  @override
+  String get ng_desktop_local_engine_install => '엔진 설치';
+
+  @override
+  String get ng_desktop_local_server_running => '모델 서버 실행 중';
+
+  @override
+  String get ng_desktop_local_server_stopped => '모델 서버 중지됨';
+
+  @override
+  String get ng_desktop_local_server_start => '서버 시작';
+
+  @override
+  String get ng_desktop_local_server_stop => '서버 중지';
+
+  @override
+  String get ng_desktop_local_catalog_section => '모델 카탈로그';
+
+  @override
+  String get ng_desktop_local_catalog_empty => '사용 가능한 카탈로그 모델이 없습니다.';
+
+  @override
+  String get ng_desktop_local_custom_models_section => '다운로드 및 가져온 모델';
+
+  @override
+  String get ng_desktop_local_phone_section => '소형 모델';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'RAM $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => '도구 지원';
+
+  @override
+  String get ng_desktop_local_phone_chat => '기본 채팅만';
+
+  @override
+  String get ng_desktop_local_pill_recommended => '추천';
+
+  @override
+  String get ng_desktop_local_pill_active => '활성';
+
+  @override
+  String get ng_desktop_local_pill_loaded => '로드됨';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => '다운로드됨';
+
+  @override
+  String get ng_desktop_local_pill_too_big => '너무 큼';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'RAM 사용';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'GPU 적합';
+
+  @override
+  String get ng_desktop_local_pill_vision => '비전';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => '엔진 업데이트 필요';
+
+  @override
+  String get ng_desktop_local_action_download => '다운로드';
+
+  @override
+  String get ng_desktop_local_action_activate => '활성화';
+
+  @override
+  String get ng_desktop_local_action_eject => '언로드';
+
+  @override
+  String get ng_desktop_local_action_delete => '삭제';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return '이 컴퓨터에서 $model 모델을 삭제할까요?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => '일시정지됨';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Hugging Face GGUF 검색';
+
+  @override
+  String get ng_desktop_local_hf_hint => 'GGUF 모델 검색 (예: Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => '검색';
+
+  @override
+  String get ng_desktop_local_hf_no_results => '일치하는 GGUF 저장소를 찾을 수 없습니다.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return '$repo의 GGUF 파일';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      '이 저장소에서 사용할 수 있는 GGUF 파일을 찾을 수 없습니다.';
+
+  @override
+  String get ng_desktop_local_sideload_title => '로컬 GGUF 파일 가져오기';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      '이 컴퓨터에 이미 있는 .gguf 파일을 가능하면 복사하지 않고 등록합니다.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'GGUF 가져오기';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return '$model 가져옴';
+  }
 }

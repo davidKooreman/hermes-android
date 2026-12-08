@@ -18,6 +18,8 @@ tar -C "$bundle" -czf ares-linux-arm64.tar.gz .
 
 `flutter pub get`, not just `dart pub get`, generates Flutter's native plugin registrations. No Linux-only pub dependency or custom engine is needed. The host must provide a GTK3 graphical session/GL driver and the runtime libraries used by the build, including GStreamer and libsecret. Saved credentials need an unlocked Secret Service on the session D-Bus. Audio recording has separate PulseAudio-compatible utilities and encoder requirements; it was not tested by this launch smoke. PDF attachment previews are not available on Linux: pdfx has no Linux renderer and the runner installs no `attachment_pdf` channel, so the preview shows Save/Share instead (Android, iOS, macOS and Windows render pages).
 
+The bundle installs the desktop entry in `share/applications/` and the matching launcher icon at `share/icons/hicolor/1024x1024/apps/com.hermesagent.ares.png`.
+
 ## Desktop integration (tray, quick entry, hotkey, power, capture)
 
 The runner's `desktop_os.cc` implements the primary window's channels described in [desktop-os-native.md](desktop-os-native.md); child windows (pop-out chat, companion, quick entry) never attach it. Everything is opt-in in **Settings → Desktop integration** except the sleep/lock socket pause and the capture action, which need no setup.

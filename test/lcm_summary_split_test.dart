@@ -33,7 +33,10 @@ void main() {
 
     test('non-summary body returns null', () {
       expect(LegacyLcmSummary.splitEnvelope('Hello world'), isNull);
-      expect(LegacyLcmSummary.splitEnvelope('[Recent Summary (d0, node 1)]'), isNull);
+      expect(
+        LegacyLcmSummary.splitEnvelope('[Recent Summary (d0, node 1)]'),
+        isNull,
+      );
     });
 
     test('header without footer returns null', () {
@@ -74,8 +77,7 @@ void main() {
     });
 
     test('CRLF normalisation', () {
-      final body =
-          '$header\r\nContent.\r\n$footer\r\n\r\nTail after CRLF.';
+      final body = '$header\r\nContent.\r\n$footer\r\n\r\nTail after CRLF.';
       final split = LegacyLcmSummary.splitEnvelope(body);
       expect(split, isNotNull);
       expect(split!.$2, 'Tail after CRLF.');

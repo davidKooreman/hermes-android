@@ -1,18 +1,23 @@
 // Models: the selected profile's default model, fallback list and helper-task
 // models, with what the gateway knows about each (context window, prices,
 // abilities) and how much of each provider's allowance is used.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/models/fallback_config.dart';
 import '../../core/screens/nous_portal_screen.dart';
 import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/services/connection_manager.dart';
+import '../../core/services/provider_oauth_flow_store.dart';
 import '../data/model_catalog.dart';
+import '../data/model_capabilities.dart';
 import '../data/model_settings_controller.dart';
 import '../nextgen_l10n.dart';
 import '../theme/nextgen_theme.dart';
 import 'model_choice_sheet.dart';
 import 'model_sheet.dart' show ngEfforts;
+import 'nextgen_scope.dart';
 import 'widgets.dart';
 
 /// The name and one-line description of a helper task. Hermes's own tasks
@@ -685,6 +690,7 @@ class _NgModelsPageState extends State<NgModelsPage> {
 
   List<Widget> _providerSection(BuildContext context) {
     final c = NgColors.of(context);
+    final preferences = NgScope.maybeOf(context)?.prefs;
     final catalog = _c.catalog;
     final conn = widget.connection;
     return [
@@ -731,7 +737,21 @@ class _NgModelsPageState extends State<NgModelsPage> {
               icon: Icons.key_outlined,
               title: ngL.ng_provider_sign_in,
               subtitle: ngL.ng_connect_provider_accounts_with_oauth,
-              onTap: () => _push(ProviderOAuthScreen(connection: conn)),
+              onTap: () => _push(
+                ProviderOAuthScreen(
+                  connection: conn,
+                  dashboardClient: widget.client,
+                  flowStore: preferences == null
+                      ? null
+                      : ProviderOAuthFlowStore(preferences),
+                  onProviderChanged: () {
+                    unawaited(
+                      NgModelCapabilities.of(widget.client).invalidate(),
+                    );
+                    _c.load();
+                  },
+                ),
+              ),
             ),
             NgRow(
               icon: Icons.account_balance_wallet_outlined,

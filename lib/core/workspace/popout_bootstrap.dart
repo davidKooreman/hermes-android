@@ -19,7 +19,6 @@ import '../l10n/service_strings.dart';
 import '../presentation/imported_theme.dart' show ImportedThemeStore;
 import '../presentation/presentation_scope.dart';
 import '../presentation/reading_controls.dart';
-import '../screens/chat_screen.dart';
 import '../services/completion_cue_player.dart';
 import '../services/connection_manager.dart';
 import '../services/desktop_gateway_client.dart';
@@ -27,9 +26,8 @@ import '../services/hermes_sign_in.dart';
 import '../services/locale_preference.dart';
 import '../services/notification_prefs.dart';
 import '../services/theme_preference.dart';
-import '../services/turn_notification_service.dart';
-import '../theme/hermes_theme.dart';
 import '../widgets/chat_presence.dart';
+import '../widgets/resumable_chat_route.dart';
 import 'popout_owner.dart';
 import 'popout_protocol.dart';
 
@@ -264,16 +262,14 @@ Future<Widget> preparePopout(
   // The child reports chat activity through its own socket, under the same
   // opt-in as the main window.
   await NotificationPrefsStore.load();
-  final gateway = target.nextGen ? NextGenGateway(connection) : null;
-  final api = gateway?.api ?? ApiClient.forConnection(connection);
+  final gateway = NextGenGateway(connection);
+  final api = gateway.api;
   late Session session;
   try {
     session = await exactPopoutSession(target, api.getSession);
   } catch (_) {
-    gateway?.dispose();
+    gateway.dispose();
     rethrow;
-  } finally {
-    if (gateway == null) api.close();
   }
   return PopoutChatApp(
     manager: manager,
@@ -315,77 +311,30 @@ class PopoutChatApp extends StatefulWidget {
   final ConnectionManager manager;
   final SavedConnection connection;
   final Session session;
-  final NextGenGateway? gateway;
+  final NextGenGateway gateway;
   @override
   State<PopoutChatApp> createState() => _PopoutChatAppState();
 }
 
-/// A child window has no notification authority. Only the primary window
-/// posts/dismisses OS alerts and consumes startup or live activations.
-class _PopoutNotificationSink implements TurnNotificationSink {
-  const _PopoutNotificationSink();
-
-  @override
-  Future<void> initialize() async {}
-  @override
-  Future<bool> checkPermission() async => false;
-  @override
-  Future<bool> requestPermission() async => false;
-  @override
-  Future<Null> takeInitialLaunchResponse() async => null;
-  @override
-  Future<void> show(TurnNotification notification) async =>
-      throw StateError('Notifications belong to the primary window.');
-  @override
-  Future<void> cancel(int id) async {}
-  @override
-  Future<void> cancelAll() async {}
-}
-
 class _PopoutChatAppState extends State<PopoutChatApp> {
-  final notifications = TurnNotificationService(
-    sink: const _PopoutNotificationSink(),
-  );
   @override
   void initState() {
     super.initState();
-    widget.gateway?.start();
+    widget.gateway.start();
   }
 
   @override
   void dispose() {
-    widget.gateway?.dispose();
+    widget.gateway.dispose();
     super.dispose();
   }
 
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   final _navigator = GlobalKey<NavigatorState>();
 
-  /// A Classic pop-out's chat. `/resume` from the window's own chat opens
-  /// the pick over it; from a picked chat, in its place. The window and its
-  /// own chat stay.
-  Widget _classicChat(
-    Session session,
-    Future<void> Function(Session picked) onOpenSession, {
-    VoidCallback? onClose,
-  }) => ChatScreen(
-    connection: widget.connection,
-    session: session,
-    singleSession: true,
-    notifications: notifications,
-    onClose: onClose,
-    onOpenSession: onOpenSession,
-  );
-
-  Future<void> _openPicked(Session picked) async {
-    final navigator = _navigator.currentState;
-    if (navigator == null) return;
-    unawaited(navigator.push(resumableChatRoute(picked, _classicChat)));
-  }
-
-  /// A NextGen pop-out's chat: as the Classic one, `/resume` from the
-  /// window's own chat opens the pick over it, and from a picked chat in its
-  /// place. A picked chat closes back to the window's own.
+  /// A pop-out's chat: `/resume` from the window's own chat opens the pick
+  /// over it, and from a picked chat in its place. A picked chat closes back
+  /// to the window's own.
   Widget _nextGenChat(
     NextGenGateway gateway,
     Session session,
@@ -430,7 +379,6 @@ class _PopoutChatAppState extends State<PopoutChatApp> {
   Widget build(BuildContext context) {
     final prefs = widget.manager.prefs;
     final gateway = widget.gateway;
-    final theme = ThemePreferenceStore(prefs);
     final look = NextGenLook.instance;
     final app = MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -441,32 +389,21 @@ class _PopoutChatAppState extends State<PopoutChatApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       localeListResolutionCallback: resolvePreferredLocale,
       locale: LocalePreference.read(prefs),
-      themeMode: gateway == null ? theme.readMode() : look.themeMode,
-      theme: gateway == null
-          ? hermesTheme(Brightness.light, palette: theme.readPalette())
-          : nextGenTheme(Brightness.light, look),
-      darkTheme: gateway == null
-          ? hermesTheme(Brightness.dark, palette: theme.readPalette())
-          : nextGenTheme(Brightness.dark, look),
+      themeMode: look.themeMode,
+      theme: nextGenTheme(Brightness.light, look),
+      darkTheme: nextGenTheme(Brightness.dark, look),
       // The same imported theme and reading choices as the main window.
       builder: (_, child) => PresentationRoot(
         preferences: prefs,
         child: ServiceStringsScope(child: NgLocalizationScope(child: child!)),
       ),
-      home: gateway == null
-          ? _classicChat(
-              widget.session,
-              (picked) => _openPicked(picked),
-              onClose: () => exit(0),
-            )
-          : _nextGenChat(
-              gateway,
-              widget.session,
-              (picked) => _openPickedNextGen(gateway, picked),
-              onClose: () => exit(0),
-            ),
+      home: _nextGenChat(
+        gateway,
+        widget.session,
+        (picked) => _openPickedNextGen(gateway, picked),
+        onClose: () => exit(0),
+      ),
     );
-    if (gateway == null) return app;
     return NgScope(
       connManager: widget.manager,
       gateway: gateway,

@@ -265,6 +265,28 @@ void main() {
     return h;
   }
 
+  testWidgets('composer text has comfortable symmetric horizontal padding', (
+    tester,
+  ) async {
+    await pump(tester, storedId: 'stored-1', runtimeId: 'rt-1');
+    final field = tester.widget<TextField>(find.byKey(_fieldKey));
+    final padding = field.decoration!.contentPadding!.resolve(
+      TextDirection.ltr,
+    );
+    expect(padding.left, 16);
+    expect(padding.right, 16);
+    await _type(tester, 'A message with room to breathe');
+    final fieldRect = tester.getRect(find.byKey(_fieldKey));
+    final editableRect = tester.getRect(
+      find.descendant(
+        of: find.byKey(_fieldKey),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editableRect.left - fieldRect.left, greaterThanOrEqualTo(16));
+    expect(tester.takeException(), isNull);
+  });
+
   StreamEvent ev(String type, Map<String, dynamic> data) =>
       StreamEvent(type: type, data: data, sessionId: 'rt-1');
 
@@ -604,9 +626,12 @@ void main() {
       'context_max': 1000,
       'context_used': 10,
     };
-    // Status lives in the composer menu: no extra row by default. The
-    // session timer, which the gateway does not report here, is not offered.
-    expect(find.byKey(const ValueKey('composer-context-status')), findsNothing);
+    // The context meter is always visible; other status items stay in the
+    // composer menu. The session timer is not reported by this gateway.
+    expect(
+      find.byKey(const ValueKey('composer-context-meter')),
+      findsOneWidget,
+    );
     await tester.tap(find.byTooltip('Attach'));
     await _settle(tester);
     await tester.pump(const Duration(milliseconds: 400));

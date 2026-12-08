@@ -9,7 +9,6 @@ import 'package:hermes_android/core/screens/provider_screen.dart';
 import 'package:hermes_android/core/screens/provider_usage_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/widgets/auxiliary_models.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -122,66 +121,6 @@ void main() {
       expect(rows.single['model'], 'Retired');
       expect(rows.single['actual_cost'], isNull);
       expect(() => providerUsageRows({}, 'openrouter'), throwsFormatException);
-    },
-  );
-
-  test(
-    'More Usage includes supported providers only and preserves offline reason',
-    () async {
-      final l10n = await loadTestL10n();
-      final sections = buildMoreSections(
-        dashboardReachable: false,
-        l10n: l10n,
-        providerIds: {
-          'openrouter',
-          'openai',
-          'anthropic',
-          'deepseek',
-          'unsupported',
-        },
-      );
-      final entries = sections
-          .expand((s) => s.entries)
-          .where((e) => providerTitles.containsKey(e.id));
-      expect(entries, hasLength(4));
-      expect(
-        entries.every((e) => !e.isSelectable && e.unavailableReason != null),
-        isTrue,
-      );
-      expect(
-        buildMoreSections(
-          dashboardReachable: true,
-          l10n: l10n,
-        ).expand((s) => s.entries).any((e) => providerTitles.containsKey(e.id)),
-        isTrue,
-      );
-      expect(sections.map((section) => section.title), [
-        l10n.workspace,
-        l10n.agent,
-        l10n.usage,
-        l10n.system,
-      ]);
-      final usage = sections.singleWhere(
-        (section) => section.title == l10n.usage,
-      );
-      expect(usage.entries.map((entry) => entry.id), [
-        'provider-sign-in',
-        'nous-portal',
-        'provider-admin',
-        'nous-billing',
-        'openrouter',
-        'openai',
-        'anthropic',
-        'deepseek',
-      ]);
-      expect(usage.entries.first.title, l10n.provider_oauth_title);
-      expect(usage.entries.first.isSelectable, isFalse);
-      expect(usage.entries.first.unavailableReason, isNotNull);
-      expect(usage.entries.elementAt(1).title, l10n.nous_portal);
-      expect(
-        usage.entries.map((entry) => entry.title),
-        contains('Claude (Anthropic)'),
-      );
     },
   );
 

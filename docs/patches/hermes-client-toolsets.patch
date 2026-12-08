@@ -1,0 +1,514 @@
+diff --git a/agent/client_tools.py b/agent/client_tools.py
+new file mode 100644
+index 00000000..ae65eeac
+--- /dev/null
++++ b/agent/client_tools.py
+@@ -0,0 +1,111 @@
++"""Client-executed toolsets: tools whose work happens on the user's connected client.
++
++A client that can execute a toolset's tools on its own device (the Ares Android app executes the
++``phone`` toolset: screen reads, taps, intents) says so once per connection with
++``client.capabilities {client_toolsets: ["phone"]}``. Capability is a property of the SESSION, never
++of the process env (tools/AGENTS.md): a plugin marks its toolset client-executed with
++:func:`register_client_toolset`; such a toolset is OFF for every session by default and is folded in
++only for a session whose attached client declared it (:func:`session_toolset_overrides`), on any
++topology (local, SSH, URL + token).
++
++At call time the plugin's handler asks the running turn's client through :func:`ask_client_tool`.
++Each host installs ``agent.client_tool_callback`` for the turns it runs (tui_gateway's sidecar and the
++gateway's session authority), so the request travels the existing blocking server→client request
++bridge (``client.tool`` → the session's client → JSON-RPC response) with its timeout, cancel on
++interrupt, and "no client answered" outcome. Nothing here grants anything on a client's label: the
++client still enforces its own user consent and approvals before acting.
++"""
++from __future__ import annotations
++
++import json
++import threading
++from typing import Any, Iterable, Optional
++
++_lock = threading.Lock()
++_client_toolsets: set[str] = set()
++
++#: Upper bound for one client tool round trip (a phone action needs the user's approval on the device).
++MAX_TIMEOUT_S = 300.0
++
++
++class ClientToolUnavailable(RuntimeError):
++    """No client of the running turn can execute this toolset (or nobody answered in time)."""
++
++
++def register_client_toolset(name: str) -> None:
++    """Mark *name* as executed by the session's client (plugins call this from ``register(ctx)``)."""
++    if isinstance(name, str) and name.strip():
++        with _lock:
++            _client_toolsets.add(name.strip())
++
++
++def client_toolsets() -> frozenset[str]:
++    with _lock:
++        return frozenset(_client_toolsets)
++
++
++def normalise_declared(value: Any) -> frozenset[str]:
++    """A client's ``client_toolsets`` list as a set of names (bounded; non-strings dropped)."""
++    if not isinstance(value, (list, tuple)):
++        return frozenset()
++    return frozenset(v.strip() for v in list(value)[:32] if isinstance(v, str) and 0 < len(v.strip()) <= 64)
++
++
++def declare(transport: Any, value: Any) -> frozenset[str]:
++    """Record what *transport*'s client executes (``client.capabilities``); kept for the connection's life."""
++    names = normalise_declared(value)
++    try:
++        transport.client_toolsets = names
++    except Exception:  # a transport that cannot carry attributes declares nothing
++        return frozenset()
++    return names
++
++
++def declared_by(transports: Iterable[Any]) -> frozenset[str]:
++    out: set[str] = set()
++    for t in transports:
++        out |= set(getattr(t, "client_toolsets", None) or ())
++    return frozenset(out)
++
++
++def session_toolset_overrides(declared: Iterable[str], enabled: Optional[list[str]],
++                              disabled: Optional[list[str]]) -> tuple[Optional[list[str]], Optional[list[str]]]:
++    """(enabled, disabled) for one session: client toolsets its client declared are added (unless the
++    user disabled them); every other client toolset is disabled, which also covers ``enabled=None``
++    ("all toolsets") so a TUI, Desktop or messaging session never gets the phone tools."""
++    registered = client_toolsets()
++    declared_set = set(declared) & registered
++    user_disabled = set(disabled or [])
++    granted = sorted(declared_set - user_disabled)
++    withheld = [n for n in sorted(registered - set(granted)) if n not in user_disabled]
++    if enabled is not None:
++        enabled = [*enabled, *[n for n in granted if n not in enabled]]
++    if not withheld:
++        return enabled, disabled  # unchanged, including None ("nothing disabled")
++    return enabled, [*(disabled or []), *withheld]
++
++
++def ask_client_tool(toolset: str, tool: str, args: dict, *, timeout: float = 60.0) -> dict:
++    """Run *tool* on the running turn's client; its JSON answer as a dict.
++
++    Raises :class:`ClientToolUnavailable` outside a turn, when the host wired no client bridge, or
++    when no client answered (timeout, decline, interrupt, disconnect).
++    """
++    from agent.subagent_lifecycle import get_active_subagent_parent
++
++    agent = get_active_subagent_parent()
++    callback = getattr(agent, "client_tool_callback", None) if agent is not None else None
++    if callback is None:
++        raise ClientToolUnavailable("no client of this session executes client tools")
++    if toolset not in set(getattr(agent, "client_toolsets_granted", ()) or ()):
++        raise ClientToolUnavailable(f"this session's client did not declare the {toolset!r} toolset")
++    raw = callback(toolset, tool, dict(args or {}), max(1.0, min(float(timeout), MAX_TIMEOUT_S)))
++    if not raw:
++        raise ClientToolUnavailable("the client did not answer (timed out, declined or disconnected)")
++    if isinstance(raw, dict):
++        return raw
++    try:
++        value = json.loads(raw)
++    except (TypeError, ValueError):
++        return {"ok": False, "error": "client_bad_answer", "message": str(raw)[:500]}
++    return value if isinstance(value, dict) else {"ok": True, "value": value}
+diff --git a/apps/shared/src/gateway-contract.generated.ts b/apps/shared/src/gateway-contract.generated.ts
+index 18147315..c6932a69 100644
+--- a/apps/shared/src/gateway-contract.generated.ts
++++ b/apps/shared/src/gateway-contract.generated.ts
+@@ -2080,6 +2080,7 @@ export interface ClientCapabilitiesParams {
+   server_requests?: boolean
+   desktop_local?: boolean
+   client?: CanonicalClientIdentity | null
++  client_toolsets?: string[] | null
+ }
+ /** A client naming itself: ``name`` matches ``[a-z0-9][a-z0-9._-]{0,63}``, ``version`` is 1-64 printable ASCII without spaces, ``kind`` is 1-32 characters (``desktop``, ``webapp``, ``tui`` and ``mobile`` are known; another is kept off the label, not refused). Attribution only: on ``session.create`` (owners advertising ``session-client-v1``) and in the per-connection hello (``client.capabilities`` ``client``). */
+ export interface CanonicalClientIdentity {
+@@ -2092,6 +2093,7 @@ export interface ClientCapabilitiesResult {
+   declines_not_shown?: boolean
+   canonical_clarify_batch?: boolean
+   client_activity?: boolean
++  client_toolsets?: boolean
+ }
+ export interface ClientActivityParams {
+   sessions: string[]
+@@ -5978,6 +5980,13 @@ export interface ReadRangeRequestParams {
+ export interface EmptyRequestParams {
+   session_id: string
+ }
++/** One call of a client-executed toolset's tool (agent/client_tools.py). */
++export interface ClientToolRequestParams {
++  session_id: string
++  toolset: string
++  tool: string
++  args?: Record<string, unknown>
++}
+ /** ``tools/drive_preview_tool.py`` and ``tools/annotate_preview_tool.py`` field sets. */
+ export interface PreviewActRequestParams {
+   session_id: string
+@@ -7549,6 +7558,8 @@ export interface ServerRequestMap {
+   approval: { params: ApprovalRequestParams; result: ApprovalResult }
+   /** The clarify tool: ask the user 1-5 questions. */
+   clarify: { params: ClarifyRequestParams; result: ClarifyResult }
++  /** Run a client-executed tool (a toolset the client declared in client.capabilities) on the client's device; the answer is the tool's JSON text, '' = declined. */
++  'client.tool': { params: ClientToolRequestParams; result: ValueResult }
+   /** Masked sudo password for the Bot Screen package install; app-level (empty session). */
+   'display.install.sudo': { params: DisplayInstallSudoParams; result: ValueResult }
+   /** Click / type / scroll / annotate inside the in-app browser preview. */
+@@ -7582,6 +7593,7 @@ export type ServerRequestMethod = keyof ServerRequestMap
+ export const SERVER_REQUEST_METHODS = [
+   'approval',
+   'clarify',
++  'client.tool',
+   'display.install.sudo',
+   'preview.act',
+   'preview.read',
+diff --git a/apps/shared/src/gateway-contract.openrpc.json b/apps/shared/src/gateway-contract.openrpc.json
+index 5ee821f0..d04b7130 100644
+--- a/apps/shared/src/gateway-contract.openrpc.json
++++ b/apps/shared/src/gateway-contract.openrpc.json
+@@ -12809,6 +12809,21 @@
+               }
+             ],
+             "default": null
++          },
++          "client_toolsets": {
++            "anyOf": [
++              {
++                "items": {
++                  "type": "string"
++                },
++                "type": "array"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Client Toolsets"
+           }
+         },
+         "title": "ClientCapabilitiesParams",
+@@ -12838,6 +12853,11 @@
+             "default": false,
+             "title": "Client Activity",
+             "type": "boolean"
++          },
++          "client_toolsets": {
++            "default": false,
++            "title": "Client Toolsets",
++            "type": "boolean"
+           }
+         },
+         "required": [
+@@ -12846,6 +12866,36 @@
+         "title": "ClientCapabilitiesResult",
+         "type": "object"
+       },
++      "ClientToolRequestParams": {
++        "additionalProperties": false,
++        "description": "One call of a client-executed toolset's tool (agent/client_tools.py).",
++        "properties": {
++          "session_id": {
++            "title": "Session Id",
++            "type": "string"
++          },
++          "toolset": {
++            "title": "Toolset",
++            "type": "string"
++          },
++          "tool": {
++            "title": "Tool",
++            "type": "string"
++          },
++          "args": {
++            "additionalProperties": true,
++            "title": "Args",
++            "type": "object"
++          }
++        },
++        "required": [
++          "session_id",
++          "toolset",
++          "tool"
++        ],
++        "title": "ClientToolRequestParams",
++        "type": "object"
++      },
+       "ClipboardPasteParams": {
+         "additionalProperties": false,
+         "properties": {
+@@ -53129,6 +53179,24 @@
+         }
+       }
+     },
++    {
++      "name": "client.tool",
++      "summary": "Run a client-executed tool (a toolset the client declared in client.capabilities) on the client's device; the answer is the tool's JSON text, '' = declined.",
++      "params": [
++        {
++          "name": "params",
++          "schema": {
++            "$ref": "#/components/schemas/ClientToolRequestParams"
++          }
++        }
++      ],
++      "result": {
++        "name": "result",
++        "schema": {
++          "$ref": "#/components/schemas/ValueResult"
++        }
++      }
++    },
+     {
+       "name": "display.install.sudo",
+       "summary": "Masked sudo password for the Bot Screen package install; app-level (empty session).",
+diff --git a/gateway/local_desktop_ui.py b/gateway/local_desktop_ui.py
+index 1a760241..bee8cd5f 100644
+--- a/gateway/local_desktop_ui.py
++++ b/gateway/local_desktop_ui.py
+@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
+ # Agent attributes ``wire`` installs for one local-viewer turn (restored by ``local_viewer_events``).
+ CALLBACK_ATTRS = ("read_terminal_callback", "read_preview_callback", "drive_preview_callback",
+                   "read_window_below_callback", "theme_callback", "tour_callback", "setup_beat_callback",
+-                  "connection_callback")
++                  "connection_callback", "client_tool_callback")
+ 
+ # main: tui_gateway/agent_callbacks.py ``_read_block`` budgets and tui_gateway/server.py's preview.act ladder.
+ _TERMINAL_READ_TIMEOUT_S = 30
+@@ -339,6 +339,9 @@ def wire(turn, agent):
+     agent.setup_beat_callback = lambda payload: _setup_beat(turn, agent, dict(payload or {}))
+     # Fire-and-forget: the tool thread waits on its own operation; the card answers by op_id.
+     agent.connection_callback = lambda payload: publish("connection.request", dict(payload)) and None
++    # Client-executed toolsets (agent/client_tools.py): never replayed to a reconnecting viewer (an action).
++    agent.client_tool_callback = lambda toolset, tool, args, timeout: _ask(
++        turn, agent, "client.tool", {"toolset": toolset, "tool": tool, "args": dict(args)}, timeout)
+     return key, publish
+ 
+ 
+diff --git a/tests/agent/test_client_tools.py b/tests/agent/test_client_tools.py
+new file mode 100644
+index 00000000..7099a8e4
+--- /dev/null
++++ b/tests/agent/test_client_tools.py
+@@ -0,0 +1,73 @@
++"""agent.client_tools: session-scoped client-executed toolsets (generic seam; ares_phone is its first user)."""
++from types import SimpleNamespace
++
++import pytest
++
++from agent import client_tools as ct
++
++
++@pytest.fixture(autouse=True)
++def _isolated(monkeypatch):
++    monkeypatch.setattr(ct, "_client_toolsets", set())
++
++
++def test_unregistered_declaration_grants_nothing():
++    enabled, disabled = ct.session_toolset_overrides({"phone"}, ["web"], [])
++    assert enabled == ["web"] and disabled == []
++    # Nothing registered: the caller's None ("nothing disabled") is preserved, not turned into [].
++    assert ct.session_toolset_overrides(set(), ["web"], None) == (["web"], None)
++
++
++def test_declaring_session_keeps_none_disabled():
++    ct.register_client_toolset("phone")
++    assert ct.session_toolset_overrides({"phone"}, ["web"], None) == (["web", "phone"], None)
++
++
++def test_declaring_session_gets_the_toolset_and_others_have_it_disabled():
++    ct.register_client_toolset("phone")
++    assert ct.session_toolset_overrides({"phone"}, ["web"], ["x"]) == (["web", "phone"], ["x"])
++    # Non-declaring session, including the enabled=None ("all toolsets") case: withheld.
++    assert ct.session_toolset_overrides(set(), ["web"], []) == (["web"], ["phone"])
++    assert ct.session_toolset_overrides(set(), None, None) == (None, ["phone"])
++
++
++def test_user_disabled_toolset_stays_disabled_even_when_declared():
++    ct.register_client_toolset("phone")
++    enabled, disabled = ct.session_toolset_overrides({"phone"}, [], ["phone"])
++    assert enabled == [] and disabled == ["phone"]
++
++
++def test_declare_normalises_and_bounds_names():
++    t = SimpleNamespace()
++    assert ct.declare(t, [" phone ", 3, "", "x" * 65]) == frozenset({"phone"})
++    assert ct.declared_by([t, SimpleNamespace()]) == frozenset({"phone"})
++    assert ct.declare(t, "phone") == frozenset()
++
++
++def test_ask_requires_a_turn_agent_with_a_granted_callback(monkeypatch):
++    import agent.subagent_lifecycle as sl
++    with pytest.raises(ct.ClientToolUnavailable):
++        ct.ask_client_tool("phone", "status", {})
++    agent = SimpleNamespace(client_tool_callback=lambda *a: '{"ok": true, "v": 1}', client_toolsets_granted=frozenset())
++    monkeypatch.setattr(sl, "get_active_subagent_parent", lambda: agent)
++    with pytest.raises(ct.ClientToolUnavailable):
++        ct.ask_client_tool("phone", "status", {})  # not granted to this session
++    agent.client_toolsets_granted = frozenset({"phone"})
++    assert ct.ask_client_tool("phone", "status", {}) == {"ok": True, "v": 1}
++    agent.client_tool_callback = lambda *a: ""
++    with pytest.raises(ct.ClientToolUnavailable):
++        ct.ask_client_tool("phone", "status", {})  # nobody answered
++
++
++def test_client_tool_contract_is_declared():
++    from tui_gateway.contracts import registry
++    import tui_gateway.contracts.server_requests  # noqa: F401
++    assert "client.tool" in registry.SERVER_REQUESTS
++
++
++def test_client_toolsets_are_never_deferred(monkeypatch):
++    from tools import deferral
++    ct.register_client_toolset("phone")
++    monkeypatch.setattr(deferral, "_registry_toolset", lambda name: "phone")
++    monkeypatch.setattr(deferral, "_core_tool_names", lambda: frozenset())
++    assert deferral.is_deferrable_tool_name("phone_tap") is False
+diff --git a/tools/deferral.py b/tools/deferral.py
+index 1c8bb509..8e23c7f3 100644
+--- a/tools/deferral.py
++++ b/tools/deferral.py
+@@ -461,10 +461,20 @@ def is_deferrable_tool_name(name: str, defer_tools: Optional[frozenset] = None)
+     if name in _core_tool_names():
+         return False
+     toolset = _registry_toolset(name)  # None (unregistered/malformed) never defers
++    if toolset is not None and _is_client_toolset(toolset):
++        return False  # session-gated like the GUI surfaces: only declaring clients get it, so keep it direct
+     return toolset is not None and (
+         toolset.startswith("mcp-") or toolset not in _DIRECT_SURFACE_TOOLSETS)
+ 
+ 
++def _is_client_toolset(toolset: str) -> bool:
++    try:
++        from agent.client_tools import client_toolsets
++        return toolset in client_toolsets()
++    except Exception:
++        return False
++
++
+ def _tool_def_names(tool_defs: Iterable[dict[str, Any]]) -> Iterable[str]:
+     """Function names of a tool-defs list (``""`` for a nameless def)."""
+     return (_fn(td).get("name", "") for td in tool_defs)
+diff --git a/tui_gateway/agent_factory.py b/tui_gateway/agent_factory.py
+index fca7d6bf..cb4de5ef 100644
+--- a/tui_gateway/agent_factory.py
++++ b/tui_gateway/agent_factory.py
+@@ -683,6 +683,18 @@ def _make_agent(
+     ignore_rules = is_truthy_value(os.environ.get("HERMES_IGNORE_RULES"))
+     with _sessions_lock:
+         session = _sessions.get(sid)
++    # Client-executed toolsets (agent/client_tools.py): folded in only for the clients attached to THIS
++    # session that declared them; withheld (disabled) for every other session, whatever its config says.
++    from agent.client_tools import client_toolsets as _client_toolsets, declared_by, session_toolset_overrides
++    _slot = (session or {}).get("transport")
++    _peers = _slot.transports() if hasattr(_slot, "transports") else [_slot]
++    _declared = declared_by(p for p in _peers if p is not None)
++    _enabled_toolsets, _disabled_toolsets = session_toolset_overrides(
++        _declared,
++        onboarding_toolsets(_load_enabled_toolsets(platform),
++                            session_db if session_db is not None else _get_db(), session_id or key,
++                            persistence=persistence if session_db is not None else _launch_persistence()),
++        _load_disabled_toolsets())
+     agent = AIAgent(
+         model=model, max_iterations=_cfg_max_turns(cfg), provider=runtime.get("provider"),
+         requested_provider=runtime.get("requested_provider"),
+@@ -693,10 +705,8 @@ def _make_agent(
+         reasoning_config=(
+             reasoning_config_override if reasoning_config_override is not None else _load_reasoning_config(str(model or ""))),
+         service_tier=service_tier_override if service_tier_override is not None else _load_service_tier(),
+-        enabled_toolsets=onboarding_toolsets(_load_enabled_toolsets(platform),
+-                                             session_db if session_db is not None else _get_db(), session_id or key,
+-                                             persistence=persistence if session_db is not None else _launch_persistence()),
+-        disabled_toolsets=_load_disabled_toolsets(),
++        enabled_toolsets=_enabled_toolsets,
++        disabled_toolsets=_disabled_toolsets,
+         # OpenRouter provider_routing prefs (gateway + CLI parity).
+         providers_allowed=_pr.get("only"), providers_ignored=_pr.get("ignore"), providers_order=_pr.get("order"),
+         provider_sort=_pr.get("sort"), provider_require_parameters=_pr.get("require_parameters", False),
+@@ -714,6 +724,11 @@ def _make_agent(
+         # The resolved provider's request body (a custom entry's extra_body), as the CLI/cron/gateway pass it.
+         request_overrides=runtime.get("request_overrides"),
+         prefill_messages=_load_prefill_messages() or None, **_agent_cbs(sid))
++    agent.client_toolsets_granted = frozenset((set(_declared) & _client_toolsets()) - set(_disabled_toolsets or ()))
++    if agent.client_toolsets_granted:
++        # One blocking ``client.tool`` server request per call, answered by this session's client.
++        agent.client_tool_callback = lambda toolset, tool, args, timeout: _ask(
++            "client.tool", sid, {"toolset": toolset, "tool": tool, "args": dict(args)}, timeout=timeout)
+     if context_cwd_is_launch_artifact is None:
+         context_cwd_is_launch_artifact = _context_cwd_is_launch_artifact(session)
+     agent._context_cwd_is_launch_artifact = bool(context_cwd_is_launch_artifact)
+diff --git a/tui_gateway/contracts/liveness.py b/tui_gateway/contracts/liveness.py
+index bda5770d..33a44266 100644
+--- a/tui_gateway/contracts/liveness.py
++++ b/tui_gateway/contracts/liveness.py
+@@ -47,6 +47,11 @@ class ClientCapabilitiesParams(Params):
+     #: already had: an unknown key in it answers ``4000`` (the generic unknown-key check), any other
+     #: problem ``4001``.
+     client: CanonicalClientIdentity | None = None
++    #: Toolsets whose tools this connection executes on its own device (``client.tool`` requests), e.g.
++    #: the Ares Android app's ``phone``. Sent as its own call (an older backend refuses the unknown key
++    #: and must not lose the rest). Folds a plugin's client-executed toolset into the sessions this
++    #: connection creates or resumes (agent/client_tools.py); grants nothing else.
++    client_toolsets: list[str] | None = None
+ 
+ 
+ class ClientCapabilitiesResult(Result):
+@@ -66,6 +71,8 @@ class ClientCapabilitiesResult(Result):
+     #: stdio). An older backend refuses the method, so a client reports only on a connection whose
+     #: answer said this is true.
+     client_activity: bool = False
++    #: This backend accepts ``client_toolsets`` and sends ``client.tool`` requests for them.
++    client_toolsets: bool = False
+ 
+ 
+ method("client.capabilities", params=ClientCapabilitiesParams, result=ClientCapabilitiesResult,
+diff --git a/tui_gateway/contracts/server_requests.py b/tui_gateway/contracts/server_requests.py
+index 0e13adda..ea0eafc3 100644
+--- a/tui_gateway/contracts/server_requests.py
++++ b/tui_gateway/contracts/server_requests.py
+@@ -308,6 +308,19 @@ server_request("window.read", params=EmptyRequestParams, result=ValueResult,
+                doc="Enumerate the native window below the app (JSON text answer).")
+ 
+ 
++class ClientToolRequestParams(ServerRequestParams):
++    """One call of a client-executed toolset's tool (agent/client_tools.py)."""
++
++    toolset: str
++    tool: str
++    args: dict[str, JsonValue] = Field(default_factory=dict)
++
++
++server_request("client.tool", params=ClientToolRequestParams, result=ValueResult,
++               doc="Run a client-executed tool (a toolset the client declared in client.capabilities) on "
++                   "the client's device; the answer is the tool's JSON text, '' = declined.")
++
++
+ class PreviewVaultOperation(Params):
+     """Internal vault transport, never arguments exposed to the model."""
+ 
+diff --git a/tui_gateway/methods_voice.py b/tui_gateway/methods_voice.py
+index 778ed255..32193d9e 100644
+--- a/tui_gateway/methods_voice.py
++++ b/tui_gateway/methods_voice.py
+@@ -542,13 +542,16 @@ def _(rid, params: dict) -> dict:
+         transport.client_identity = normalized_client(params["client"])
+     if "server_requests" in params:
+         server_requests.advertise(transport, bool(params.get("server_requests")))
++    if "client_toolsets" in params:
++        from agent.client_tools import declare
++        declare(transport, params.get("client_toolsets"))
+     if "desktop_local" in params and hasattr(transport, "auth_identity"):
+         transport.desktop_local = local_desktop_client(transport.auth_identity, params.get("desktop_local"))
+         if transport.desktop_local:
+             from tui_gateway import server
+             server.begin_local_desktop_boot()
+     return _ok(rid, {"server_requests": sorted(contracts.SERVER_REQUESTS), "declines_not_shown": True,
+-                     "canonical_clarify_batch": True,
++                     "canonical_clarify_batch": True, "client_toolsets": True,
+                      "client_activity": getattr(transport, "client_presence", None) is not None})
+ 
+ 

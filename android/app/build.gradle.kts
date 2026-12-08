@@ -37,6 +37,35 @@ val parkedEnvironment = providers.environmentVariable("ARES_PARKED_AUTOMOTIVE").
 require(parkedEnvironment == null || parkedEnvironment == parked.toString()) {
     "Select Automotive using --dart-define=ARES_PARKED_AUTOMOTIVE, not the environment alone"
 }
+val localRuntimeEnvironment = providers.environmentVariable("ARES_LOCAL_RUNTIME").orNull
+require(localRuntimeEnvironment in setOf(null, "false", "true")) {
+    "ARES_LOCAL_RUNTIME must be true or false"
+}
+val localRuntime = localRuntimeEnvironment == "true"
+val embeddedTailscaleEnvironment = providers.environmentVariable("ARES_EMBEDDED_TAILSCALE").orNull
+require(embeddedTailscaleEnvironment in setOf(null, "false", "true")) {
+    "ARES_EMBEDDED_TAILSCALE must be true or false"
+}
+val embeddedTailscale = embeddedTailscaleEnvironment == "true"
+require(embeddedTailscale == dartFlag("ARES_EMBEDDED_TAILSCALE")) {
+    "ARES_EMBEDDED_TAILSCALE environment and Dart define must agree"
+}
+require(!(embeddedTailscale && parked)) {
+    "Embedded Tailscale cannot be combined with parked-Automotive builds"
+}
+val githubUpgrade = providers.environmentVariable("ARES_GITHUB_UPGRADE").orNull == "true"
+require(!githubUpgrade || localRuntime) {
+    "ARES_GITHUB_UPGRADE is only for the on-phone Hermes build that replaces the GitHub app"
+}
+require(localRuntime == dartFlag("ARES_LOCAL_RUNTIME")) {
+    "ARES_LOCAL_RUNTIME environment and Dart define must agree; set both for an experimental local-runtime debug build"
+}
+require(!(localRuntime && playBuild)) {
+    "ARES_LOCAL_RUNTIME cannot be combined with ARES_PLAY_BUILD"
+}
+require(!(localRuntime && parked)) {
+    "ARES_LOCAL_RUNTIME cannot be combined with ARES_PARKED_AUTOMOTIVE"
+}
 val parkedPreview = parked && !playBuild
 val parkedPlay = parked && playBuild
 val automotiveCodeOffset = 1_000_000_000
@@ -72,14 +101,21 @@ android {
            "versionCode ${flutter.versionCode} must be greater than " +
                "$minimumInstalledVersionCode to upgrade the accepted Hermes APK"
        }
-       applicationId = "com.hermesagent.hermes_android"
+       applicationId = if (localRuntime && !githubUpgrade) "com.hermesagent.ares.localdebug" else "com.hermesagent.hermes_android"
        minSdk = if (parked) 33 else 24
        targetSdk = 36
        versionCode = if (parkedPlay) automotiveCodeOffset + flutter.versionCode else flutter.versionCode
        versionName = flutter.versionName
-       manifestPlaceholders["appLabel"] = "Ares"
+       manifestPlaceholders["appLabel"] = if (localRuntime && !githubUpgrade) "Ares Local Test" else "Ares"
        buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
        buildConfigField("boolean", "PARKED_AUTOMOTIVE", parked.toString())
+       buildConfigField("boolean", "LOCAL_RUNTIME_ENABLED", localRuntime.toString())
+       buildConfigField("boolean", "EMBEDDED_TAILSCALE_ENABLED", embeddedTailscale.toString())
+       if (localRuntime) {
+           ndk {
+               abiFilters += listOf("arm64-v8a")
+           }
+       }
        }
 
        buildFeatures {
@@ -102,26 +138,52 @@ android {
            // The guarded Flutter versionCode is the base. The F-Droid ABI-split
            // block below derives per-ABI codes as base * 10 + ABI code; CI
            // verifies the packaged arm64 code against that scheme.
-           applicationIdSuffix = if (parkedPreview) ".automotive.preview" else ".dev"
-           versionNameSuffix = if (parkedPreview) "-parked-preview" else "-dev"
-           manifestPlaceholders["appLabel"] = if (parkedPreview) "Ares Parked" else "Ares Dev"
+           if (!localRuntime) {
+               applicationIdSuffix = if (parkedPreview) ".automotive.preview" else ".dev"
+           }
+           versionNameSuffix = when {
+               localRuntime -> "-local-debug"
+               parkedPreview -> "-parked-preview"
+               else -> "-dev"
+           }
+           manifestPlaceholders["appLabel"] = when {
+               localRuntime -> "Ares Local Test"
+               parkedPreview -> "Ares Parked"
+               else -> "Ares Dev"
+           }
        }
        release {
            isMinifyEnabled = true
            isShrinkResources = true
-           proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "voice-proguard-rules.pro")
+           proguardFiles(
+               getDefaultProguardFile("proguard-android-optimize.txt"),
+               "voice-proguard-rules.pro",
+               "reflection-proguard-rules.pro",
+           )
            // CI/local analysis may build a release artifact without access to
            // the private distribution keystore. Never fall back to the debug
            // key: leave the APK explicitly unsigned until the real
            // key.properties file is supplied.
            if (keystorePath.exists()) {
                signingConfig = signingConfigs.getByName("release")
+           } else if (localRuntime && !githubUpgrade) {
+               // Pre-store test APK only. It stays on the side-by-side id and
+               // uses the debug certificate so a phone can install it.
+               signingConfig = signingConfigs.getByName("debug")
            }
        }
    }
 
    packaging {
-      jniLibs.useLegacyPackaging = false
+      // Local-runtime builds must extract native libraries to nativeLibraryDir on install: Android's
+      // W^X policy only lets the app execve files there (libhermes_python.so, the python3 launcher).
+      jniLibs.useLegacyPackaging = localRuntime
+      if (localRuntime) {
+          // Flutter's plugin can widen the NDK ABI filter for transitive AARs.
+          // This opt-in runtime ships only ARM64; never advertise partial
+          // secondary-ABI closures lacking CPython and the inference engine.
+          jniLibs.excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+      }
    }
 
    if (parked) {
@@ -135,6 +197,9 @@ android {
 
    androidResources {
        noCompress += "onnx"
+       if (localRuntime) {
+           noCompress += "tgz"
+       }
    }
 
    dependenciesInfo {
@@ -143,7 +208,40 @@ android {
    }
 }
 
+val embeddedTailscaleAbis = if (localRuntime) {
+    listOf("arm64-v8a")
+} else {
+    listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+}
+val embeddedTailscaleNativeDir = rootProject.projectDir.parentFile
+    .resolve("native/tailscale/build/android")
+val verifyEmbeddedTailscalePackaging = tasks.register("verifyEmbeddedTailscalePackaging") {
+    doLast {
+        val packaged = android.sourceSets.getByName("main").jniLibs.srcDirs
+            .any { it.absoluteFile == embeddedTailscaleNativeDir.absoluteFile }
+        require(packaged == embeddedTailscale) {
+            "Embedded Tailscale source-set inclusion does not match its build flag"
+        }
+        if (embeddedTailscale) {
+            for (abi in embeddedTailscaleAbis) {
+                val library = File(embeddedTailscaleNativeDir, "$abi/libares_tailscale.so")
+                require(library.isFile && library.length() > 0) {
+                    "Missing generated $abi Tailscale library: $library"
+                }
+            }
+        }
+    }
+}
+if (embeddedTailscale) {
+    android.sourceSets.getByName("main").jniLibs.srcDir(embeddedTailscaleNativeDir)
+}
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(verifyEmbeddedTailscalePackaging)
+}
+
 // No profile fallback, signed preview, or debug build with the production package.
+// The side-by-side local runtime may be built as release for a pre-store test.
+// Store submission still uses the production package and the release key.
 androidComponents.beforeVariants { variant ->
     if (parked && variant.buildType != (if (parkedPlay) "release" else "debug")) variant.enable = false
 }
@@ -217,6 +315,9 @@ dependencies {
    implementation("com.squareup.okhttp3:okhttp:4.12.0")
    implementation("androidx.lifecycle:lifecycle-common-java8:2.8.7")
    implementation(voiceAar)
+   if (localRuntime) {
+       implementation(project(":local-runtime-android"))
+   }
    // Open-source C2DM IPC transport, not Firebase SDK/GMS client libraries.
    val replacementEmbeddedPushAar = providers.gradleProperty("embeddedPushAar").orNull
    if (replacementEmbeddedPushAar == null) {
@@ -227,7 +328,7 @@ dependencies {
        val replacement = file(replacementEmbeddedPushAar)
        require(replacement.isFile && replacement.extension == "aar") { "embeddedPushAar must name an existing .aar" }
        implementation(files(replacement))
-       implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
+       implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
    }
    implementation("org.unifiedpush.android:connector:3.3.6") {
@@ -238,5 +339,6 @@ dependencies {
    implementation("com.google.crypto.tink:tink-android:1.24.0")
    testImplementation("junit:junit:4.13.2")
    testImplementation("org.robolectric:robolectric:$robolectricVersion")
+   testImplementation("org.json:json:20240303")
    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

@@ -13,11 +13,8 @@ import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/config_backup_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/theme_preference.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/main.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,10 +30,6 @@ Future<void> _pumpRoot(
     ),
   );
   await tester.pumpAndSettle();
-}
-
-Color _activeAccent(WidgetTester tester, Finder target) {
-  return HermesTokens.of(tester.element(target)).accent;
 }
 
 void main() {
@@ -74,13 +67,13 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final key = GlobalKey<HermesAppState>();
       await _pumpRoot(tester, prefs, key);
-      expect(find.text('Підключень немає'), findsOneWidget);
+      expect(find.text('Ласкаво просимо до Ares'), findsOneWidget);
       await key.currentState!.setLocale(const Locale('en'));
       await tester.pumpAndSettle();
-      expect(find.text('No connections'), findsOneWidget);
+      expect(find.text('Welcome to Ares'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpRoot(tester, prefs, GlobalKey<HermesAppState>());
-      expect(find.text('No connections'), findsOneWidget);
+      expect(find.text('Welcome to Ares'), findsOneWidget);
       expect(LocalePreference.read(prefs), const Locale('en'));
       for (final locale in preferredSupportedLocales()) {
         await LocalePreference.save(prefs, locale);
@@ -98,7 +91,7 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpRoot(tester, prefs, GlobalKey<HermesAppState>());
-      expect(find.text('Підключень немає'), findsOneWidget);
+      expect(find.text('Ласкаво просимо до Ares'), findsOneWidget);
     },
   );
 
@@ -166,7 +159,7 @@ void main() {
       await tester.ensureVisible(ukrainian);
       await tester.tap(ukrainian);
       await tester.pumpAndSettle();
-      expect(find.text('Налаштування Classic'), findsOneWidget);
+      expect(find.text('Налаштування'), findsOneWidget);
       expect(prefs.getString(LocalePreference.key), 'uk');
       expect(
         tester.state<NavigatorState>(find.byType(Navigator).first),
@@ -189,122 +182,6 @@ void main() {
       }
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-    },
-  );
-
-  testWidgets('preconnection picker updates the root and survives relaunch', (
-    tester,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    final key = GlobalKey<HermesAppState>();
-    await _pumpRoot(tester, prefs, key);
-    expect(find.text('No connections'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('home_appearance_button')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('theme_mode_dark')));
-    await tester.pumpAndSettle();
-    for (final palette in HermesPalette.values) {
-      final target = find.byKey(Key('theme_palette_${palette.name}'));
-      await tester.ensureVisible(target);
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-      expect(
-        _activeAccent(tester, target),
-        hermesTheme(Brightness.dark, palette: palette).colorScheme.primary,
-      );
-      expect(prefs.getString('theme_palette'), palette.name);
-    }
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-    await prefs.reload();
-    await _pumpRoot(tester, prefs, GlobalKey<HermesAppState>());
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.themeMode, ThemeMode.dark);
-    expect(
-      app.darkTheme!.colorScheme.primary,
-      hermesTheme(
-        Brightness.dark,
-        palette: HermesPalette.cyan,
-      ).colorScheme.primary,
-    );
-    expect(
-      _activeAccent(tester, find.text('No connections')),
-      app.darkTheme!.colorScheme.primary,
-    );
-  });
-
-  testWidgets(
-    'root updates both themes for every palette without replacing Navigator or route state',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final key = GlobalKey<HermesAppState>();
-      await _pumpRoot(tester, prefs, key);
-      final navigator = tester.state<NavigatorState>(
-        find.byType(Navigator).first,
-      );
-      unawaited(
-        navigator.push<void>(
-          MaterialPageRoute(
-            builder: (_) => const Scaffold(
-              body: TextField(key: Key('retained_route_field')),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final field = find.byKey(const Key('retained_route_field'));
-      await tester.enterText(field, 'Keep this draft');
-      final fieldState = tester.state(field);
-
-      for (final palette in HermesPalette.values) {
-        for (final mode in [
-          ThemeMode.light,
-          ThemeMode.dark,
-          ThemeMode.system,
-        ]) {
-          await key.currentState!.setThemePalette(palette);
-          await key.currentState!.setThemeMode(mode);
-          await tester.pumpAndSettle();
-          final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-          expect(app.themeMode, mode);
-          final expectedBrightness = switch (mode) {
-            ThemeMode.dark => Brightness.dark,
-            ThemeMode.light => Brightness.light,
-            ThemeMode.system => tester.platformDispatcher.platformBrightness,
-          };
-          expect(
-            Theme.of(tester.element(field)).brightness,
-            expectedBrightness,
-          );
-          expect(
-            _activeAccent(tester, field),
-            hermesTheme(
-              expectedBrightness,
-              palette: palette,
-            ).colorScheme.primary,
-          );
-          expect(
-            app.theme!.colorScheme.primary,
-            hermesTheme(Brightness.light, palette: palette).colorScheme.primary,
-          );
-          expect(
-            app.darkTheme!.colorScheme.primary,
-            hermesTheme(Brightness.dark, palette: palette).colorScheme.primary,
-          );
-          expect(
-            identical(
-              tester.state<NavigatorState>(find.byType(Navigator).first),
-              navigator,
-            ),
-            isTrue,
-          );
-          expect(identical(tester.state(field), fieldState), isTrue);
-          expect(find.text('Keep this draft'), findsOneWidget);
-          expect(navigator.canPop(), isTrue);
-        }
-      }
     },
   );
 
@@ -348,113 +225,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Appearance remains usable while settings load and after an offline failure',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final key = GlobalKey<HermesAppState>();
-      await _pumpRoot(tester, prefs, key);
-      final response = Completer<http.Response>();
-      final client = DashboardClient(
-        host: 'offline.test',
-        port: 9119,
-        httpClient: MockClient((_) => response.future),
-      );
-      final navigator = tester.state<NavigatorState>(
-        find.byType(Navigator).first,
-      );
-      unawaited(
-        navigator.push<void>(
-          MaterialPageRoute(
-            builder: (_) => SettingsScreen(
-              connection: SavedConnection(
-                id: 'offline',
-                label: 'Offline',
-                host: 'offline.test',
-                port: 8642,
-                apiKey: '',
-              ),
-              dashboardClient: client,
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await openSettingsCategory(tester, 'appearance');
-      expect(find.text('Appearance'), findsOneWidget);
-      expect(find.byKey(const Key('theme_palette_picker')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('theme_palette_blue')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(prefs.getString('theme_palette'), 'blue');
-      expect(find.byType(SettingsScreen), findsOneWidget);
-
-      response.complete(http.Response('offline', 503));
-      await tester.pumpAndSettle();
-      expect(find.text('Failed to load settings'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('theme_palette_green')),
-        -250,
-        scrollable: find
-            .descendant(
-              of: find.byType(SettingsScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await Scrollable.ensureVisible(
-        tester.element(find.byKey(const Key('theme_palette_green'))),
-        alignment: 0.5,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('theme_palette_green')));
-      await tester.pumpAndSettle();
-      expect(prefs.getString('theme_palette'), 'green');
-      expect(find.byType(SettingsScreen), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'restored palette and mode rebuild the existing root without resetting navigation',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final key = GlobalKey<HermesAppState>();
-      await _pumpRoot(tester, prefs, key);
-      final navigator = tester.state<NavigatorState>(
-        find.byType(Navigator).first,
-      );
-      final backup = ConfigBackup(
-        createdAt: DateTime.utc(2026),
-        appVersion: 'test',
-        connections: const [],
-        preferences: const {'theme_palette': 'pink', 'theme_mode': 'dark'},
-      );
-      final result = await ConfigBackupService(
-        connectionManager: key.currentState!.widget.connManager,
-        preferences: prefs,
-      ).import(backup, mode: ConfigImportMode.merge);
-      key.currentState!.refreshAppearancePreferences();
-      await tester.pumpAndSettle();
-      expect(result.preferencesApplied, 2);
-      expect(ThemePreferenceStore(prefs).readPalette(), HermesPalette.pink);
-      expect(
-        _activeAccent(tester, find.text('No connections')),
-        hermesTheme(
-          Brightness.dark,
-          palette: HermesPalette.pink,
-        ).colorScheme.primary,
-      );
-      expect(
-        identical(
-          tester.state<NavigatorState>(find.byType(Navigator).first),
-          navigator,
-        ),
-        isTrue,
-      );
-    },
-  );
   testWidgets(
     'restored locale updates the current root without replacing navigation',
     (tester) async {

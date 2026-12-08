@@ -3,6 +3,7 @@
 // attempt, exponential backoff, and terminal states for an expired sign-in or
 // a Host/Origin guard rejection.
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -11,7 +12,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
+import '../../core/services/desktop_local_runtime/desktop_local_runtime_config.dart';
 import '../../core/services/hermes_sign_in.dart';
+import '../../core/services/notification_prefs.dart';
 import '../../core/services/remote_files_client.dart';
 import '../../core/services/remote_workspace.dart';
 import '../../core/services/chat_presentation_state.dart';
@@ -58,6 +61,17 @@ class NgConnectionState {
   };
 }
 
+/// Minimal lifecycle contract for live NextGen chat controllers owned or
+/// parked by a [NextGenGateway], avoiding a circular import with
+/// `chat_controller.dart`.
+abstract interface class NgTrackedChat {
+  String? get storedId;
+  String get draftKey;
+  bool get running;
+  bool get hasOpenRequest;
+  void dispose();
+}
+
 /// A server→client request (approval, clarify, sudo, secret…) routed to the
 /// chat whose runtime session it names.
 class NgServerRequest {
@@ -71,12 +85,17 @@ class NgServerRequest {
 }
 
 class NextGenGateway extends ChangeNotifier {
-  NextGenGateway(this.connection, {DashboardClient? dashboard})
-    : url = GatewayUrl.parse(
-        connection.singleLoginUrl ??
-            DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
-      ),
-      dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
+  NextGenGateway(
+    this.connection, {
+    DashboardClient? dashboard,
+    bool? desktopLocalTokenWs,
+  }) : _desktopLocalTokenWs =
+           desktopLocalTokenWs ?? isDesktopLocalRuntimeEnabled,
+       url = GatewayUrl.parse(
+         connection.singleLoginUrl ??
+             DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
+       ),
+       dashboard = dashboard ?? DashboardClient.fromConnection(connection) {
     // NextGen reads chats from the dashboard for every connection, so stored
     // ids always match the ones its `/api/ws` socket resumes.
     api = DashboardApiClient.withDashboard(this.dashboard, profile: profile);
@@ -94,6 +113,8 @@ class NextGenGateway extends ChangeNotifier {
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
   }
+
+  final bool _desktopLocalTokenWs;
 
   /// The socket was stopped because the computer slept or the session
   /// locked; it restarts when [SystemSleepGate] clears. Open chats resume
@@ -261,13 +282,121 @@ class NextGenGateway extends ChangeNotifier {
   bool awaitsAnswer(String id) =>
       openRequests.containsKey(id) || _dropped.containsKey(id);
 
+  /// Live chat controllers bound to this gateway (active or parked).
+  final Set<NgTrackedChat> _trackedChats = {};
+  final LinkedHashMap<String, NgTrackedChat> _parkedChats = LinkedHashMap();
+  NgTrackedChat? _parkedActiveChat;
+  final List<VoidCallback> _activityListeners = [];
+
+  /// True while [NextGenHome] retains this gateway in the background after the
+  /// user switched to another server profile with active work still running.
+  bool retainedInBackground = false;
+
+  /// Callback installed by [NextGenHome] while this gateway is parked so a
+  /// retained chat finishing out of view still triggers background alerts and
+  /// settlement bookkeeping without a mounted [NgMainPage].
+  void Function(NgTrackedChat chat)? onParkedTurnFinished;
+
+  /// Deduplication state shared between the mounted [NgMainPage] and a parked
+  /// background watcher so switching profiles never duplicates or strands
+  /// notifications.
+  final Map<
+    String,
+    ({
+      HermesNotificationKind kind,
+      String? sessionId,
+      String connectionId,
+      String? profile,
+    })
+  >
+  postedNotificationRequests = {};
+  final LinkedHashSet<String> notifiedRequestIds = LinkedHashSet();
+  static const maxNotifiedRequestIds = 256;
+  final Set<String> postedReplySessionIds = {};
+
+  bool rememberNotifiedRequest(String id) {
+    if (!notifiedRequestIds.add(id)) return false;
+    while (notifiedRequestIds.length > maxNotifiedRequestIds) {
+      notifiedRequestIds.remove(notifiedRequestIds.first);
+    }
+    return true;
+  }
+
+  Iterable<NgTrackedChat> get trackedChats => List.of(_trackedChats);
+
+  bool get isDisposed => _disposed;
+
+  bool get hasRunningChat => _trackedChats.any((c) => c.running);
+
+  bool get hasOpenWork =>
+      hasRunningChat ||
+      openRequests.isNotEmpty ||
+      _trackedChats.any((c) => c.hasOpenRequest);
+
+  void addActivityListener(VoidCallback listener) =>
+      _activityListeners.add(listener);
+
+  void removeActivityListener(VoidCallback listener) =>
+      _activityListeners.remove(listener);
+
+  void registerChat(NgTrackedChat chat) {
+    if (_disposed) return;
+    _trackedChats.add(chat);
+    noteChatActivityChanged();
+  }
+
+  void unregisterChat(NgTrackedChat chat) {
+    _trackedChats.remove(chat);
+    if (identical(_parkedActiveChat, chat)) _parkedActiveChat = null;
+    _parkedChats.removeWhere((_, value) => identical(value, chat));
+    noteChatActivityChanged();
+  }
+
+  void noteChatActivityChanged() {
+    if (_disposed) return;
+    for (final listener in List.of(_activityListeners)) {
+      listener();
+    }
+  }
+
+  /// Transfers live chat controllers from an unmounting [NgMainPage] so a
+  /// retained background gateway keeps receiving wire events and approvals.
+  void parkChats({
+    NgTrackedChat? active,
+    required Map<String, NgTrackedChat> cached,
+  }) {
+    if (_disposed) return;
+    _parkedActiveChat = active;
+    _parkedChats
+      ..clear()
+      ..addAll(cached);
+    final activeId = active?.storedId;
+    if (active != null && activeId != null && activeId.isNotEmpty) {
+      _parkedChats[activeId] = active;
+    }
+  }
+
+  /// Hands back parked chat controllers when [NgMainPage] remounts on this
+  /// retained gateway.
+  ({NgTrackedChat? active, Map<String, NgTrackedChat> cached})
+  takeParkedChats() {
+    final active = _parkedActiveChat;
+    final cached = Map<String, NgTrackedChat>.of(_parkedChats);
+    _parkedActiveChat = null;
+    _parkedChats.clear();
+    return (active: active, cached: cached);
+  }
+
   /// Marks [id] answered (or cancelled) and tells listeners.
   void resolveRequest(String id) {
     final open = openRequests.remove(id) != null;
     final dropped = _dropped.remove(id) != null;
     if (!open && !dropped) return;
     if (!_withdrawn.isClosed) _withdrawn.add(id);
-    if (open && !_disposed) notifyListeners();
+    if (open && !_disposed) {
+      notifyListeners();
+      noteChatActivityChanged();
+    }
   }
 
   /// Ids of requests answered, withdrawn by the server, or found settled by
@@ -486,6 +615,9 @@ class NextGenGateway extends ChangeNotifier {
     'vault.unlock_prompt',
     'vault.code',
     'vault.save_login',
+    // Client-executed tools (phone use): answered by PhoneToolRequestBroker
+    // through the owning chat; only sent to clients that declared them.
+    'client.tool',
   };
 
   void _set(NgConnectionState next) {
@@ -497,13 +629,59 @@ class NextGenGateway extends ChangeNotifier {
   /// Starts keeping the socket alive. Safe to call repeatedly. While the
   /// computer sleeps or the session is locked it waits for the wake.
   void start() {
-    if (_running || _disposed) return;
+    if (_running || _disposed || _localRuntimeRecovery) return;
     if (SystemSleepGate.instance.value) {
       _pausedForSleep = true;
       return;
     }
     _running = true;
     unawaited(_loop());
+  }
+
+  /// Set by the app root for the on-device account. A user Retry must first
+  /// verify (and if needed restart) the local runtime: redialing the dead
+  /// loopback port of a runtime Android stopped/froze can never recover.
+  void Function()? onLocalRuntimeRetry;
+
+  /// User-initiated Retry (connection banner). Remote accounts, and local
+  /// ones without a recovery owner, keep plain transport [retry].
+  void requestRetry() {
+    final hook = onLocalRuntimeRetry;
+    if (!_disposed && connection.isLocalDevice && hook != null) {
+      hook();
+      return;
+    }
+    retry();
+  }
+
+  bool _localRuntimeRecovery = false;
+
+  /// True while the app root is restarting the on-device runtime for this
+  /// gateway; the socket loop is parked and does not redial.
+  bool get localRuntimeRecovering => _localRuntimeRecovery;
+
+  /// Parks the socket loop while the local runtime is (re)started, showing
+  /// [status]. Waiters fail exactly as on a dropped connection; nothing that
+  /// was in flight is resent.
+  void beginLocalRuntimeRecovery(String status) {
+    if (_disposed || !connection.isLocalDevice) return;
+    _localRuntimeRecovery = true;
+    stop();
+    _set(NgConnectionState(NgConnectionPhase.connecting, reason: status));
+  }
+
+  /// Ends [beginLocalRuntimeRecovery]: reconnects to the same verified
+  /// endpoint, or shows [failure] with Retry available.
+  void endLocalRuntimeRecovery({String? failure}) {
+    if (!_localRuntimeRecovery || _disposed) return;
+    _localRuntimeRecovery = false;
+    if (failure != null) {
+      _fail(failure);
+      return;
+    }
+    _attempt = 0;
+    _ticketRejections = 0;
+    start();
   }
 
   /// Skips the current backoff wait, or restarts after a failure.
@@ -547,13 +725,17 @@ class NextGenGateway extends ChangeNotifier {
       _set(NgConnectionState(NgConnectionPhase.connecting, attempt: _attempt));
       WsClient? client;
       try {
-        // A deployment-token connection authenticates the upgrade with
-        // `?token=` exactly as Hermes Desktop does; loopback gateways cannot
-        // mint `POST /api/auth/ws-ticket` tickets. Everything else spends a
-        // single-use ticket in the subprotocol.
+        // A remote deployment-token connection (and desktop's managed
+        // loopback `hermes serve`, which runs without a gated auth session)
+        // authenticates `/api/ws` with its session token. Android's embedded
+        // mobile ASGI wrapper mints single-use subprotocol tickets over
+        // `POST /api/auth/ws-ticket` (no query-string token).
         final deploymentToken = dashboard.deploymentToken;
+        final useSubprotocolTicket =
+            deploymentToken == null ||
+            (connection.isLocalDevice && !_desktopLocalTokenWs);
         String? ticket;
-        if (deploymentToken == null) {
+        if (useSubprotocolTicket) {
           try {
             ticket = await _mintTicket();
           } on DashboardHttpException catch (e) {
@@ -567,7 +749,7 @@ class NextGenGateway extends ChangeNotifier {
           if (ticket == null) return;
         }
         if (!_running || _disposed) return;
-        client = deploymentToken != null
+        client = !useSubprotocolTicket
             ? WsClient(
                 dashboard.baseUrl,
                 token: deploymentToken,
@@ -757,7 +939,10 @@ class NextGenGateway extends ChangeNotifier {
     _dropped.remove(request.id); // still open: redelivered on this socket
     openRequests[request.id] = wrapped;
     if (!_requests.isClosed) _requests.add(wrapped);
-    if (!_disposed) notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+      noteChatActivityChanged();
+    }
     return true;
   }
 
@@ -773,6 +958,7 @@ class NextGenGateway extends ChangeNotifier {
     openRequests[request.id] = wrapped;
     _requests.add(wrapped);
     notifyListeners();
+    noteChatActivityChanged();
   }
 
   void stop() {
@@ -795,6 +981,15 @@ class NextGenGateway extends ChangeNotifier {
 
   @override
   void dispose() {
+    retainedInBackground = false;
+    _activityListeners.clear();
+    final parked = <NgTrackedChat>{?_parkedActiveChat, ..._parkedChats.values};
+    _parkedActiveChat = null;
+    _parkedChats.clear();
+    for (final chat in parked) {
+      chat.dispose();
+    }
+    _trackedChats.clear();
     _wakeWord?.dispose();
     _wakeWord = null;
     _voiceLiveMode?.dispose();

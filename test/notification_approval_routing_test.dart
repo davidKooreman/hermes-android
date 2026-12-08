@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hermes_android/core/services/notification_approval_authority.dart';
 
@@ -29,10 +30,14 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     pendingNotificationApprovals.value = const [];
+    nextGenNotificationAnswer.value = null;
+    nextGenOpenRequest.value = null;
   });
 
   tearDown(() {
     pendingNotificationApprovals.value = const [];
+    nextGenNotificationAnswer.value = null;
+    nextGenOpenRequest.value = null;
     notificationResponseHandler = null;
   });
 
@@ -68,6 +73,17 @@ void main() {
       expect(target.baseUrl, sibling.baseUrl);
       expect(target.id, isNot(sibling.id));
 
+      final captured = <NgNotificationAnswer>[];
+      void onAnswer() {
+        final value = nextGenNotificationAnswer.value;
+        if (value == null) return;
+        captured.add(value);
+        nextGenNotificationAnswer.value = null;
+      }
+
+      nextGenNotificationAnswer.addListener(onAnswer);
+      addTearDown(() => nextGenNotificationAnswer.removeListener(onAnswer));
+
       await tester.pumpWidget(HermesApp(connManager: manager));
       await tester.pump();
 
@@ -87,12 +103,14 @@ void main() {
       );
       await tester.pump();
 
-      expect(pendingNotificationApprovals.value, hasLength(1));
-      expect(pendingNotificationApprovals.value.single.connectionId, target.id);
-      expect(
-        pendingNotificationApprovals.value.single.connectionId,
-        isNot(sibling.id),
-      );
+      expect(captured, hasLength(1));
+      final answer = captured.single;
+      expect(answer.connectionId, target.id);
+      expect(answer.connectionId, isNot(sibling.id));
+      expect(answer.profile, 'beta');
+      expect(answer.sessionId, 'shared-session');
+      expect(answer.requestId, 'request-7');
+      expect(answer.choice, 'once');
 
       await tester.pumpWidget(const SizedBox.shrink());
     },

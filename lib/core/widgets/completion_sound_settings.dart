@@ -14,8 +14,19 @@ import '../services/turn_notification_service.dart';
 /// phone with large text a trailing menu takes the whole tile width. The tile
 /// shows the current choice as its subtitle and opens a sheet that wraps.
 class CompletionSoundSettings extends StatelessWidget {
-  const CompletionSoundSettings({super.key, required this.prefs});
+  const CompletionSoundSettings({
+    super.key,
+    required this.prefs,
+    this.contentPadding,
+    this.showActivityShare = true,
+  });
   final NotificationPrefs prefs;
+
+  /// Row inset; null keeps the Material default (Classic layout).
+  final EdgeInsetsGeometry? contentPadding;
+
+  /// NextGen shows activity sharing with server push instead.
+  final bool showActivityShare;
 
   static String soundLabel(AppLocalizations l, WindowsCompletionSound sound) =>
       switch (sound) {
@@ -79,15 +90,18 @@ class CompletionSoundSettings extends StatelessWidget {
     final l = context.sharedL10n;
     return Column(
       children: [
-        SwitchListTile(
-          key: const ValueKey('share-chat-activity'),
-          title: Text(l.chat_activity_share),
-          subtitle: Text(l.chat_activity_share_hint),
-          value: prefs.shareWindowActivity,
-          onChanged: NotificationPrefsStore.setShareWindowActivity,
-        ),
+        if (showActivityShare)
+          SwitchListTile(
+            key: const ValueKey('share-chat-activity'),
+            contentPadding: contentPadding,
+            title: Text(l.chat_activity_share),
+            subtitle: Text(l.chat_activity_share_hint),
+            value: prefs.shareWindowActivity,
+            onChanged: NotificationPrefsStore.setShareWindowActivity,
+          ),
         ListTile(
           key: const ValueKey('completion-sound'),
+          contentPadding: contentPadding,
           title: Text(l.completion_sound),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,6 +120,7 @@ class CompletionSoundSettings extends StatelessWidget {
         ),
         SwitchListTile(
           key: const ValueKey('mute-app-sounds'),
+          contentPadding: contentPadding,
           title: Text(l.app_sounds_mute),
           subtitle: Text(l.app_sounds_mute_hint),
           value: prefs.muteAppSounds,

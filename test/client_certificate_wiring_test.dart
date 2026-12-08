@@ -166,7 +166,7 @@ void main() {
   );
 
   test(
-    'WsClient without a certificate keeps the platform default handshake',
+    'WsClient without a certificate uses the configured TLS factory',
     () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final savedHttpOverrides = HttpOverrides.current;
@@ -199,8 +199,10 @@ void main() {
         await client.connect().timeout(const Duration(seconds: 5));
 
         expect(client.isConnected, isTrue);
-        // No custom client: the shared SDK HTTP client runs the handshake.
-        expect(factory.httpCalls, 0);
+        // Always use the shared factory: custom trust and embedded-tailnet
+        // dialing also apply when no client certificate is configured.
+        expect(factory.httpCalls, 1);
+        expect(factory.httpConfig, isNull);
         expect(factory.restCalls, 0);
       } finally {
         HttpOverrides.global = savedHttpOverrides;

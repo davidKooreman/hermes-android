@@ -22,6 +22,12 @@ bool get isDesktopOs =>
       _ => false,
     };
 
+/// What text calls this machine on a desktop runner: a Mac is a "Mac", and
+/// Windows and Linux machines are a "PC". Both read the same in every
+/// language, so the strings that name the device take it as a placeholder.
+String get desktopDeviceName =>
+    defaultTargetPlatform == TargetPlatform.macOS ? 'Mac' : 'PC';
+
 /// Runner channels. Each is implemented by the primary window only.
 abstract final class DesktopOsChannels {
   /// Tray / menu-bar icon and primary-window control.

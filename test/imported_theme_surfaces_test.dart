@@ -13,7 +13,6 @@ import 'package:hermes_android/core/l10n/l10n.dart';
 import 'package:hermes_android/core/presentation/imported_palette.dart';
 import 'package:hermes_android/core/presentation/imported_theme.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
@@ -25,11 +24,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 // ------------------------------------------------------------------ themes --
 
@@ -266,22 +261,6 @@ NextGenGateway _gateway() => NextGenGateway(
     signInMethod: 'none',
   ),
 );
-
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
 
 /// Every surface the app draws text on, each carrying body, secondary,
 /// hint and disabled text.
@@ -863,77 +842,6 @@ void main() {
           ratios['user'] = _measure('User words');
           ratios['assistant'] = _measure('Assistant words');
           _expectReadable(ratios, 'NextGen ${file['name']} ${app.name}');
-          await tester.pumpWidget(const SizedBox());
-        });
-
-        testWidgets('Classic composer and transcript: ${file['name']} over '
-            '${app.name}', (tester) async {
-          mockChatImageRecovery();
-          SharedPreferences.setMockInitialValues({});
-          final prefs = await SharedPreferences.getInstance();
-          final imported = await _saveImport(prefs, file);
-          final rows = [
-            {'id': '1', 'role': 'user', 'content': 'User words'},
-            {
-              'id': '2',
-              'role': 'assistant',
-              'content': 'Assistant words',
-              'completed': true,
-            },
-          ];
-          await tester.pumpWidget(
-            MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: preferredSupportedLocales(),
-              localeListResolutionCallback: resolvePreferredLocale,
-              theme: _base('classic', app),
-              builder: (context, child) =>
-                  PresentationRoot(preferences: prefs, child: child!),
-              home: ChatScreen(
-                connection: SavedConnection(
-                  id: 'home',
-                  label: 'Fixture',
-                  host: 'contrast.fixture',
-                  port: 8642,
-                  apiKey: 'k',
-                ),
-                session: Session(
-                  id: 'contrast',
-                  title: 'Fixture',
-                  model: 'fixture-model',
-                  source: 'api_server',
-                  messageCount: rows.length,
-                  isActive: false,
-                  preview: '',
-                  startedAt: 1,
-                ),
-                testApiClient: ApiClient(
-                  baseUrl: 'http://contrast.fixture',
-                  apiKey: 'k',
-                  httpClient: _History(rows),
-                ),
-                testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-              ),
-            ),
-          );
-          await pumpChatUpdates(tester);
-          expect(
-            Theme.of(tester.element(find.byType(ChatScreen))).brightness,
-            imported.brightness,
-          );
-          final ratios = await _composerRatios(
-            tester,
-            find
-                .descendant(
-                  of: find.byType(ChatScreen),
-                  matching: find.byWidgetPredicate(
-                    (w) => w is TextField && w.readOnly == false,
-                  ),
-                )
-                .last,
-          );
-          ratios['user'] = _measure('User words');
-          _expectReadable(ratios, 'Classic ${file['name']} ${app.name}');
           await tester.pumpWidget(const SizedBox());
         });
       }

@@ -23,6 +23,26 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _picker520(AppLocalizations l) => l.whats_new_520_picker;
+String _widgets520(AppLocalizations l) => l.whats_new_520_widgets;
+String _widgetsBrowser520(AppLocalizations l) =>
+    l.whats_new_520_widgets_browser;
+String _context520(AppLocalizations l) => l.whats_new_520_context;
+String _localHermes520(AppLocalizations l) => l.whats_new_520_local_hermes;
+String _installGame520(AppLocalizations l) => l.whats_new_520_install_game;
+String _agents520(AppLocalizations l) => l.whats_new_520_agents;
+String _skate520(AppLocalizations l) => l.whats_new_520_skate;
+String _slider512(AppLocalizations l) => l.whats_new_512_slider;
+String _links511(AppLocalizations l) => l.whats_new_511_links;
+String _nextgen510(AppLocalizations l) => l.whats_new_510_nextgen;
+String _picker510(AppLocalizations l) => l.whats_new_510_picker;
+String _slider510(AppLocalizations l) => l.whats_new_510_slider;
+String _notifications510(AppLocalizations l) => l.whats_new_510_notifications;
+String _phoneUse510(AppLocalizations l) => l.whats_new_510_phone_use;
+String _phoneUse510Ios(AppLocalizations l) => l.whats_new_510_phone_use_ios;
+String _playPackaging506(AppLocalizations l) => l.whats_new_506_play_packaging;
+String _contextMeter505(AppLocalizations l) => l.whats_new_505_context_meter;
+String _profiles504(AppLocalizations l) => l.whats_new_504_profiles;
 String _dictation503(AppLocalizations l) => l.whats_new_503_dictation;
 String _drafts502(AppLocalizations l) => l.whats_new_502_drafts;
 String _sidebar501(AppLocalizations l) => l.whats_new_501_sidebar;
@@ -37,6 +57,45 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.2.0', [
+    ReleaseNoteItem(_agents520),
+    ReleaseNoteItem(_picker520),
+    ReleaseNoteItem(
+      _widgets520,
+      platforms: {
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      },
+    ),
+    ReleaseNoteItem(_widgetsBrowser520, platforms: {TargetPlatform.linux}),
+    ReleaseNoteItem(_context520),
+    ReleaseNoteItem(
+      _localHermes520,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
+    ReleaseNoteItem(
+      _installGame520,
+      platforms: {TargetPlatform.windows, TargetPlatform.linux},
+    ),
+    ReleaseNoteItem(_skate520),
+  ]),
+  ReleaseNote('5.1.2', [ReleaseNoteItem(_slider512)]),
+  ReleaseNote('5.1.1', [ReleaseNoteItem(_links511)]),
+  ReleaseNote('5.1.0', [
+    ReleaseNoteItem(_nextgen510),
+    ReleaseNoteItem(_picker510),
+    ReleaseNoteItem(_slider510),
+    ReleaseNoteItem(_notifications510),
+    ReleaseNoteItem(_phoneUse510, platforms: {TargetPlatform.android}),
+    ReleaseNoteItem(_phoneUse510Ios, platforms: {TargetPlatform.iOS}),
+  ]),
+  ReleaseNote('5.0.6', [
+    ReleaseNoteItem(_playPackaging506, platforms: {TargetPlatform.android}),
+  ]),
+  ReleaseNote('5.0.5', [ReleaseNoteItem(_contextMeter505)]),
+  ReleaseNote('5.0.4', [ReleaseNoteItem(_profiles504)]),
   ReleaseNote('5.0.3', [ReleaseNoteItem(_dictation503)]),
   ReleaseNote('5.0.2', [ReleaseNoteItem(_drafts502)]),
   ReleaseNote('5.0.1', [

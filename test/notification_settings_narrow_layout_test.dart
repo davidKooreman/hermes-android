@@ -10,9 +10,12 @@ import 'package:hermes_android/core/services/locale_preference.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/settings_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -95,6 +98,25 @@ void main() {
 
     testWidgets('NextGen notification settings fit $name', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final conn = SavedConnection(
+        id: 'narrow-ng',
+        label: 'Offline',
+        host: 'offline.test',
+        port: 8642,
+        apiKey: 'fixture-only',
+        singleLogin: true,
+        signInMethod: 'none',
+      );
+      final gateway = NextGenGateway(
+        conn,
+        dashboard: DashboardClient(
+          host: 'offline.test',
+          port: 9119,
+          httpClient: MockClient((_) async => http.Response('offline', 503)),
+        ),
+      );
+      addTearDown(gateway.dispose);
       _size(tester, width, scale);
       Widget app(Locale locale) => MaterialApp(
         locale: locale,
@@ -102,8 +124,18 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         theme: nextGenTheme(Brightness.light, NextGenLook.instance),
         builder: (_, child) => NgLocalizationScope(child: child!),
-        home: const Scaffold(
-          body: SingleChildScrollView(child: NgNotificationSettings()),
+        home: NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [conn],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const Scaffold(
+            body: SingleChildScrollView(child: NgNotificationSettings()),
+          ),
         ),
       );
       // Leave the shared NextGen strings in English for later tests.
@@ -124,7 +156,7 @@ void main() {
       await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
       await tester.pumpAndSettle();
       unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+        Navigator.of(tester.element(find.byType(NextGenHome))).push<void>(
           MaterialPageRoute(
             builder: (_) => SettingsScreen(
               connection: SavedConnection(

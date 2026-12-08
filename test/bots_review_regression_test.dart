@@ -81,12 +81,18 @@ void main() {
       await tester.pumpWidget(botsReviewApp(owner));
       await botsShown(tester, find.text('WorkBot'));
       expect(find.text('Relay'), findsNothing);
-      for (final tab in ['Rooms', 'Screen', 'Routines', 'Roster']) {
-        await tester.tap(find.text(tab));
+      for (final tab in ['Rooms', 'Screen', 'Routines', 'Agents']) {
+        // "Agents" is also the screen's title: tap the tab.
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('bots-tabs')),
+            matching: find.text(tab),
+          ),
+        );
         await botsStep(tester, 4);
         expect(find.text('Relay'), findsNothing);
       }
-      await tester.tap(find.text('WorkBot'));
+      await tester.longPress(find.text('WorkBot'));
       await botsShown(tester, find.text('Open Bot Chat'));
       expect(find.text('Send relay'), findsNothing);
       expect(gateway.named('bot_relay.deliver'), isEmpty);
@@ -767,12 +773,12 @@ void main() {
         ),
       );
       await botsShown(tester, find.text('ResearchBot'));
+      // A tap on the agent opens its chat.
       await tester.tap(find.text('ResearchBot'));
-      await botsShown(tester, find.text('Open Bot Chat'));
-      await botsStep(tester); // the sheet has slid in
-      await tester.tap(find.text('Open Bot Chat'));
-      await botsStep(tester);
+      await botsStep(tester, 4);
       final page = opened.single;
+      expect(page.name, 'ResearchBot');
+      expect(page.embedded, isFalse);
       // The chat was found (here: minted) in researchbot's profile...
       expect(
         gateway.named('session.list').single.params['profile'],
@@ -796,28 +802,6 @@ void main() {
               ...seams,
             })
             as Widget;
-
-    testWidgets('Classic shows its own chat screen on the scoped connection', (
-      tester,
-    ) async {
-      final seen = <(SavedConnection, Session)>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: page({
-            #classicChatBuilder: (SavedConnection connection, Session session) {
-              seen.add((connection, session));
-              return const Text('classic chat');
-            },
-          }),
-        ),
-      );
-      await tester.pump();
-      expect(find.text('classic chat'), findsOneWidget);
-      expect(seen.last.$1.gatewayProfile, 'researchbot');
-      expect(seen.last.$1.id, botsReviewConnection.id);
-      expect(seen.last.$2.id, 'sess-canonical-researchbot');
-      expect(botsReviewConnection.gatewayProfile, 'work');
-    });
 
     testWidgets('NextGen builds a gateway of its own for the bot’s profile', (
       tester,

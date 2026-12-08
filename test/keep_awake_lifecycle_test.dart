@@ -59,7 +59,6 @@ void main() {
       KeepAwakePolicyStore.preferenceKey: KeepAwakeMode.whileWorking.name,
     });
     final prefs = await SharedPreferences.getInstance();
-    await NextGenPreferences.setEnabled(prefs, false);
     addTearDown(() => nextGenTurnActive.value = false);
 
     await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));

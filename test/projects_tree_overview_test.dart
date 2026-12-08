@@ -337,9 +337,7 @@ void main() {
       });
       // The default helper node carries s1; rebuild without any sessionIds.
       final bare = ProjectsTreeOverview.fromJson({
-        'projects': [
-          _overviewNode()..remove('sessionIds'),
-        ],
+        'projects': [_overviewNode()..remove('sessionIds')],
         'scoped_session_ids': const ['s1'],
       });
 

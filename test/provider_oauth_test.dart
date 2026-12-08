@@ -81,7 +81,10 @@ class OAuthDashboard extends DashboardClient {
   }
 
   @override
-  Future<Map<String, dynamic>> startProviderOAuth(String providerId) async {
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) async {
     starts++;
     if (heldStart != null) return heldStart!.future;
     if (failStart) throw StateError('secret start detail');
@@ -186,6 +189,8 @@ void main() {
     await start(tester, client);
     await tester.pump(const Duration(seconds: 2));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(const Duration(seconds: 4));
     expect(client.polls, 1);
@@ -224,6 +229,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     client.close();
   });
+  testWidgets('a host error after the credential is saved shows connected', (
+    tester,
+  ) async {
+    final client = OAuthDashboard()
+      ..providerId = 'nous'
+      ..status = 'error'
+      ..loggedIn = true;
+    await start(tester, client);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Connected'), findsWidgets);
+    expect(find.textContaining('could not complete'), findsNothing);
+    expect(find.textContaining('Could not check sign-in status'), findsNothing);
+    expect(client.cancels, 0);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+  testWidgets(
+    'a dropped status poll keeps a credential the host already stored',
+    (tester) async {
+      final client = OAuthDashboard()
+        ..providerId = 'nous'
+        ..failPoll = true
+        ..loggedIn = true;
+      await start(tester, client);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Connected'), findsWidgets);
+      expect(
+        find.textContaining('Could not check sign-in status'),
+        findsNothing,
+      );
+      expect(client.cancels, 0);
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
   testWidgets(
     'large text narrow layout keeps external providers noninteractive',
     (tester) async {
@@ -332,7 +374,7 @@ void main() {
       }
     });
     test(
-      'only strict HTTPS verification links without userinfo are accepted',
+      'HTTPS verification links reject unsafe remote and non-default remote ports',
       () {
         for (final url in [
           'javascript:alert(1)',
@@ -356,6 +398,13 @@ void main() {
           safeProviderOAuthUrl('https://provider.test/verify?user_code=ABC'),
           isNotNull,
         );
+        for (final url in [
+          'https://127.0.0.1:18443/device',
+          'https://localhost:18443/device',
+          'https://[::1]:18443/device',
+        ]) {
+          expect(safeProviderOAuthUrl(url), isNotNull, reason: url);
+        }
       },
     );
     test('session timing is finite positive, bounded by backend TTL', () {
@@ -570,12 +619,7 @@ void main() {
       expect(client.inventories, 0);
       expect(client.usages, 0);
       expect(client.catalogs, 2);
-      expect(
-        find.textContaining(
-          'Approval received; account verification unavailable',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Connected'), findsWidgets);
       expect(find.textContaining('Signed in'), findsNothing);
       expect(find.text('ABCD-EFGH'), findsNothing);
       expect(client.cancels, 0);
@@ -621,12 +665,7 @@ void main() {
       expect(client.hostCurrentEmail, 'account-b@example.test');
       expect(client.catalogs, 2);
       expect(client.polls, 1); // No identity verification by session replay.
-      expect(
-        find.textContaining(
-          'Approval received; account verification unavailable',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Connected'), findsWidgets);
       expect(
         find.textContaining('Host reports credentials available'),
         findsOneWidget,
@@ -664,7 +703,9 @@ void main() {
     'catalog-error',
     'no-identity',
   ]) {
-    testWidgets('approval remains unverified with $failure', (tester) async {
+    testWidgets('approval readback handles $failure without identity claims', (
+      tester,
+    ) async {
       final client = OAuthDashboard()
         ..providerId = 'nous'
         ..status = 'approved'
@@ -678,12 +719,17 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.textContaining('Signed in'), findsNothing);
-      expect(
-        find.textContaining(
-          'Approval received; account verification unavailable',
-        ),
-        findsOneWidget,
-      );
+      if (failure == 'no-identity') {
+        // A host credential is enough for Connected; no email is inferred.
+        expect(find.text('Connected'), findsWidgets);
+      } else {
+        expect(
+          find.textContaining(
+            'Approval received; account verification unavailable',
+          ),
+          findsOneWidget,
+        );
+      }
       expect(find.textContaining('secret'), findsNothing);
       expect(find.textContaining('account@example.test'), findsNothing);
       expect(find.text('ABCD-EFGH'), findsNothing);
@@ -935,23 +981,27 @@ void main() {
     },
   );
   testWidgets(
-    'background pauses polling; resume obeys interval and cancellation stops it',
+    'background pauses polling; resume polls immediately and cancellation stops it',
     (tester) async {
       final client = OAuthDashboard();
       await start(tester, client);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump(const Duration(seconds: 8));
       expect(client.polls, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump(const Duration(seconds: 2));
       await tester.pump();
       expect(client.polls, 1);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(client.polls, 2);
       await tester.tap(find.text('Cancel sign-in'));
       await tester.pumpAndSettle();
       expect(client.cancels, 1);
       expect(find.text('ABCD-EFGH'), findsNothing);
       await tester.pump(const Duration(seconds: 5));
-      expect(client.polls, 1);
+      expect(client.polls, 2);
       await tester.pumpWidget(const SizedBox());
       client.close();
     },

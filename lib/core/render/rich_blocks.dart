@@ -373,11 +373,16 @@ class SandboxDocument {
     required this.text,
     required this.controls,
     required this.droppedActiveContent,
+    required this.renderHtml,
   });
 
   final String text;
   final List<SandboxControl> controls;
   final bool droppedActiveContent;
+
+  /// The same document rendered for a sandboxed WebView: inline styles and
+  /// scripts are kept, external frames, addresses and handlers are not.
+  final String renderHtml;
 }
 
 const _droppedTags = {
@@ -445,7 +450,215 @@ SandboxDocument? parseSandboxedHtml(String source) {
     text: text.toString().replaceAll(RegExp(r'\n{3,}'), '\n\n').trim(),
     controls: controls,
     droppedActiveContent: dropped,
+    renderHtml: _buildRenderHtml(document),
   );
+}
+
+const _renderDroppedTags = {
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'link',
+  'base',
+  'portal',
+};
+
+final String _widgetCsp = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "script-src 'unsafe-inline'",
+  'img-src data:',
+  'font-src data:',
+  "connect-src 'none'",
+  'media-src data:',
+  "object-src 'none'",
+  "frame-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "manifest-src 'none'",
+].join('; ');
+
+/// Strips the few CSS constructs that can load another origin or run code.
+String _sanitizeCss(String css) {
+  var out = css;
+  out = out.replaceAll(RegExp(r'@import[^;]*;', caseSensitive: false), '');
+  out = out.replaceAll(
+    RegExp(r'expression\s*\(', caseSensitive: false),
+    'blocked(',
+  );
+  out = out.replaceAll(
+    RegExp(r'-moz-binding\s*:[^;]*;', caseSensitive: false),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(r'behavior\s*:\s*[^;]*;', caseSensitive: false),
+    '',
+  );
+  out = out.replaceAll(
+    RegExp(r'url\(\s*(?!data:)[^)]*\)', caseSensitive: false),
+    'none',
+  );
+  return out.replaceAll(
+    RegExp(r'javascript:', caseSensitive: false),
+    'blocked:',
+  );
+}
+
+bool _isDataUrl(String value) => value.trim().toLowerCase().startsWith('data:');
+
+String _escapeHtml(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// Sanitises the document for a real WebView. Unlike [walk], inline scripts
+/// and styles are kept: the mockup's own script populates the preview. The
+/// CSP below still gives it an isolated document with no network or app
+/// access, and every external frame, address, handler and inline event is
+/// removed.
+void _sanitizeRenderElement(dom.Element element) {
+  final name = element.localName?.toLowerCase() ?? '';
+  if (_renderDroppedTags.contains(name)) {
+    element.remove();
+    return;
+  }
+  if (name == 'meta') {
+    final charset = element.attributes['charset'];
+    final viewport = element.attributes['name']?.toLowerCase() == 'viewport';
+    if (charset != 'utf-8' && !viewport) element.remove();
+    return;
+  }
+  if (name == 'script' && element.attributes.containsKey('src')) {
+    element.remove();
+    return;
+  }
+  if (name == 'style') {
+    element.text = _sanitizeCss(element.text);
+  }
+  for (final entry in element.attributes.entries.toList()) {
+    final key = entry.key.toString().toLowerCase();
+    final value = entry.value;
+    if (key == 'style') {
+      element.attributes[entry.key] = _sanitizeCss(value);
+      continue;
+    }
+    final drop =
+        key.startsWith('on') ||
+        key == 'href' ||
+        key == 'formaction' ||
+        key == 'srcdoc' ||
+        key == 'xlink:href' ||
+        key == 'srcset' ||
+        key == 'imagesrcset' ||
+        (key == 'poster' && !_isDataUrl(value)) ||
+        (key == 'src' && !_isDataUrl(value));
+    if (drop) element.attributes.remove(entry.key);
+  }
+  for (final child in element.nodes.toList()) {
+    if (child is dom.Element) _sanitizeRenderElement(child);
+  }
+}
+
+String _buildRenderHtml(dom.Document document) {
+  final root = document.documentElement;
+  final head = document.head;
+  if (root == null || head == null) {
+    final fallback = document.text ?? '';
+    return '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta http-equiv="Content-Security-Policy" content="$_widgetCsp">'
+        '</head><body><p>${_escapeHtml(fallback)}</p></body></html>';
+  }
+  _sanitizeRenderElement(root);
+  final csp = dom.Element.tag('meta')
+    ..attributes['http-equiv'] = 'Content-Security-Policy'
+    ..attributes['content'] = _widgetCsp;
+  head.nodes.insert(0, csp);
+  // Where the host puts its theme and bridge: after the CSP, before any of
+  // the widget's own styles so those still win.
+  head.nodes.insert(1, dom.Comment(_widgetFrameMarker));
+  return '<!doctype html>${root.outerHtml}';
+}
+
+const _widgetFrameMarker = 'ares-widget-frame';
+
+/// The JavaScript channel a rendered widget talks to its host through.
+const widgetBridgeChannel = 'AresWidget';
+
+/// Reports the content height and forwards send requests. A prompt only
+/// leaves the page as a message; the host decides whether to act on it.
+const _widgetBridgeScript =
+    '''
+(function () {
+  function post(message) {
+    var text = JSON.stringify(message);
+    // Top-level in a mobile or Mac WebView: the native channel. Inside the
+    // desktop host page's sandboxed frame: the page around it.
+    try {
+      if (window.$widgetBridgeChannel) { $widgetBridgeChannel.postMessage(text); return; }
+    } catch (e) {}
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(text, '*');
+    } catch (e) {}
+  }
+  window.hermes = { send: function (prompt) { post({ send: String(prompt) }); } };
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var el = target && target.closest ? target.closest('[data-hermes-send]') : null;
+    if (!el) return;
+    event.preventDefault();
+    post({ send: el.getAttribute('data-hermes-send') || '' });
+  }, true);
+  var last = 0;
+  function size() {
+    var root = document.documentElement;
+    var height = Math.ceil(root.getBoundingClientRect().height) || root.scrollHeight;
+    if (height && height !== last) { last = height; post({ height: height }); }
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    size();
+    if (window.ResizeObserver) new ResizeObserver(size).observe(document.documentElement);
+  });
+  window.addEventListener('load', size);
+  setTimeout(size, 300);
+  setTimeout(size, 1200);
+})();
+''';
+
+/// Frames a sanitised [SandboxDocument.renderHtml] for display: the app's
+/// theme (CSS colour values) as the variables widgets are written against,
+/// a transparent zero-margin page, and the bridge script.
+String frameWidgetHtml(
+  String renderHtml, {
+  required String foreground,
+  required String mutedForeground,
+  required String accent,
+  required String border,
+  required String card,
+  required bool dark,
+}) {
+  final frame =
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      '<style>'
+      ':root{'
+      'color-scheme:${dark ? 'dark' : 'light'};'
+      '--foreground:$foreground;'
+      '--muted-foreground:$mutedForeground;'
+      '--accent:$accent;'
+      '--border:$border;'
+      '--card:$card;'
+      '}'
+      'html,body{margin:0;padding:0;background:transparent;'
+      'color:var(--foreground);'
+      'font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}'
+      '</style>'
+      '<script>$_widgetBridgeScript</script>';
+  const marker = '<!--$_widgetFrameMarker-->';
+  if (renderHtml.contains(marker)) {
+    return renderHtml.replaceFirst(marker, frame);
+  }
+  return renderHtml.replaceFirst('</head>', '$frame</head>');
 }
 
 bool htmlFilePath(String path) {
@@ -834,3 +1047,56 @@ List<TranscriptPiece> splitRichProse(String text) => _prosePieces.lookup(
   text,
   () => List<TranscriptPiece>.unmodifiable(_piecesFromProse(text)),
 );
+
+String _escapeAttribute(String value) => value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+
+/// Wraps a framed widget ([frameWidgetHtml]) in a host page that holds it
+/// in a sandboxed frame.
+///
+/// For engines with no way to refuse a navigation (WebView2 through
+/// webview_windows, or the user's own browser): the frame may run scripts
+/// but cannot navigate the page around it, open windows or submit forms, and
+/// the host page's CSP stops the frame loading anything from the network.
+/// The host sizes the frame from the widget's height reports and relays
+/// every bridge message to WebView2 when it is there.
+///
+/// [standalone] is the browser tab: a real page background, room around
+/// the widget, and no height cap.
+String hostWidgetHtml(
+  String framedHtml, {
+  required String background,
+  required bool dark,
+  bool standalone = false,
+  double maxHeight = 1200,
+}) {
+  final cap = standalone ? 100000 : maxHeight.round();
+  return '<!doctype html><html><head><meta charset="utf-8">'
+      '<meta http-equiv="Content-Security-Policy" content="$_widgetCsp">'
+      '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      '<style>'
+      'html,body{margin:0;padding:0;'
+      'background:${standalone ? background : 'transparent'};}'
+      '${standalone ? 'body{padding:16px;max-width:960px;margin:0 auto;}' : ''}'
+      'iframe{display:block;width:100%;height:160px;border:0;'
+      'background:transparent;color-scheme:${dark ? 'dark' : 'light'};}'
+      '</style></head><body>'
+      '<iframe id="widget" sandbox="allow-scripts" '
+      'srcdoc="${_escapeAttribute(framedHtml)}"></iframe>'
+      '<script>'
+      '(function(){'
+      "var frame=document.getElementById('widget');"
+      "window.addEventListener('message',function(event){"
+      "if(event.source!==frame.contentWindow||typeof event.data!=='string')return;"
+      'var data;try{data=JSON.parse(event.data);}catch(e){return;}'
+      "if(data&&typeof data.height==='number'&&isFinite(data.height)){"
+      "frame.style.height=Math.max(40,Math.min(data.height,$cap))+'px';}"
+      'try{if(window.chrome&&window.chrome.webview){'
+      'window.chrome.webview.postMessage(event.data);}}catch(e){}'
+      '});'
+      '})();'
+      '</script></body></html>';
+}

@@ -36,6 +36,25 @@ Depending on how your Hermes gateway is configured, Ares supports:
 
 The app developer does not operate those third-party speech or live-voice providers. Their own privacy policies and retention practices apply to data you send through them.
 
+## Embedded Tailscale transport foundation
+
+Ares 5.1 supports an opt-in embedded Tailscale Android build. Standard builds
+do not package the native library or permit enabling the control. In an enabled
+build, each user-configured connection uses an in-process userspace Tailscale
+node rather than Android `VpnService`; only that Hermes `SavedConnection` host
+and port is eligible. External links,
+browser sign-in, WebRTC/live voice, radio, and unrelated services would not be
+routed through it.
+
+The native shim disables Tailscale log uploads before startup and is built to
+omit the log uploader. A Tailscale auth key would be held only in platform
+secure storage, cleared after successful registration, and excluded from
+connection maps, logs, and configuration exports. Node keys would remain in
+app-private no-backup storage. Registering a node necessarily contacts your
+chosen Tailscale/Headscale control service and tailnet peers or relays; their
+own privacy and retention policies apply. Forgetting a node would log it out
+and erase its Ares-held opt-in and auth-key settings.
+
 ## Distribution and update services
 
 Ares 5.0 and later do not check for updates or download them in-app. Updates are delivered by the store or distribution channel you installed the app from (such as Google Play, the Apple App Store, Microsoft Store, F-Droid or GitHub Releases). That service's own privacy terms apply to how it operates.

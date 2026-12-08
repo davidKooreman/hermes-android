@@ -27,16 +27,26 @@ void main() {
 
   group('launch frame', () {
     test('keeps valid, unique chats and fits the pipe bound', () {
-      final launch = QuickEntryLaunch.bounded([
-        const QuickEntryChat(id: 's-1', title: 'One'),
-        const QuickEntryChat(id: '../etc/passwd', title: 'Bad'),
-        const QuickEntryChat(id: 's-1', title: 'Duplicate'),
-        const QuickEntryChat(id: '', title: 'Empty'),
-        QuickEntryChat(id: 's-2', title: 'x' * 500),
-        const QuickEntryChat(id: 's-3', title: 'Tab\tand\u0007bell\nline'),
-        for (var i = 0; i < 40; i++)
-          QuickEntryChat(id: 's-many-$i', title: '会話 $i ' * 20),
-      ], locale: 'de');
+      final launch = QuickEntryLaunch.bounded(
+        [
+          const QuickEntryChat(id: 's-1', title: 'One'),
+          const QuickEntryChat(id: '../etc/passwd', title: 'Bad'),
+          const QuickEntryChat(id: 's-1', title: 'Duplicate'),
+          const QuickEntryChat(id: '', title: 'Empty'),
+          QuickEntryChat(id: 's-2', title: 'x' * 500),
+          const QuickEntryChat(id: 's-3', title: 'Tab\tand\u0007bell\nline'),
+          for (var i = 0; i < 40; i++)
+            QuickEntryChat(id: 's-many-$i', title: '会話 $i ' * 20),
+        ],
+        locale: 'de',
+        appearance: const QuickEntryAppearance(
+          themeMode: 'dark',
+          accent: 'teal',
+          pureBlack: true,
+          glow: false,
+          textSize: 'large',
+        ),
+      );
       expect(launch.chats.first.id, 's-1');
       expect(launch.chats.map((c) => c.id), isNot(contains('../etc/passwd')));
       expect(launch.chats.where((c) => c.id == 's-1'), hasLength(1));
@@ -51,6 +61,11 @@ void main() {
       );
       expect(decoded.chats, launch.chats);
       expect(decoded.locale, 'de');
+      expect(decoded.appearance.themeMode, 'dark');
+      expect(decoded.appearance.accent, 'teal');
+      expect(decoded.appearance.pureBlack, isTrue);
+      expect(decoded.appearance.glow, isFalse);
+      expect(decoded.appearance.textSize, 'large');
     });
 
     test('the child rejects frames it was not built for', () {
@@ -503,6 +518,34 @@ void main() {
       )!;
       expect(parsed.owner, isNull);
       expect(parsed.isFor('anything', null), isTrue);
+    });
+  });
+
+  group('QuickEntryApp appearance', () {
+    testWidgets('uses the supplied NextGen theme and text size', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        QuickEntryApp(
+          launch: const QuickEntryLaunch(
+            chats: [],
+            locale: 'en',
+            appearance: QuickEntryAppearance(
+              themeMode: 'dark',
+              accent: 'teal',
+              pureBlack: true,
+              glow: false,
+              textSize: 'large',
+            ),
+          ),
+          onSubmit: (_) {},
+          onCancel: () {},
+        ),
+      );
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.themeMode, ThemeMode.dark);
+      final context = tester.element(find.byType(QuickEntryPanel));
+      expect(MediaQuery.of(context).textScaler.scale(14), closeTo(16.1, 0.001));
     });
   });
 

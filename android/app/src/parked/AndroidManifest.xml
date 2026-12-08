@@ -11,10 +11,18 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- Parked Automotive builds do not ship Phone use. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" tools:node="remove" />
 
     <application>
         <meta-data android:name="com.google.android.gms.car.application" tools:node="remove" />
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" tools:node="remove" />
         <receiver android:name=".AutoMessageReceiver" tools:node="remove" />
+        <service android:name="com.hermesagent.ares.phoneuse.PhoneAccessibilityService" tools:node="remove" />
+        <service android:name="com.hermesagent.ares.phoneuse.PhoneNotificationListener" tools:node="remove" />
     </application>
 </manifest>

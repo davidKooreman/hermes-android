@@ -10,14 +10,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/controllers/hands_free_conversation_controller.dart'
     show HandsFreeSpeechOutcome;
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/auto_speak_replies.dart';
 import 'package:hermes_android/core/services/barge_in_monitor.dart';
 import 'package:hermes_android/core/services/barge_in_preference.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/hands_free_route_observer.dart';
 import 'package:hermes_android/core/services/hands_free_speech.dart';
-import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -26,11 +23,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
 
 const _micLive = ValueKey('barge-in-mic-live');
 
@@ -301,121 +294,6 @@ void main() {
       expect(find.byKey(_micLive), findsNothing);
       await teardown(tester, chat, gateway);
     });
-  });
-
-  testWidgets('Classic shows the live mic while barge-in listens over an '
-      'auto-read reply', (tester) async {
-    bargeInEnabled.value = true;
-    autoSpeakRepliesEnabled.value = true;
-    final speaker = _HeldSpeaker();
-    final monitors = <_Monitor>[];
-    StreamCallback? emit;
-    final done = Completer<void>();
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorObservers: [handsFreeRouteObserver],
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: ChatScreen(
-          connection: SavedConnection(
-            id: 'barge-fixture',
-            label: 'Barge',
-            host: 'voice.fixture',
-            port: 8642,
-            apiKey: 'synthetic-key',
-          ),
-          session: const Session(
-            id: 'barge-chat',
-            title: 'Barge',
-            model: 'm',
-            source: 'test',
-            messageCount: 0,
-            isActive: true,
-            preview: '',
-            startedAt: 1,
-          ),
-          testApiClient: ApiClient(
-            baseUrl: 'http://voice.fixture',
-            apiKey: 'synthetic-key',
-            httpClient: MockClient(
-              (_) async => http.Response(jsonEncode({'data': []}), 200),
-            ),
-          ),
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-          testVoiceReplySpeaker: speaker,
-          testBargeInMonitor: () {
-            final monitor = _Monitor();
-            monitors.add(monitor);
-            return monitor;
-          },
-          testRemotePromptSubmit:
-              ({
-                required sessionId,
-                required text,
-                required onEvent,
-                required onSent,
-              }) async {
-                emit = onEvent;
-                onSent();
-                onEvent(
-                  StreamEvent(
-                    type: 'message.start',
-                    data: const {},
-                    turnId: 'barge-turn',
-                  ),
-                );
-                await done.future;
-              },
-          testNormalResume:
-              ({required localSessionId, required storedSessionId}) async =>
-                  const ResumedGatewaySession(
-                    runtimeSessionId: 'barge-runtime',
-                    running: false,
-                  ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(_micLive), findsNothing);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'hello',
-    );
-    await tester.tap(find.byKey(const Key('chat-send-message')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    const reply = 'Here is the reply.';
-    for (final event in [
-      StreamEvent(
-        type: 'message.complete',
-        data: const {'text': reply, 'status': 'completed'},
-        turnId: 'barge-turn',
-      ),
-      StreamEvent(
-        type: 'turn.end',
-        data: const {'status': 'completed'},
-        turnId: 'barge-turn',
-      ),
-    ]) {
-      emit!(event);
-    }
-    done.complete();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(speaker.spoken, contains(reply));
-    expect(monitors, isNotEmpty);
-    expect(find.byKey(_micLive), findsOneWidget);
-
-    speaker.finish();
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byKey(_micLive), findsNothing);
-    expect(monitors.every((m) => !m.live), isTrue);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
   });
 
   test('Settings says the microphone stays on while replies are read', () {

@@ -19,14 +19,19 @@ String? deliveredFilePathFromHref(String href) {
     }
     if (decoded.startsWith('/') && !decoded.startsWith('//')) return decoded;
     final uri = Uri.tryParse(href);
+    // `sandbox:/path` is how some models link a file they wrote. No app owns
+    // that scheme, so it is read as the host path it names.
+    final sandbox = uri?.scheme == 'sandbox';
     if (uri == null ||
-        uri.scheme != 'file' ||
-        (uri.host.isNotEmpty && uri.host != 'localhost') ||
+        (uri.scheme != 'file' && !sandbox) ||
+        (uri.host.isNotEmpty && (sandbox || uri.host != 'localhost')) ||
         uri.hasQuery ||
         uri.hasFragment) {
       return null;
     }
-    final path = uri.toFilePath(windows: false);
+    final path = sandbox
+        ? Uri.decodeComponent(uri.path)
+        : uri.toFilePath(windows: false);
     return path.startsWith('/') && path.length > 1 ? path : null;
   } on FormatException {
     return null;

@@ -281,7 +281,9 @@ void main() {
     });
 
     test('re-homes a session workspace via session.workspace.move', () async {
-      final rpc = _RecordingRpc([_ok({'ok': true})]);
+      final rpc = _RecordingRpc([
+        _ok({'ok': true}),
+      ]);
       final client = ProjectsGatewayClient(rpc.call);
 
       await client.moveSessionWorkspace(
@@ -296,21 +298,23 @@ void main() {
       });
     });
 
-    test('workspace move rejects blank key or cwd before touching the gateway',
-    () async {
-      final rpc = _RecordingRpc([]);
-      final client = ProjectsGatewayClient(rpc.call);
+    test(
+      'workspace move rejects blank key or cwd before touching the gateway',
+      () async {
+        final rpc = _RecordingRpc([]);
+        final client = ProjectsGatewayClient(rpc.call);
 
-      await expectLater(
-        client.moveSessionWorkspace(sessionKey: ' ', cwd: '/x'),
-        throwsA(isA<ArgumentError>()),
-      );
-      await expectLater(
-        client.moveSessionWorkspace(sessionKey: 'k', cwd: ' '),
-        throwsA(isA<ArgumentError>()),
-      );
-      expect(rpc.calls, isEmpty);
-    });
+        await expectLater(
+          client.moveSessionWorkspace(sessionKey: ' ', cwd: '/x'),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          client.moveSessionWorkspace(sessionKey: 'k', cwd: ' '),
+          throwsA(isA<ArgumentError>()),
+        );
+        expect(rpc.calls, isEmpty);
+      },
+    );
 
     test('a successful call marks the gateway as supported', () async {
       final rpc = _RecordingRpc([

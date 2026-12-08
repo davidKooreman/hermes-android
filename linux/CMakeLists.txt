@@ -108,6 +108,9 @@ install(FILES "${ARES_FLUTTER_SDK}/bin/cache/pkg/sky_engine/LICENSE"
 # relocatable bundle cannot register it by itself: see docs/linux-runner.md.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/${APPLICATION_ID}.desktop"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications" COMPONENT Runtime)
+install(FILES "${PROJECT_SOURCE_DIR}/../assets/icon/icon.png"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/1024x1024/apps"
+  RENAME "${APPLICATION_ID}.png" COMPONENT Runtime)
 
 add_executable(ares-pty ../native/terminal/pty_posix.cc)
 target_link_libraries(ares-pty PRIVATE util)

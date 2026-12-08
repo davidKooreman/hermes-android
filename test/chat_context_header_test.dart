@@ -93,27 +93,29 @@ void main() {
     },
   );
 
-  testWidgets('survives narrow width and large text across all connection states', (
-    tester,
-  ) async {
-    for (final scale in [1.8, 2.0]) {
-      for (final status in ChatConnectionStatus.values) {
-        await _pump(
-          tester,
-          projectName: 'A very long Project name that must not overflow',
-          model: 'a-very-long-provider/a-very-long-model-name',
-          connection: 'A very long connection label that truncates in the chip',
-          status: status,
-          size: const Size(320, 640),
-          textScale: scale,
-        );
+  testWidgets(
+    'survives narrow width and large text across all connection states',
+    (tester) async {
+      for (final scale in [1.8, 2.0]) {
+        for (final status in ChatConnectionStatus.values) {
+          await _pump(
+            tester,
+            projectName: 'A very long Project name that must not overflow',
+            model: 'a-very-long-provider/a-very-long-model-name',
+            connection:
+                'A very long connection label that truncates in the chip',
+            status: status,
+            size: const Size(320, 640),
+            textScale: scale,
+          );
 
-        expect(tester.takeException(), isNull);
-        expect(find.byType(ChatContextHeader), findsOneWidget);
-        if (status != ChatConnectionStatus.connected) {
-          expect(find.text('· ${status.label}'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(find.byType(ChatContextHeader), findsOneWidget);
+          if (status != ChatConnectionStatus.connected) {
+            expect(find.text('· ${status.label}'), findsOneWidget);
+          }
         }
       }
-    }
-  });
+    },
+  );
 }

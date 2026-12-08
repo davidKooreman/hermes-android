@@ -157,20 +157,20 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each
 
 ## Current release
 
-**5.0.3** (base build **5003**) is the current release, for Android, iOS, iPadOS, macOS and Windows. 5.0.3 keeps dictated text when speech recognition ends and offers Continue so you can add more before sending. 5.0.2 keeps unsent text as a draft, including in a new chat. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe on Android. The 5.0 line adds the parallel workspace, terminals and the Hermes CLI, the gateway fleet, remote profiles, Bots and Kanban, GPT-Live voice, session history and rewind, Model picker settings and native Windows notifications. Linux is planned for a later release.
+**5.0.5** (base build **5005**) is the target release in preparation for Android, iOS, iPadOS, macOS and Windows. 5.0.5 adds an always-on live context meter near the composer in Classic and NextGen—showing live context-window usage as a percentage with theme-aware colour bands, tap-to-open category breakdown and bounded observational polling—and updates the optional mobile-push server companion (installed separately on your Hermes host) for older supported FastAPI versions and quiet SQLite contention handling. 5.0.4 lets you switch logged-in Hermes server profiles directly in Classic and NextGen via a **Server profile** picker from one connection and login on Dashboard-backed single-login hosts that list profiles, isolating per-profile drafts, pins, projects, unread state and turn recovery while preserving running turns and notification origins. 5.0.3 keeps dictated text when speech recognition ends and offers Continue so you can add more before sending. 5.0.2 keeps unsent text as a draft, including in a new chat. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe on Android. The 5.0 line adds the parallel workspace, terminals and the Hermes CLI, the gateway fleet, remote profiles, Bots and Kanban, GPT-Live voice, session history and rewind, Model picker settings and native Windows notifications. Linux is planned for a later release.
 
-The stores are the easiest way to install and update. Each GitHub release also carries direct downloads:
+The stores are the easiest way to install and update. Once `v5.0.5` is published, its GitHub release carries direct downloads (until then, the latest published stable release is [5.0.4](https://github.com/rusty4444/ares/releases/tag/v5.0.4)):
 
 | Download | For | Notes |
 | --- | --- | --- |
-| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `50032` |
-| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `50031` |
-| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.3/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `50033` |
-| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Installs for the current user, no admin rights. Unsigned, so SmartScreen asks before it runs. Same files as the Store build. |
-| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-macOS.dmg) | macOS 13.0 or later, Apple silicon | Signed with Developer ID and notarised by Apple. |
-| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.3/Ares-5.0.3-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Unsigned, for sideloading with AltStore or Sideloadly, which sign it with your own Apple ID. Most people should use the App Store. |
+| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `50052` |
+| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `50051` |
+| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `50053` |
+| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Installs for the current user, no admin rights. Unsigned, so SmartScreen asks before it runs. Same files as the Store build. |
+| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-macOS.dmg) | macOS 13.0 or later, Apple silicon | Signed with Developer ID and notarised by Apple. |
+| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Unsigned, for sideloading with AltStore or Sideloadly, which sign it with your own Apple ID. Most people should use the App Store. |
 
-[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.0.3) · [5.0.3 release notes](docs/releases/5.0.3.md) · [Full changelog](CHANGELOG.md)
+[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.0.5) · [5.0.5 release notes](docs/releases/5.0.5.md) · [Full changelog](CHANGELOG.md)
 
 The Android package `com.hermesagent.hermes_android` and its signing key are unchanged since Hermes Android, so every update installs over the existing app. Do not uninstall or clear app data first.
 
@@ -389,32 +389,45 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
-## What's new in v5.0.3
+## What's new in v5.2.0
 
-- **Continue dictation.** When speech recognition ends after you speak, your
-  text stays in the draft. Choose **Continue** to add more, then send when
-  you're ready. Ares asks for a longer pause before stopping, but the speech
-  service may still end sooner. It never restarts or sends automatically.
+- **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
+  opens an agent's chat. Each agent wears the medallion of a Greek god, picked
+  when you create it or from Change avatar. Archived chats moved to More.
+- **Skate.** A one-button skateboard game under More.
+- **Model picker wheel.** Raised keys that slide into a slot at each end of
+  the fan, five models at a time, and a search across every provider's models.
+- **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
+  macOS and Windows, with working scripts, styles and send buttons. On Linux
+  the card opens the widget in your browser.
+- **Context meter.** A thicker starfield bar with its label and percentage
+  inside.
+- **Local Hermes on Windows and Linux.** Ares can install and run Hermes on
+  this computer, with local models, a percentage on every install bar and a
+  small skateboard game for the wait. macOS can connect to a Hermes already
+  running on the Mac.
 
-See [5.0.3 release notes](docs/releases/5.0.3.md).
+See [5.2.0 release notes](docs/releases/5.2.0.md).
 
-## What's new in v5.0.2
+## What's new in v5.1.2
 
-- **Typed messages are drafts.** Unsent text stays in its chat when you switch
-  to another chat and back. A new chat you leave without sending is no longer
-  lost: the next new chat continues it. Sending or clearing the text ends it.
+- **Thinking-effort slider.** Dragging the slider in the model picker to either
+  end no longer replaces the picker with a grey box.
+- **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
 
-See [5.0.2 release notes](docs/releases/5.0.2.md).
+See [5.1.2 release notes](docs/releases/5.1.2.md).
 
-## What's new in v5.0.1
+## What's new in v5.1.1
 
-- **What's new after an update.** The first launch after an update shows what
-  changed, once, in Classic and NextGen and in every app language. The 5.0.1
-  screen also lists what 5.0.0 added.
-- **Left-edge back swipe on Android.** Swiping back from the left edge in
-  NextGen opened the sidebar and closed it again at once. It now stays open.
+- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
+  opens inside Ares. Before, Windows asked you to "get an app to open this
+  'sandbox' link" and macOS and Linux did nothing.
+- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
+  apps. Links with any other scheme do nothing.
+- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
+  these fixes in 5.1.2.
 
-See [5.0.1 release notes](docs/releases/5.0.1.md).
+See [5.1.1 release notes](docs/releases/5.1.1.md).
 
 ## Features
 
@@ -957,8 +970,8 @@ notarised DMG of the Mac App Store build and an unsigned IPA for sideloading.
 
 Ares runs on Windows 10 (1809 or later) and Windows 11, x64, from the same
 Dart sources as the Android, iOS and macOS apps. The app is `ares.exe`,
-version `5.0.3`, on the [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd)
-as an MSIX, and as an installer on the [releases page](https://github.com/rusty4444/ares/releases).
+version `5.0.5`, distributed on the [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd)
+as an MSIX and as an installer on the [releases page](https://github.com/rusty4444/ares/releases) once published.
 
 What is specific to Windows:
 
@@ -1041,7 +1054,7 @@ Pass them on the command line to both commands:
 --store --identity-name <Package/Identity/Name> `
   --publisher <Package/Identity/Publisher> `
   --publisher-display-name <PublisherDisplayName> `
-  --display-name "<reserved product name>" --version 5.0.3.0
+  --display-name "<reserved product name>" --version 5.0.5.0
 ```
 
 Between `msix:build` and `msix:pack`, edit `Release\AppxManifest.xml`:
@@ -1092,7 +1105,7 @@ cp build/app/outputs/flutter-apk/app-*-release.apk release-apks/
 block in `android/app/build.gradle.kts` derives per-ABI codes as
 `base * 10 + ABI code` (armeabi-v7a = 1, arm64-v8a = 2, x86_64 = 3), so the
 codes stay ordered armeabi-v7a < arm64-v8a < x86_64 as fdroiddata requires.
-For v5.0.3, base `5003` produces codes `50031`/`50032`/`50033`.
+For v5.0.5, base `5005` produces codes `50051`/`50052`/`50053`.
 Before publication, CI verifies all three actual APKs: package, version, ABI,
 effective code, production signer and required licence/source assets. Releases
 include checksums and exact-commit source/relink materials. Release-floor checks

@@ -61,8 +61,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: TextSizeSettingsCard(
             preferences: prefs,
@@ -115,8 +115,8 @@ void main() {
     for (final scale in [1.0, 1.3, 1.6, 2.0]) {
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -155,7 +155,7 @@ void main() {
 
     expect(
       MediaQuery.textScalerOf(
-        tester.element(find.text('No connections')),
+        tester.element(find.text('Welcome to Ares')),
       ).scale(10),
       16,
     );
@@ -167,7 +167,7 @@ void main() {
 
     expect(
       MediaQuery.textScalerOf(
-        tester.element(find.text('No connections')),
+        tester.element(find.text('Welcome to Ares')),
       ).scale(10),
       20.8,
     );

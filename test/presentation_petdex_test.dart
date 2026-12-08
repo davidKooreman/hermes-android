@@ -93,7 +93,9 @@ void main() {
   test(
     'local picker streams only bounded input, including dishonest size declarations',
     () async {
-      addTearDown(() => FilePickerPlatform.instance = MethodChannelFilePicker());
+      addTearDown(
+        () => FilePickerPlatform.instance = MethodChannelFilePicker(),
+      );
       FilePickerPlatform.instance = _Picker(null);
       expect(await PetDraft.pick(), isNull);
       FilePickerPlatform.instance = _Picker(

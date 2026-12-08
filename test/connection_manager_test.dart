@@ -274,6 +274,13 @@ Map<String, dynamic> _archivedRow(String id) => {
 };
 
 void main() {
+  HttpOverrides? rootHttpOverrides;
+  setUp(() {
+    rootHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = rootHttpOverrides);
+
   group('SavedConnection', () {
     test('normalizes bare HTTP gateway hosts with fallback port', () {
       final normalized = SavedConnection.normalizeHostAndPort(

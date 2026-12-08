@@ -605,10 +605,9 @@ void main() {
         expect(await isolatedComposer.start(), isTrue);
         final turn1Callback = retainingStt.callbacks.last;
         turn1Callback(
-          SpeechRecognitionResult(
-            [SpeechRecognitionWords('gen1 partial', null, 1.0)],
-            ResultType.partial.value,
-          ),
+          SpeechRecognitionResult([
+            SpeechRecognitionWords('gen1 partial', null, 1.0),
+          ], ResultType.partial.value),
         );
         retainingStt.emitStatus('notListening');
         await isolatedComposer.cancel();
@@ -617,10 +616,9 @@ void main() {
         expect(await isolatedComposer.start(), isTrue);
         // Fire stale Turn 1 final while Turn 2 is active.
         turn1Callback(
-          SpeechRecognitionResult(
-            [SpeechRecognitionWords('stale gen1 final', null, 1.0)],
-            ResultType.finalResult.value,
-          ),
+          SpeechRecognitionResult([
+            SpeechRecognitionWords('stale gen1 final', null, 1.0),
+          ], ResultType.finalResult.value),
         );
         await tester.pump();
         expect(isolatedComposer.listening, isTrue);
@@ -740,7 +738,10 @@ void main() {
         expect(composer.listening, isFalse);
         expect(composer.paused, isFalse);
         expect(text.text, 'Manual partial kept stalled draft');
-        await channel.emitResult('too late after stalled partial', isFinal: true);
+        await channel.emitResult(
+          'too late after stalled partial',
+          isFinal: true,
+        );
         expect(text.text, 'Manual partial kept stalled draft');
 
         // 7) Dispose during held plugin stop unblocks stop cleanly even if plugin stop later rejects.
@@ -906,10 +907,9 @@ class _FakeSpeechToText implements SpeechToText {
 
   void emitResult(String words, {required bool isFinal}) {
     _onResult?.call(
-      SpeechRecognitionResult(
-        [SpeechRecognitionWords(words, null, 1.0)],
-        isFinal ? ResultType.finalResult.value : ResultType.partial.value,
-      ),
+      SpeechRecognitionResult([
+        SpeechRecognitionWords(words, null, 1.0),
+      ], isFinal ? ResultType.finalResult.value : ResultType.partial.value),
     );
   }
 

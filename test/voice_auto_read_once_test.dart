@@ -1,16 +1,11 @@
 // Auto-read reads a reply once, and only a reply that completes while its
 // chat is open: opening or switching to a chat never reads the reply already
-// at its bottom (Desktop use-auto-speak-replies), in both layouts (voice
-// review of 46683e29, probes U4 and R2).
-import 'dart:async';
-import 'dart:convert';
-
+// at its bottom (Desktop use-auto-speak-replies) (voice review of 46683e29,
+// probe U4).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/auto_speak_replies.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/hands_free_route_observer.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -19,12 +14,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_hands_free_voice.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/voice_live_harness.dart';
 
 class _RecordingReadAloud extends NgReadAloud {
@@ -171,121 +162,6 @@ void main() {
       await settleLive(tester);
       expect(reader.reads, ['New in second.']);
       await unmountLive(tester);
-    });
-  });
-
-  group('Classic', () {
-    testWidgets('a reply is read once: not again when its snapshot is '
-        're-applied or the chat route comes back (probe R2)', (tester) async {
-      final speaker = FakeVoiceReplySpeaker();
-      final nav = GlobalKey<NavigatorState>();
-      StreamCallback? emit;
-      final done = Completer<void>();
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: nav,
-          navigatorObservers: [handsFreeRouteObserver],
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: SavedConnection(
-              id: 'autoread-fixture',
-              label: 'Autoread',
-              host: 'voice.fixture',
-              port: 8642,
-              apiKey: 'synthetic-key',
-            ),
-            session: const Session(
-              id: 'autoread-chat',
-              title: 'Autoread',
-              model: 'm',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            testApiClient: ApiClient(
-              baseUrl: 'http://voice.fixture',
-              apiKey: 'synthetic-key',
-              httpClient: MockClient(
-                (_) async => http.Response(jsonEncode({'data': []}), 200),
-              ),
-            ),
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            testVoiceReplySpeaker: speaker,
-            testRemotePromptSubmit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {
-                  emit = onEvent;
-                  onSent();
-                  onEvent(
-                    StreamEvent(
-                      type: 'message.start',
-                      data: const {},
-                      turnId: 'wire-owned',
-                    ),
-                  );
-                  await done.future;
-                },
-            testNormalResume:
-                ({required localSessionId, required storedSessionId}) async =>
-                    const ResumedGatewaySession(
-                      runtimeSessionId: 'wire-runtime',
-                      running: false,
-                    ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('chat-message-composer')),
-        'hello',
-      );
-      await tester.tap(find.byKey(const Key('chat-send-message')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(emit, isNotNull);
-      const reply = 'The one and only reply.';
-      for (final event in [
-        StreamEvent(
-          type: 'message.delta',
-          data: const {'text': reply},
-          turnId: 'wire-owned',
-        ),
-        StreamEvent(
-          type: 'message.complete',
-          data: const {'text': reply, 'status': 'completed'},
-          turnId: 'wire-owned',
-        ),
-        StreamEvent(
-          type: 'turn.end',
-          data: const {'status': 'completed'},
-          turnId: 'wire-owned',
-        ),
-      ]) {
-        emit!(event);
-      }
-      done.complete();
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
-      expect(speaker.texts, [reply]);
-
-      unawaited(
-        nav.currentState!.push(
-          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      nav.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(speaker.texts, [reply]);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
     });
   });
 

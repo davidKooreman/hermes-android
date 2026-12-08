@@ -1,0 +1,9 @@
+{
+  "name": "ares-push-relay",
+  "label": "Ares push relay",
+  "description": "Register Ares phones for hermes-mobile-app-connector notifications",
+  "version": "0.1.0",
+  "icon": "Smartphone",
+  "tab": {"hidden": true},
+  "api": "plugin_api.py"
+}

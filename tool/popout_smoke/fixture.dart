@@ -6,14 +6,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:hermes_android/core/screens/parallel_workspace_entry.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/workspace/workspace_popout.dart';
 import 'package:hermes_android/core/workspace/popout_bootstrap.dart';
 import 'package:hermes_android/core/workspace/popout_protocol.dart';
-import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 
 class Paths extends PathProviderPlatform {
   @override
@@ -22,7 +20,6 @@ class Paths extends PathProviderPlatform {
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
-  final ng = Platform.environment['ARES_FIXTURE_NEXTGEN'] == '1';
   final port = int.parse(Platform.environment['ARES_FIXTURE_PORT']!);
   final c = SavedConnection(
     id: 'fixture-c',
@@ -30,11 +27,9 @@ void main(List<String> args) {
     host: '127.0.0.1',
     port: port,
     apiKey: '',
-    singleLogin: ng,
-    dashboardProxied: ng,
-    desktopGatewayUrl: ng ? 'http://127.0.0.1:$port' : null,
-    // Keep optional Classic dashboard reads in this fixture too; never fall
-    // back to a service already listening on the standard dashboard port.
+    singleLogin: true,
+    dashboardProxied: true,
+    desktopGatewayUrl: 'http://127.0.0.1:$port',
     dashboardPortOverride: port,
   );
   // Synthetic storage only. The smoke target never loads a physical keychain.
@@ -51,8 +46,7 @@ void main(List<String> args) {
       bool chat = false, text = false;
       void visit(Element el) {
         final w = el.widget;
-        if (!ng && w is ChatScreen && w.session.id == 'fixture-s') chat = true;
-        if (ng && w is NgChatView && w.chat.storedId == 'fixture-s') {
+        if (w is NgChatView && w.chat.storedId == 'fixture-s') {
           chat = true;
         }
         final rendered = switch (w) {
@@ -87,7 +81,6 @@ void main(List<String> args) {
     WidgetsBinding.instance.addPostFrameCallback(inspect);
     return;
   }
-  nextGenEnabled.value = ng;
   var opened = false;
   runApp(
     MaterialApp(
@@ -105,7 +98,7 @@ void main(List<String> args) {
                   sessionId: 'fixture-s',
                   connectionId: c.id,
                   profile: '',
-                  nextGen: ng,
+                  nextGen: true,
                 );
                 stdout.writeln('LAUNCH_RETURNED');
                 await stdin.first;

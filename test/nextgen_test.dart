@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -452,21 +450,17 @@ void main() {
     );
   });
 
-  test('NextGenPreferences persist look and interface choice', () async {
+  test('NextGenPreferences persist look and recent models', () async {
     final prefs = await SharedPreferences.getInstance();
-    await NextGenPreferences.setEnabled(prefs, true);
     await NextGenPreferences.setAccent(prefs, NgAccent.green);
     await NextGenPreferences.setThemeMode(prefs, ThemeMode.dark);
     await NextGenPreferences.pushRecentModel(prefs, 'a/b');
     await NextGenPreferences.pushRecentModel(prefs, 'c/d');
     await NextGenPreferences.pushRecentModel(prefs, 'a/b');
-    nextGenEnabled.value = false;
     NextGenPreferences.load(prefs);
-    expect(nextGenEnabled.value, isTrue);
     expect(NextGenLook.instance.accent, NgAccent.green);
     expect(NextGenLook.instance.themeMode, ThemeMode.dark);
     expect(NextGenPreferences.recentModels(prefs), ['a/b', 'c/d']);
-    await NextGenPreferences.setEnabled(prefs, false);
     await NextGenPreferences.setAccent(prefs, NgAccent.blue);
     await NextGenPreferences.setThemeMode(prefs, ThemeMode.system);
   });
@@ -477,52 +471,8 @@ void main() {
     expect(theme.extensions.length, greaterThan(1));
   });
 
-  testWidgets('setup switches between Classic and NextGen with explanations', (
-    tester,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    await NextGenPreferences.setEnabled(prefs, false);
-    addTearDown(() => nextGenEnabled.value = false);
-    await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome to Ares'), findsNothing);
-    expect(find.byKey(const Key('setup-interface-choice')), findsOneWidget);
-    expect(
-      find.textContaining(
-        'The original Ares workspace, with full connection controls and every Classic setting.',
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const Key('setup-interface-nextgen')));
-    await tester.pumpAndSettle();
-    expect(nextGenEnabled.value, isTrue);
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isTrue);
-    expect(find.text('Welcome to Ares'), findsOneWidget);
-    // The setup brand header can push the address form below the fold.
-    expect(find.text('Dashboard address', skipOffstage: false), findsOneWidget);
-    expect(
-      find.text('Find on my network', skipOffstage: false),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-        'A newer look with one dashboard sign-in, live plans, subagents and notifications.',
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const Key('setup-interface-classic')));
-    await tester.pumpAndSettle();
-    expect(nextGenEnabled.value, isFalse);
-    expect(find.text('Welcome to Ares'), findsNothing);
-    expect(prefs.getBool(NextGenPreferences.enabledKey), isFalse);
-  });
-
   testWidgets('connect screen explains an unreachable address', (tester) async {
     final prefs = await SharedPreferences.getInstance();
-    await NextGenPreferences.setEnabled(prefs, true);
-    addTearDown(() => nextGenEnabled.value = false);
     await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
     await tester.pumpAndSettle();
     // The setup brand header can push the address form below the fold.
@@ -539,7 +489,5 @@ void main() {
       ),
       findsOneWidget,
     );
-    unawaited(NextGenPreferences.setEnabled(prefs, false));
-    await tester.pumpAndSettle();
   });
 }

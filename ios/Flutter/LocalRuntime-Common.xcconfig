@@ -1,0 +1,11 @@
+// Experimental iOS Local Hermes build configuration.
+// Never included by default Debug/Profile/Release App Store configurations.
+ARCHS = arm64
+ARES_LOCAL_RUNTIME_ENABLED = 1
+ARES_IOS_LOCAL_CACHE = /Volumes/Storage/Hermes/workspace/ares-ios-local-cache
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) ARES_LOCAL_RUNTIME
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) ARES_LOCAL_RUNTIME=1
+FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*] = $(inherited) "$(ARES_IOS_LOCAL_CACHE)/python/ios-b14/Python.xcframework/ios-arm64_x86_64-simulator"
+FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*] = $(inherited) "$(ARES_IOS_LOCAL_CACHE)/python/ios-b14/Python.xcframework/ios-arm64"
+OTHER_LDFLAGS = $(inherited) -framework Python
+EXCLUDED_SOURCE_FILE_NAMES =

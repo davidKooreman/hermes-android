@@ -512,7 +512,8 @@ class _GatedAdapter extends FakeVoiceComposerAdapter {
 }
 
 class _RetainingResultAdapter extends FakeVoiceComposerAdapter {
-  final callbacks = <void Function({required String transcript, required bool isFinal})>[];
+  final callbacks =
+      <void Function({required String transcript, required bool isFinal})>[];
 
   @override
   Future<void> listen({

@@ -34,6 +34,8 @@ final class BotRosterProfile {
     this.activityPreview,
     this.look = const {},
     this.lookRevision,
+    this.aresMeta = const {},
+    this.aresRevision,
     this.lastActive = 0,
   });
 
@@ -61,6 +63,14 @@ final class BotRosterProfile {
   /// The gateway's CAS revision of [look]; null on a gateway that has no
   /// `ui_meta_revisions` (no compare-and-set: a plain write).
   final int? lookRevision;
+
+  /// Ares's own per-agent record, `ui_meta['ares']`: the Pantheon avatar
+  /// (`avatar: pantheon:<god>`, `tone`) and the hash of the picture Ares
+  /// published for other apps (`asset_sha`). Desktop's record is untouched.
+  final Map<String, dynamic> aresMeta;
+
+  /// The gateway's CAS revision of [aresMeta]; null without revisions.
+  final int? aresRevision;
 
   /// Newest `last_active` (seconds) of the bot's Bot Chat and last session.
   final double lastActive;
@@ -107,6 +117,31 @@ final class BotRosterProfile {
     activityPreview: activityPreview,
     look: Map<String, dynamic>.unmodifiable(next),
     lookRevision: lookRevision,
+    aresMeta: aresMeta,
+    aresRevision: aresRevision,
+    lastActive: lastActive,
+  );
+
+  /// This row with [next] as its Ares record (shown before the next roster
+  /// read confirms it).
+  BotRosterProfile withAresMeta(Map<String, dynamic> next) => BotRosterProfile(
+    name: name,
+    path: path,
+    isDefault: isDefault,
+    model: model,
+    provider: provider,
+    description: description,
+    displayName: displayName,
+    skillCount: skillCount,
+    hasAvatar: hasAvatar,
+    canonicalSessionId: canonicalSessionId,
+    workerSessionId: workerSessionId,
+    lastSessionPreview: lastSessionPreview,
+    activityPreview: activityPreview,
+    look: look,
+    lookRevision: lookRevision,
+    aresMeta: Map<String, dynamic>.unmodifiable(next),
+    aresRevision: aresRevision,
     lastActive: lastActive,
   );
 
@@ -124,6 +159,7 @@ final class BotRosterProfile {
     final worker = raw['worker_session'];
     final uiMeta = raw['ui_meta'];
     final bots = uiMeta is Map ? uiMeta['hermes-bots'] : null;
+    final ares = uiMeta is Map ? uiMeta['ares'] : null;
     final revisions = raw['ui_meta_revisions'];
     double active(Object? session) =>
         session is Map ? (session['last_active'] as num?)?.toDouble() ?? 0 : 0;
@@ -163,6 +199,17 @@ final class BotRosterProfile {
       look: bots is Map ? Map<String, dynamic>.unmodifiable(bots) : const {},
       lookRevision: revisions is Map
           ? switch (revisions['hermes-bots']) {
+              final int n when n >= 0 => n,
+              _ => 0,
+            }
+          : null,
+      aresMeta: ares is Map
+          ? Map<String, dynamic>.unmodifiable(
+              ares.map((key, value) => MapEntry('$key', value)),
+            )
+          : const {},
+      aresRevision: revisions is Map
+          ? switch (revisions['ares']) {
               final int n when n >= 0 => n,
               _ => 0,
             }
@@ -1190,6 +1237,43 @@ extension WorkspaceBots on WorkspaceTarget {
           expectedRevisions: revision == null
               ? null
               : {'hermes-bots': revision},
+        );
+      } on WorkspaceException catch (e) {
+        if (e.reason == WorkspaceFailure.unsupported) {
+          return BotLookSave.unsupported;
+        }
+        rethrow;
+      }
+      if (result.uiMetaConflict) continue;
+      final applied = result.applied['ui_meta'];
+      if (applied == true) return BotLookSave.persisted;
+      return applied == false ? BotLookSave.failed : BotLookSave.unsupported;
+    }
+    return BotLookSave.failed;
+  }
+
+  /// Writes [patch] over the agent's Ares record (`ui_meta['ares']`), with
+  /// the same re-read and compare-and-set loop as [botSaveLook]. Only that
+  /// key is sent, so Desktop's record is never touched.
+  Future<BotLookSave> botSaveAresMeta(
+    String name,
+    Map<String, dynamic> patch, {
+    Set<String> remove = const {},
+  }) async {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final roster = await botRoster(includeSessions: false);
+      final row = roster.find(name);
+      if (row == null) return BotLookSave.failed;
+      final revision = row.aresRevision;
+      final BotProfileConfigured result;
+      try {
+        result = await botProfileConfigure(
+          name,
+          uiMeta: {
+            'ares': {...row.aresMeta, ...patch}
+              ..removeWhere((key, _) => remove.contains(key)),
+          },
+          expectedRevisions: revision == null ? null : {'ares': revision},
         );
       } on WorkspaceException catch (e) {
         if (e.reason == WorkspaceFailure.unsupported) {

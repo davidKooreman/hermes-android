@@ -14,6 +14,7 @@ import '../l10n/l10n.dart' show resolvePreferredLocale;
 import '../utils/platform_capabilities.dart';
 import 'completion_cue.dart';
 import 'notification_prefs.dart';
+import 'server_profile_switcher.dart';
 import 'windows_toast_ledger.dart';
 import 'notification_approval_authority.dart';
 import 'auto_messaging_service.dart';
@@ -67,8 +68,10 @@ class ConversationNotificationTarget {
     this.manager,
     SavedConnection connection,
     this.data,
-  ) : mutation = ConnectionMutationBarrier.capture(connection.id);
+  ) : origin = connection,
+      mutation = ConnectionMutationBarrier.capture(connection.id);
   final ConnectionManager manager;
+  final SavedConnection origin;
   final Map<String, dynamic> data;
   final Object? mutation;
   bool get isCurrent {
@@ -1211,6 +1214,7 @@ class TurnNotificationService {
       turnId: turnId,
       sessionId: sessionId,
       connectionId: connectionId,
+      profile: origin?.gatewayProfile,
     );
     // Replayed settlement callbacks must not alert repeatedly.
     if (_throttled('${HermesNotificationKind.turnDone.name}:$identity')) {
@@ -1231,6 +1235,7 @@ class TurnNotificationService {
         turnId: turnId,
         sessionId: sessionId,
         connectionId: connectionId,
+        origin: origin,
       ),
       channel: turnChannel,
     );
@@ -1252,6 +1257,7 @@ class TurnNotificationService {
   /// superseded it. Returns false when the conversation owner is unavailable
   /// or rejected the post, so the caller keeps its existing generic alert.
   Future<bool> showConversationReply({
+    SavedConnection? origin,
     required String title,
     required String body,
     required String turnId,
@@ -1263,10 +1269,12 @@ class TurnNotificationService {
       recordAttempt('reply', title, 'skipped', detail: 'replies are off');
       return true;
     }
+    final effectiveOrigin = origin ?? conversation.origin;
     final identity = _turnIdentity(
       turnId: turnId,
       sessionId: sessionId,
       connectionId: connectionId,
+      profile: effectiveOrigin.gatewayProfile,
     );
     if (_throttled('${HermesNotificationKind.turnDone.name}:$identity')) {
       return true;
@@ -1281,6 +1289,7 @@ class TurnNotificationService {
               turnId: turnId,
               sessionId: sessionId,
               connectionId: connectionId,
+              origin: effectiveOrigin,
             ),
             channel: turnChannel,
           ),
@@ -1389,6 +1398,7 @@ class TurnNotificationService {
     String turnId, {
     String? sessionId,
     String? connectionId,
+    String? profile,
   }) async {
     if (!_initialized) return;
     await _cancel(
@@ -1397,6 +1407,7 @@ class TurnNotificationService {
           turnId: turnId,
           sessionId: sessionId,
           connectionId: connectionId,
+          profile: profile,
         ),
       ),
     );
@@ -1420,6 +1431,7 @@ class TurnNotificationService {
       turnId: turnId,
       sessionId: sessionId,
       connectionId: connectionId,
+      profile: origin?.gatewayProfile,
     );
     // Replayed settlement callbacks must not alert repeatedly.
     if (_throttled('${HermesNotificationKind.turnError.name}:$identity')) {
@@ -1442,30 +1454,56 @@ class TurnNotificationService {
           turnId: turnId,
           sessionId: sessionId,
           connectionId: connectionId,
+          origin: origin,
         ),
         channel: turnChannel,
       ),
     );
   }
 
+  /// Immutable origin scope fields for notification payloads so taps and
+  /// actions always route back to the originating profile and validate account
+  /// + mutation authority before acting.
+  static Map<String, Object?> originPayload(SavedConnection origin) => {
+    'connectionId': origin.id,
+    'profile': normalizeServerProfile(origin.gatewayProfile),
+    'profileScoped': true,
+    ...NotificationApprovalAuthority.origin(origin),
+  };
+
   /// JSON payload so a tap can route back to the originating chat, even
-  /// across multiple connections.
+  /// across multiple connections and server profiles.
   static String _turnPayload({
     required String turnId,
     String? sessionId,
     String? connectionId,
+    SavedConnection? origin,
   }) => jsonEncode({
     'turnId': turnId,
     if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
     if (connectionId != null && connectionId.isNotEmpty)
       'connectionId': connectionId,
+    if (origin != null) ...originPayload(origin),
   });
+
+  static String _scopedConnectionIdentity(
+    String? connectionId,
+    String? profile,
+  ) {
+    if (connectionId == null || connectionId.isEmpty) return '';
+    return connectionProfileScopeKey(connectionId, profile);
+  }
 
   static String _turnIdentity({
     required String turnId,
     String? sessionId,
     String? connectionId,
-  }) => jsonEncode([connectionId ?? '', sessionId ?? '', turnId]);
+    String? profile,
+  }) => jsonEncode([
+    _scopedConnectionIdentity(connectionId, profile),
+    sessionId ?? '',
+    turnId,
+  ]);
 
   // De-dupe replayed events for the same full event identity. Self-evicting:
   // entries older than the window are pruned on every dispatch, so the map
@@ -1495,6 +1533,7 @@ class TurnNotificationService {
     required String eventId,
     String? sessionId,
     String? connectionId,
+    String? profile,
     List<TurnNotificationAction> actions = const [],
     String? payload,
     bool onlyAlertOnce = false,
@@ -1505,14 +1544,24 @@ class TurnNotificationService {
       return false;
     }
 
+    final effectiveProfile = normalizeServerProfile(
+      profile ?? origin?.gatewayProfile,
+    );
     final identity = jsonEncode([
       kind.name,
-      connectionId ?? '',
+      _scopedConnectionIdentity(connectionId, effectiveProfile),
       sessionId ?? '',
       eventId,
     ]);
     // An in-place update is silent: the replay throttle is for new alerts.
     if (!onlyAlertOnce && _throttled(identity)) return false;
+
+    final resolvedPayload = _enrichKindPayload(
+      payload,
+      origin: origin,
+      connectionId: connectionId,
+      sessionId: sessionId,
+    );
 
     return _post(
       kind.name,
@@ -1526,7 +1575,7 @@ class TurnNotificationService {
         id: notificationIdFor(identity),
         title: title,
         body: body,
-        payload: payload ?? '',
+        payload: resolvedPayload,
         windowsStillNeeded: windowsStillNeeded,
         channel: channelFor(kind),
         actions: actions,
@@ -1536,6 +1585,43 @@ class TurnNotificationService {
     );
   }
 
+  static String _enrichKindPayload(
+    String? payload, {
+    required SavedConnection? origin,
+    required String? connectionId,
+    required String? sessionId,
+  }) {
+    if (origin == null) return payload ?? '';
+    final originFields = originPayload(origin);
+    if (payload == null || payload.isEmpty) {
+      return jsonEncode({
+        ...originFields,
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+      });
+    }
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is Map<String, dynamic>) {
+        final merged = <String, Object?>{...decoded};
+        merged.putIfAbsent('connectionId', () => connectionId ?? origin.id);
+        merged.putIfAbsent('profile', () => originFields['profile']);
+        merged.putIfAbsent('profileScoped', () => true);
+        merged.putIfAbsent(
+          'approvalAccount',
+          () => originFields['approvalAccount'],
+        );
+        merged.putIfAbsent(
+          'approvalMutation',
+          () => originFields['approvalMutation'],
+        );
+        return jsonEncode(merged);
+      }
+    } catch (_) {
+      // Preserve non-JSON payloads verbatim.
+    }
+    return payload;
+  }
+
   /// Takes down what [showKind] posted for the same identity: a request that
   /// was answered or withdrawn, or anything once the app is back in sight.
   Future<void> cancelKind({
@@ -1543,11 +1629,12 @@ class TurnNotificationService {
     required String eventId,
     String? sessionId,
     String? connectionId,
+    String? profile,
   }) async {
     if (!_initialized) return;
     final identity = jsonEncode([
       kind.name,
-      connectionId ?? '',
+      _scopedConnectionIdentity(connectionId, profile),
       sessionId ?? '',
       eventId,
     ]);
@@ -1667,6 +1754,8 @@ class NotificationRoute {
   final String? actionId;
   final String? localSessionId;
   final String? turnId;
+  final String? originProfile;
+  final bool hasOriginProfile;
   final String? approvalAccount;
   final String? approvalMutation;
 
@@ -1677,9 +1766,13 @@ class NotificationRoute {
     this.actionId,
     this.localSessionId,
     this.turnId,
+    this.originProfile,
+    this.hasOriginProfile = false,
     this.approvalAccount,
     this.approvalMutation,
   });
+
+  bool get hasProvenance => approvalAccount != null || approvalMutation != null;
 
   static NotificationRoute fromResponse(NotificationResponse response) {
     String? sessionId;
@@ -1687,6 +1780,8 @@ class NotificationRoute {
     String? requestId;
     String? localSessionId;
     String? turnId;
+    String? originProfile;
+    var hasOriginProfile = false;
     String? approvalAccount;
     String? approvalMutation;
     final raw = response.payload;
@@ -1699,6 +1794,12 @@ class NotificationRoute {
           requestId = decoded['requestId']?.toString();
           localSessionId = decoded['localSessionId']?.toString();
           turnId = decoded['turnId']?.toString();
+          hasOriginProfile =
+              decoded.containsKey('profile') ||
+              decoded['profileScoped'] == true;
+          originProfile = normalizeServerProfile(
+            decoded['profile']?.toString(),
+          );
           approvalAccount = decoded['approvalAccount'] as String?;
           approvalMutation = decoded['approvalMutation'] as String?;
         }
@@ -1713,6 +1814,8 @@ class NotificationRoute {
       actionId: response.actionId,
       localSessionId: localSessionId,
       turnId: turnId,
+      originProfile: originProfile,
+      hasOriginProfile: hasOriginProfile,
       approvalAccount: approvalAccount,
       approvalMutation: approvalMutation,
     );

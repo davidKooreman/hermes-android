@@ -16,6 +16,7 @@
 /// dashboard-backed editors and server discovery.
 library;
 
+import '../desktop/desktop_os.dart';
 import 'package:flutter/material.dart';
 
 import '../services/connection_manager.dart';
@@ -200,7 +201,9 @@ class _ProjectsRootSettingsCardState extends State<ProjectsRootSettingsCard> {
       ),
       const SizedBox(height: 4),
       Text(
-        l10n.projects_root_description,
+        (isDesktopOs
+            ? l10n.projects_root_description_desktop(desktopDeviceName)
+            : l10n.projects_root_description),
         style: TextStyle(color: tokens.muted),
       ),
       const SizedBox(height: 12),

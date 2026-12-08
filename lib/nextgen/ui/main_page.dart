@@ -1,4 +1,5 @@
 // The NextGen main screen: the sidebar drawer beside one open chat.
+import '../../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
@@ -9,6 +10,7 @@ import '../../core/services/android_share_intent_service.dart';
 import '../../core/services/android_launch_intent_service.dart';
 import '../../core/models/hermes_project.dart';
 import '../../core/models/session.dart';
+import '../../core/services/notification_approval_authority.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/services/connection_mutation_barrier.dart';
 import '../../core/services/turn_notification_service.dart';
@@ -17,6 +19,8 @@ import '../../core/utils/platform_capabilities.dart';
 import '../../core/widgets/desktop_shortcuts.dart';
 import '../../core/widgets/command_palette.dart';
 import '../../core/services/hermes_deeplink.dart';
+import '../../core/services/server_profile_switcher.dart';
+import '../../core/widgets/server_profile_sheet.dart';
 import '../data/nextgen_gateway.dart';
 import '../data/chat_controller.dart';
 import '../nextgen_preferences.dart';
@@ -25,6 +29,7 @@ import 'capabilities_page.dart';
 import 'brand.dart';
 import 'chat_view.dart';
 import 'insights_page.dart';
+import '../../core/screens/bots_screen.dart';
 import 'more_page.dart';
 import 'nextgen_scope.dart';
 import 'scheduled_page.dart';
@@ -116,6 +121,8 @@ class _NgMainPageState extends State<_NgMainContent>
   bool _foreground = true;
   NextGenGateway? _notificationGateway;
   Object? _notificationMutation;
+  VoidCallback? _onTurnActivityChanged;
+  bool _answeringPending = false;
 
   /// LRU cache of recently-viewed chat controllers. Keeps parsed transcripts
   /// in memory so switching back doesn't re-fetch multi-MB history pages.
@@ -169,14 +176,32 @@ class _NgMainPageState extends State<_NgMainContent>
     _watchedGateway?.removeListener(_onGatewayChanged);
     _pendingAnswerTimeout?.cancel();
     _chat?.removeListener(_onChatChanged);
-    nextGenTurnActive.value = false;
     WidgetsBinding.instance.removeObserver(this);
-    _chat?.dispose();
-    for (final c in _cache.values) {
-      // A just-created Project chat may already be indexed by its stored id.
-      if (!identical(c, _chat)) c.dispose();
+    final gateway = _watchedGateway ?? _notificationGateway;
+    if (gateway != null && gateway.retainedInBackground) {
+      // Hand live chat controllers back to the retained gateway so running
+      // turns and pending approvals survive switching to another profile.
+      gateway.parkChats(active: _chat, cached: _cache);
+      _cache.clear();
+      _chat = null;
+    } else {
+      if (_onTurnActivityChanged != null) {
+        _chat?.dispose();
+        for (final c in _cache.values) {
+          if (!identical(c, _chat)) c.dispose();
+        }
+        _cache.clear();
+        _onTurnActivityChanged!.call();
+      } else {
+        nextGenTurnActive.value = false;
+        _chat?.dispose();
+        for (final c in _cache.values) {
+          // A just-created Project chat may already be indexed by its stored id.
+          if (!identical(c, _chat)) c.dispose();
+        }
+        _cache.clear();
+      }
     }
-    _cache.clear();
     _sessions?.removeListener(_onSessionsChanged);
     _sessions?.dispose();
     super.dispose();
@@ -192,23 +217,46 @@ class _NgMainPageState extends State<_NgMainContent>
     _sharedPayload = share;
   }
 
-  /// The chat a notification tap asked for, when it belongs to this
-  /// connection. Consumed so it opens once.
-  String? _takeOpenRequest(String connectionId) {
+  /// The chat a notification tap asked for, when it belongs to this exact
+  /// connection and profile. Consumed so it opens once; requests for another
+  /// profile are left intact for [NextGenHome] to switch first.
+  String? _takeOpenRequest(NgScope scope) {
     final request = nextGenOpenRequest.value;
-    if (request == null || request.connectionId != connectionId) return null;
+    if (request == null || request.connectionId != scope.connection.id) {
+      return null;
+    }
+    if (request.hasProfile &&
+        normalizeServerProfile(request.profile) != scope.gateway.profile) {
+      return null;
+    }
     final target = pendingWindowsToastTarget;
+    if (target != null) {
+      final saved = scope.connManager
+          .getConnections()
+          .where((c) => c.id == scope.connection.id)
+          .firstOrNull;
+      if (!target.matchesExact(scope.connection)) {
+        if (target.resolve(saved) != null) {
+          // Valid toast for a different profile: let NextGenHome switch first.
+          return null;
+        }
+        pendingWindowsToastTarget = null;
+        nextGenOpenRequest.value = null;
+        return null;
+      }
+      pendingWindowsToastTarget = null;
+      nextGenOpenRequest.value = null;
+      if (target.resolve(saved) == null) return null;
+      return request.sessionId;
+    }
     pendingWindowsToastTarget = null;
     nextGenOpenRequest.value = null;
-    if (target != null) {
-      final scope = NgScope.of(context);
-      if (!target.matches(scope.connection) ||
-          !target.matches(
-            scope.connManager
-                .getConnections()
-                .where((c) => c.id == connectionId)
-                .firstOrNull,
-          )) {
+    if (request.accountBinding != null || request.originMutation != null) {
+      if (!NotificationApprovalAuthority.matchesOrigin(
+        scope.connection,
+        request.accountBinding,
+        request.originMutation,
+      )) {
         return null;
       }
     }
@@ -221,7 +269,7 @@ class _NgMainPageState extends State<_NgMainContent>
     // switched connections; it must not look up its scope then.
     if (!mounted || nextGenOpenRequest.value == null) return;
     final scope = NgScope.of(context);
-    final id = _takeOpenRequest(scope.connection.id);
+    final id = _takeOpenRequest(scope);
     if (id == null) return;
     _scaffold.currentState?.closeDrawer();
     if (id == _chat?.storedId) return;
@@ -243,10 +291,28 @@ class _NgMainPageState extends State<_NgMainContent>
     await chat.send(text);
   }
 
+  void _bindChatCallbacks(NgScope scope, NgChatController chat) {
+    chat.onCreated = (stored) {
+      unawaited(
+        NextGenPreferences.setLastSession(
+          scope.prefs,
+          scope.connection.id,
+          stored,
+          profile: scope.gateway.profile,
+        ),
+      );
+      if (mounted && identical(_chat, chat)) _sessions?.currentId = stored;
+      if (mounted && stored.isNotEmpty) _cache[stored] = chat;
+      if (mounted) unawaited(_sessions?.refresh());
+    };
+    chat.onTurnFinished = () => _turnFinished(chat);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = NgScope.of(context);
+    _onTurnActivityChanged = scope.onTurnActivityChanged;
     if (!identical(_notificationGateway, scope.gateway)) {
       _notificationGateway = scope.gateway;
       _notificationMutation = ConnectionMutationBarrier.capture(
@@ -256,7 +322,25 @@ class _NgMainPageState extends State<_NgMainContent>
     final sessions = _sessions;
     if (sessions == null) {
       _sessions = NgSessionsModel(scope)..addListener(_onSessionsChanged);
-      final requested = _takeOpenRequest(scope.connection.id);
+      final parked = scope.gateway.takeParkedChats();
+      for (final entry in parked.cached.entries) {
+        final chat = entry.value;
+        if (chat is NgChatController) {
+          _bindChatCallbacks(scope, chat);
+          _cache[entry.key] = chat;
+        }
+      }
+      final parkedActive = parked.active is NgChatController
+          ? parked.active as NgChatController
+          : null;
+      if (parkedActive != null) {
+        _bindChatCallbacks(scope, parkedActive);
+        final parkedId = parkedActive.storedId;
+        if (parkedId != null && parkedId.isNotEmpty) {
+          _cache[parkedId] = parkedActive;
+        }
+      }
+      final requested = _takeOpenRequest(scope);
       final link = HermesDeepLinkService.shared.pendingLink.value;
       final action =
           link != null &&
@@ -266,14 +350,22 @@ class _NgMainPageState extends State<_NgMainContent>
           widget.shareIntents?.pendingShare.value != null ||
           (widget.launchIntents?.pendingQuickChat.value ?? false);
       final answer = nextGenNotificationAnswer.value;
-      final answering = answer?.connectionId == scope.connection.id;
+      final answering =
+          answer != null && answer.authority.isCurrentFor(scope.connection);
       final coldStart = widget.takeColdStart();
       if (coldStart &&
           requested == null &&
           !action &&
           !external &&
-          !answering) {
+          !answering &&
+          parkedActive == null) {
         _landing = true;
+      } else if (requested == null &&
+          !action &&
+          !external &&
+          !answering &&
+          parkedActive != null) {
+        _adoptParkedActive(scope, parkedActive);
       } else {
         // Explicit activations never restore an unrelated last chat while
         // waiting for the link's session list or action destination.
@@ -281,12 +373,14 @@ class _NgMainPageState extends State<_NgMainContent>
             ? NextGenPreferences.launchSession(
                 scope.prefs,
                 scope.connection.id,
+                profile: scope.gateway.profile,
                 requested: requested,
               )
-            : requested ?? (answering ? answer?.sessionId : null);
+            : requested ?? (answering ? answer.sessionId : null);
         _openId(id, '', initial: true);
       }
       _listenForRequests(scope);
+      if (answering) _onNotificationAnswer();
       unawaited(_sessions!.refresh());
       if (external) {
         WidgetsBinding.instance.addPostFrameCallback(
@@ -295,6 +389,28 @@ class _NgMainPageState extends State<_NgMainContent>
       }
     } else {
       sessions.scope = scope;
+    }
+  }
+
+  void _adoptParkedActive(NgScope scope, NgChatController chat) {
+    final id = chat.storedId;
+    if (id != null && id.isNotEmpty) {
+      _cache.remove(id);
+      _sessions?.currentId = id;
+      _sessions?.markRead(id);
+    }
+    chat.addListener(_onChatChanged);
+    _chatWasRunning = chat.running;
+    _chat = chat;
+    _syncTurnActivity(scope);
+  }
+
+  void _syncTurnActivity(NgScope scope) {
+    final cb = scope.onTurnActivityChanged ?? _onTurnActivityChanged;
+    if (cb != null) {
+      cb();
+    } else {
+      nextGenTurnActive.value = scope.gateway.hasRunningChat;
     }
   }
 
@@ -372,6 +488,7 @@ class _NgMainPageState extends State<_NgMainContent>
               scope.prefs,
               scope.connection.id,
               stored,
+              profile: scope.gateway.profile,
             ),
           );
           if (identical(_chat, chat)) _sessions?.currentId = stored;
@@ -390,8 +507,8 @@ class _NgMainPageState extends State<_NgMainContent>
     if (id != null) _sessions?.markRead(id);
     old?.removeListener(_onChatChanged);
     chat.addListener(_onChatChanged);
-    _chatWasRunning = false;
-    nextGenTurnActive.value = false;
+    _chatWasRunning = chat.running;
+    _syncTurnActivity(scope);
     if (initial) {
       _chat = chat;
     } else {
@@ -424,7 +541,12 @@ class _NgMainPageState extends State<_NgMainContent>
       unawaited(chat.open());
     }
     unawaited(
-      NextGenPreferences.setLastSession(scope.prefs, scope.connection.id, id),
+      NextGenPreferences.setLastSession(
+        scope.prefs,
+        scope.connection.id,
+        id,
+        profile: scope.gateway.profile,
+      ),
     );
   }
 
@@ -441,19 +563,6 @@ class _NgMainPageState extends State<_NgMainContent>
   StreamSubscription<String>? _withdrawnSub;
   NextGenGateway? _watchedGateway;
 
-  /// Requests posted, by request id: what to cancel once each is gone.
-  final Map<
-    String,
-    ({HermesNotificationKind kind, String? sessionId, String connectionId})
-  >
-  _postedRequests = {};
-
-  /// Every request already notified (most recent last). Each one alerts at
-  /// most once: coming back in sight takes it down, and leaving again must not
-  /// post it anew.
-  final LinkedHashSet<String> _notifiedRequests = LinkedHashSet();
-  static const _maxNotifiedRequests = 256;
-
   /// Bumped on every trip out of and back into sight, so a background
   /// re-check that finishes after the app came back posts nothing.
   int _lifecycleTurn = 0;
@@ -463,14 +572,16 @@ class _NgMainPageState extends State<_NgMainContent>
     // The socket only hears that a request was answered when the gateway says
     // so; ask it which are still open before posting any of them.
     await scope.gateway.revalidateOpenRequests();
-    if (!mounted || _foreground || turn != _lifecycleTurn) return;
+    if (!mounted ||
+        _foreground ||
+        turn != _lifecycleTurn ||
+        scope.gateway.retainedInBackground) {
+      return;
+    }
     for (final raw in scope.gateway.openRequests.values.toList()) {
       await _notifyRequest(scope, raw);
     }
   }
-
-  /// Chats whose reply notification is up.
-  final Set<String> _postedReplies = {};
 
   static const _replyTurnId = 'nextgen-reply';
 
@@ -492,17 +603,14 @@ class _NgMainPageState extends State<_NgMainContent>
       : scope.gateway.storedIdFor(runtime) ?? runtime;
 
   Future<void> _notifyRequest(NgScope scope, NgServerRequest raw) async {
-    if (_foreground || !mounted) return;
-    if (_postedRequests.containsKey(raw.id)) return;
-    if (_notifiedRequests.contains(raw.id)) return;
+    if (_foreground || !mounted || scope.gateway.retainedInBackground) return;
+    if (scope.gateway.postedNotificationRequests.containsKey(raw.id)) return;
+    if (scope.gateway.notifiedRequestIds.contains(raw.id)) return;
     // Answered elsewhere or withdrawn already: nothing to ask about.
     if (!scope.gateway.openRequests.containsKey(raw.id)) return;
     final input = NgInputRequest.parse(raw);
     if (input == null) return;
-    _notifiedRequests.add(raw.id);
-    while (_notifiedRequests.length > _maxNotifiedRequests) {
-      _notifiedRequests.remove(_notifiedRequests.first);
-    }
+    if (!scope.gateway.rememberNotifiedRequest(raw.id)) return;
     // A missing session or unmapped runtime is not proof of the visible chat.
     // Keep the native alert, but make its activation focus-only in that case.
     final runtime = raw.sessionId;
@@ -514,6 +622,7 @@ class _NgMainPageState extends State<_NgMainContent>
         mounted &&
         !_foreground &&
         turn == _lifecycleTurn &&
+        !scope.gateway.retainedInBackground &&
         identical(_watchedGateway, scope.gateway) &&
         (!isWindowsPlatform ||
             ConnectionMutationBarrier.isCurrent(
@@ -536,6 +645,7 @@ class _NgMainPageState extends State<_NgMainContent>
       windowsStillNeeded: isWindowsPlatform ? stillNeeded : null,
       sessionId: stored,
       connectionId: scope.connection.id,
+      profile: scope.gateway.profile,
       actions: approval
           ? [
               TurnNotificationAction(id: 'approve', label: ngL.ng_allow_once),
@@ -543,7 +653,7 @@ class _NgMainPageState extends State<_NgMainContent>
             ]
           : const [],
       payload: jsonEncode({
-        'connectionId': scope.connection.id,
+        ...TurnNotificationService.originPayload(scope.connection),
         'sessionId': stored,
         'requestId': raw.id,
       }),
@@ -557,13 +667,15 @@ class _NgMainPageState extends State<_NgMainContent>
         eventId: raw.id,
         sessionId: stored,
         connectionId: scope.connection.id,
+        profile: scope.gateway.profile,
       );
       return;
     }
-    _postedRequests[raw.id] = (
+    scope.gateway.postedNotificationRequests[raw.id] = (
       kind: kind,
       sessionId: stored,
       connectionId: scope.connection.id,
+      profile: scope.gateway.profile,
     );
   }
 
@@ -572,48 +684,62 @@ class _NgMainPageState extends State<_NgMainContent>
   void _onGatewayChanged() => _answerPending();
 
   void _cancelRequest(String id) {
-    final posted = _postedRequests.remove(id);
-    if (posted == null || !mounted) return;
+    final gw = _watchedGateway;
+    if (gw == null || !mounted) return;
+    final posted = gw.postedNotificationRequests.remove(id);
+    if (posted == null) return;
     unawaited(
       TurnNotificationService.shared.cancelKind(
         kind: posted.kind,
         eventId: id,
         sessionId: posted.sessionId,
         connectionId: posted.connectionId,
+        profile: posted.profile,
       ),
     );
   }
 
   void _cancelReply(String storedId) {
-    if (!_postedReplies.remove(storedId) || !mounted) return;
+    final gw = _watchedGateway;
+    if (gw == null || !mounted) return;
+    if (!gw.postedReplySessionIds.remove(storedId)) return;
     unawaited(
       TurnNotificationService.shared.cancelTurnCompleted(
         _replyTurnId,
         sessionId: storedId,
-        connectionId: NgScope.of(context).connection.id,
+        connectionId: gw.connection.id,
+        profile: gw.profile,
       ),
     );
   }
 
   /// Back in sight: what was posted is on screen now.
   void _cancelAttention() {
-    for (final id in _postedRequests.keys.toList()) {
+    final gw = _watchedGateway;
+    if (gw == null) return;
+    for (final id in gw.postedNotificationRequests.keys.toList()) {
       _cancelRequest(id);
     }
-    for (final id in _postedReplies.toList()) {
+    for (final id in gw.postedReplySessionIds.toList()) {
       _cancelReply(id);
     }
   }
 
   // An approval button pressed, answered on this socket once the request is
-  // there (it is redelivered when the socket comes back).
+  // there (it is redelivered when the socket comes back) and authority is
+  // re-validated.
   NgNotificationAnswer? _pendingAnswer;
   Timer? _pendingAnswerTimeout;
 
   void _onNotificationAnswer() {
     final answer = nextGenNotificationAnswer.value;
     if (answer == null || !mounted) return;
-    if (answer.connectionId != NgScope.of(context).connection.id) return;
+    final scope = NgScope.of(context);
+    if (!answer.authority.isCurrent) {
+      nextGenNotificationAnswer.value = null;
+      return;
+    }
+    if (!answer.authority.isCurrentFor(scope.connection)) return;
     nextGenNotificationAnswer.value = null;
     _pendingAnswer = answer;
     _pendingAnswerTimeout?.cancel();
@@ -625,17 +751,47 @@ class _NgMainPageState extends State<_NgMainContent>
   }
 
   void _answerPending() {
+    if (_answeringPending) return;
     final answer = _pendingAnswer;
     final gateway = _watchedGateway;
     if (answer == null || gateway == null) return;
-    final request = gateway.openRequests[answer.requestId];
-    if (request == null) return;
-    _pendingAnswer = null;
-    _pendingAnswerTimeout?.cancel();
-    request.raw.respond({'choice': answer.choice});
-    gateway.forgetRequest(answer.requestId);
-    _chat?.forgetRequest(answer.requestId);
-    _cancelRequest(answer.requestId);
+    if (!answer.authority.isCurrentFor(gateway.connection)) {
+      _pendingAnswer = null;
+      _pendingAnswerTimeout?.cancel();
+      return;
+    }
+    if (!gateway.openRequests.containsKey(answer.requestId)) return;
+    _answeringPending = true;
+    unawaited(
+      (() async {
+        try {
+          if (!await answer.authority.validate()) {
+            if (identical(_pendingAnswer, answer)) {
+              _pendingAnswer = null;
+              _pendingAnswerTimeout?.cancel();
+            }
+            return;
+          }
+          if (!mounted ||
+              !identical(_watchedGateway, gateway) ||
+              !answer.authority.isCurrentFor(gateway.connection)) {
+            return;
+          }
+          final request = gateway.openRequests[answer.requestId];
+          if (request == null) return;
+          if (identical(_pendingAnswer, answer)) {
+            _pendingAnswer = null;
+            _pendingAnswerTimeout?.cancel();
+          }
+          request.raw.respond({'choice': answer.choice});
+          gateway.forgetRequest(answer.requestId);
+          _chat?.forgetRequest(answer.requestId);
+          _cancelRequest(answer.requestId);
+        } finally {
+          _answeringPending = false;
+        }
+      })(),
+    );
   }
 
   bool _chatWasRunning = false;
@@ -648,12 +804,15 @@ class _NgMainPageState extends State<_NgMainContent>
       if (stored != null) _cancelReply(stored);
     }
     _chatWasRunning = chat.running;
-    nextGenTurnActive.value = chat.running;
+    if (mounted) _syncTurnActivity(NgScope.of(context));
   }
 
   void _turnFinished(NgChatController chat) {
+    if (!mounted) {
+      chat.gateway.onParkedTurnFinished?.call(chat);
+      return;
+    }
     unawaited(_sessions?.refresh());
-    if (!mounted) return;
     final label = chat.title.isEmpty ? ngL.ng_hermes_replied : chat.title;
     if (_foreground) {
       TurnNotificationService.recordAttempt(
@@ -670,6 +829,19 @@ class _NgMainPageState extends State<_NgMainContent>
         label,
         'skipped',
         detail: 'the turn was stopped',
+      );
+      return;
+    }
+    if (ConnectorPush.instance.state.value.deliversRepliesFor(
+      chat.gateway.connection.id,
+    )) {
+      // hermes-mobile-app-connector pushes this reply from the server, even
+      // when this socket is asleep; one notification, not two.
+      TurnNotificationService.recordAttempt(
+        'reply',
+        label,
+        'skipped',
+        detail: 'server push delivers replies',
       );
       return;
     }
@@ -720,7 +892,7 @@ class _NgMainPageState extends State<_NgMainContent>
               conversation: conversation,
             ),
     );
-    if (stored != null) _postedReplies.add(stored);
+    if (stored != null) chat.gateway.postedReplySessionIds.add(stored);
   }
 
   /// Handles desktop keyboard shortcuts routed from the app root.
@@ -787,8 +959,29 @@ class _NgMainPageState extends State<_NgMainContent>
     ngToast(context, ngL.quick_entry_unavailable);
   }
 
+  Future<void> _pickServerProfile() async {
+    final scope = NgScope.of(context);
+    final gateway = scope.gateway;
+    if (!supportsServerProfileSwitching(scope.connection)) return;
+    final selection = await showServerProfileSheet(
+      context,
+      connection: scope.connection,
+      dashboard: gateway.dashboard,
+      loadProfiles: scope.testProfileLoader,
+      useNextGenTheme: true,
+    );
+    if (selection == null || !mounted) return;
+    if (!identical(NgScope.of(context).gateway, gateway)) return;
+    try {
+      await scope.switchServerProfile?.call(selection.profile);
+    } catch (_) {
+      if (mounted) ngToast(context, ngL.server_profile_save_failed);
+    }
+  }
+
   /// Opens the shared app-wide command palette (same widget as Classic).
   void _openCommandPalette() {
+    final scope = NgScope.of(context);
     final sessions = _sessions?.sessions ?? const <Session>[];
     showAppCommandPalette(
       context,
@@ -799,6 +992,14 @@ class _NgMainPageState extends State<_NgMainContent>
           icon: Icons.add_comment_outlined,
           keywords: const ['compose', 'start', 'new', 'chat'],
         ),
+        if (supportsServerProfileSwitching(scope.connection))
+          PaletteAction(
+            id: 'switch-server-profile',
+            label: ngL.server_profile_switch,
+            hint: scope.gateway.profile ?? ngL.ng_server_default,
+            icon: Icons.layers_outlined,
+            keywords: const ['profile', 'server', 'switch', 'agent'],
+          ),
         PaletteAction(
           id: 'search',
           label: ngL.palette_search_sessions,
@@ -829,6 +1030,12 @@ class _NgMainPageState extends State<_NgMainContent>
           label: ngL.ng_capabilities,
           icon: Icons.extension_outlined,
           keywords: const ['skills', 'plugins', 'mcp', 'tools'],
+        ),
+        PaletteAction(
+          id: 'nav-agents',
+          label: ngL.ng_agents,
+          icon: Icons.smart_toy_outlined,
+          keywords: const ['agents', 'bots', 'rooms', 'routines', 'avatar'],
         ),
         PaletteAction(
           id: 'nav-archived',
@@ -879,6 +1086,8 @@ class _NgMainPageState extends State<_NgMainContent>
         switch (action.id) {
           case 'new-chat':
             _newChat();
+          case 'switch-server-profile':
+            unawaited(_pickServerProfile());
           case 'search':
             if (isExpandedWindow(context)) {
               setState(() => _dockedSidebarCollapsed = false);
@@ -897,6 +1106,8 @@ class _NgMainPageState extends State<_NgMainContent>
             _go(NgDestination.insights);
           case 'nav-capabilities':
             _go(NgDestination.capabilities);
+          case 'nav-agents':
+            _go(NgDestination.agents);
           case 'nav-archived':
             _go(NgDestination.archived);
           case 'nav-more':
@@ -963,6 +1174,8 @@ class _NgMainPageState extends State<_NgMainContent>
             path == '/plugins' ||
             path == '/mcp') {
           _go(NgDestination.capabilities);
+        } else if (path == '/agents' || path == '/bots') {
+          _go(NgDestination.agents);
         } else if (path == '/archived') {
           _go(NgDestination.archived);
         } else if (path == '/more' || path == '/projects') {
@@ -1051,6 +1264,14 @@ class _NgMainPageState extends State<_NgMainContent>
       NgDestination.insights => const NgInsightsPage(),
       NgDestination.capabilities => const NgCapabilitiesPage(),
       NgDestination.archived => NgArchivedPage(onOpenSession: _open),
+      NgDestination.agents => () {
+        final scope = NgScope.of(context);
+        return BotsScreen(
+          owner: scope.gateway.workspace,
+          route: scope.gateway.workspace.route(),
+          connection: scope.connection,
+        );
+      }(),
       NgDestination.more => NgMorePage(
         onOpenSession: _open,
         onNewProjectChat: _newProjectChat,

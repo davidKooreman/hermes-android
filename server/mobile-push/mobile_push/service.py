@@ -46,6 +46,20 @@ class Runtime:
         while not self.stopping.is_set():
             try:
                 worked = self.deliver_one()
+            except sqlite3.OperationalError as error:
+                # The API's deliberately short lock wait turns a peer's write into "busy"; the
+                # dashboard and the gateway each own a worker over the same database, so this is
+                # contention, not a failure. Retry on the idle tick without logging.
+                # sqlite_errorcode only exists on errors raised by the sqlite3 module itself; a
+                # plain OperationalError raised further up the stack has no such attribute, and
+                # reading it unguarded would raise AttributeError inside this handler and kill
+                # the worker thread for good.
+                if getattr(error, "sqlite_errorcode", None) not in {
+                    sqlite3.SQLITE_BUSY,
+                    sqlite3.SQLITE_LOCKED,
+                }:
+                    logger.warning("mobile-push worker attempt failed")
+                worked = False
             except Exception:
                 # Exception text can contain subscription endpoints/keys: do not log it.
                 logger.warning("mobile-push worker attempt failed")
@@ -162,7 +176,13 @@ class Runtime:
                     else:
                         self.store.record(event, policy)
                 except sqlite3.OperationalError as error:
-                    if error.sqlite_errorcode not in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+                    # Same trap as Runtime.run: only sqlite3's own errors carry
+                    # sqlite_errorcode, so read it defensively — an AttributeError here
+                    # would escape the observer hook that calls us.
+                    if getattr(error, "sqlite_errorcode", None) not in {
+                        sqlite3.SQLITE_BUSY,
+                        sqlite3.SQLITE_LOCKED,
+                    }:
                         raise
                     self._queue_inbox(event, policy)
         except (OSError, ValueError, sqlite3.Error):

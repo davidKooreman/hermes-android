@@ -23,10 +23,10 @@ void main() {
     for (final raw in [
       null,
       '',
-      'meta',                  // no key
-      'meta+ctrl+keyK+keyN',   // two keys
-      'meta+nonexistent',      // unknown key
-      'weird+keyK',            // unknown modifier + unknown key
+      'meta', // no key
+      'meta+ctrl+keyK+keyN', // two keys
+      'meta+nonexistent', // unknown key
+      'weird+keyK', // unknown modifier + unknown key
     ]) {
       expect(KeyChord.parse(raw), isNull, reason: '$raw');
     }
@@ -49,26 +49,28 @@ void main() {
     }
   });
 
-  test('store round-trips a rebound chord and ignores invalid persisted values',
-      () async {
-    final prefs = await SharedPreferences.getInstance();
-    final store = ShortcutsStore(prefs);
-    await store.setChord(
-      ShortcutAction.commandPalette,
-      const KeyChord(key: LogicalKeyboardKey.keyP, meta: true),
-    );
-    expect(
-      store.chordFor(ShortcutAction.commandPalette),
-      const KeyChord(key: LogicalKeyboardKey.keyP, meta: true),
-    );
+  test(
+    'store round-trips a rebound chord and ignores invalid persisted values',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      final store = ShortcutsStore(prefs);
+      await store.setChord(
+        ShortcutAction.commandPalette,
+        const KeyChord(key: LogicalKeyboardKey.keyP, meta: true),
+      );
+      expect(
+        store.chordFor(ShortcutAction.commandPalette),
+        const KeyChord(key: LogicalKeyboardKey.keyP, meta: true),
+      );
 
-    // Invalid persisted value falls back to the default.
-    await prefs.setString(ShortcutsStore.preferenceKey, 'not-json');
-    expect(
-      store.chordFor(ShortcutAction.commandPalette),
-      ShortcutRegistry.defaultChord(ShortcutAction.commandPalette),
-    );
-  });
+      // Invalid persisted value falls back to the default.
+      await prefs.setString(ShortcutsStore.preferenceKey, 'not-json');
+      expect(
+        store.chordFor(ShortcutAction.commandPalette),
+        ShortcutRegistry.defaultChord(ShortcutAction.commandPalette),
+      );
+    },
+  );
 
   test('resetToDefaults removes the persisted map', () async {
     final prefs = await SharedPreferences.getInstance();
@@ -97,6 +99,9 @@ void main() {
     expect(conflicts, isNotEmpty);
     final entry = conflicts.first;
     expect(entry[2], 'meta+keyK');
-    expect({entry[0], entry[1]}, {ShortcutAction.newChat, ShortcutAction.commandPalette});
+    expect(
+      {entry[0], entry[1]},
+      {ShortcutAction.newChat, ShortcutAction.commandPalette},
+    );
   });
 }

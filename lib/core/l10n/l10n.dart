@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'package:hermes_android/l10n/app_localizations.dart';
 
+export 'tailnet_l10n.dart';
 export 'package:hermes_android/l10n/app_localizations.dart'
     show AppLocalizations;
 

@@ -37,6 +37,13 @@ AppSupportURL={#MyAppURL}
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
+; Setup (Inno Setup 6.7+) switches Windows' RedirectionGuard on for itself, and
+; with PrivilegesRequired=lowest the copy of Ares started from the last page
+; inherits it. Under it Windows refuses folder links made by an ordinary user,
+; so the Hermes installer that Ares runs failed on uv's Python link with
+; "untrusted mount point" (os error 448). Setup here never runs elevated, so
+; the guard protects nothing.
+RedirectionGuard=no
 OutputDir=..\..\build\windows\installer
 OutputBaseFilename=Ares-{#MyAppVersion}-windows-x64-setup
 SetupIconFile=..\runner\resources\app_icon.ico

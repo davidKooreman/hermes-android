@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/desktop/screen_capture.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -17,12 +15,8 @@ import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 import 'support/strict_nextgen_gateway.dart';
 
 const _channel = MethodChannel('test/desktop_capture');
@@ -321,97 +315,6 @@ void main() {
   });
 
   testWidgets(
-    'Classic: Capture screen adds an image draft and sends nothing',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final runner = _FakeCaptureRunner();
-      // Real file I/O runs outside the test clock.
-      final cache = (await tester.runAsync(
-        () => Directory(root.path).createTemp('drafts-'),
-      ))!;
-      var submissions = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: SavedConnection(
-              id: 'capture-classic',
-              label: 'Capture',
-              host: 'capture.invalid',
-              port: 8642,
-              apiKey: 'test-key',
-            ),
-            session: Session(
-              id: 'capture-classic-1',
-              title: 'Capture chat',
-              model: 'fixture-model',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            testApiClient: ApiClient(
-              baseUrl: 'http://capture.invalid',
-              apiKey: 'test-key',
-              httpClient: MockClient(
-                (_) async => http.Response('{"data":[]}', 200),
-              ),
-            ),
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            testAttachmentDraftService: AttachmentDraftService(
-              cacheDirectoryProvider: () async => cache,
-            ),
-            testRemotePromptSubmit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {
-                  submissions++;
-                },
-            screenCapture: _controller(root),
-          ),
-        ),
-      );
-      await pumpChatUpdates(tester);
-      await tester.tap(find.byTooltip('Attach image or file'));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      final action = find.byKey(const Key('classic-attach-capture-screen'));
-      expect(action, findsOneWidget);
-      expect(find.text('Capture screen'), findsOneWidget);
-      await tester.tap(action);
-      // The capture and the draft copy are real file I/O.
-      List<File> drafts() =>
-          cache.listSync(recursive: true).whereType<File>().toList();
-      for (var i = 0; i < 150 && drafts().isEmpty; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-      for (var i = 0; i < 5; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-      expect(runner.calls, containsAllInOrder(['status', 'capture']));
-      // The draft service holds its own copy; the capture folder is gone.
-      expect(drafts(), isNotEmpty);
-      expect(Directory(runner.directories.single).existsSync(), isFalse);
-      expect(submissions, 0);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.linux),
-  );
-
-  testWidgets(
     'NextGen: Capture screen adds an image draft and sends nothing',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -485,66 +388,6 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-  );
-
-  testWidgets(
-    'PROBE-6 Classic: no Capture screen where the runner cannot capture',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final runner = _FakeCaptureRunner(
-        status: const {'supported': false, 'permission': 'not-required'},
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: SavedConnection(
-              id: 'capture-classic-off',
-              label: 'Capture',
-              host: 'capture.invalid',
-              port: 8642,
-              apiKey: 'k',
-            ),
-            session: Session(
-              id: 'capture-classic-off-1',
-              title: 'Capture chat',
-              model: 'fixture-model',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            testApiClient: ApiClient(
-              baseUrl: 'http://capture.invalid',
-              apiKey: 'k',
-              httpClient: MockClient(
-                (_) async => http.Response('{"data":[]}', 200),
-              ),
-            ),
-            testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            screenCapture: _controller(root),
-          ),
-        ),
-      );
-      await pumpChatUpdates(tester);
-      await tester.tap(find.byTooltip('Attach image or file'));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      // The sheet is open (its other actions are there) but offers no
-      // capture: the runner said it cannot.
-      expect(find.text('Take photo'), findsOneWidget);
-      expect(
-        find.byKey(const Key('classic-attach-capture-screen')),
-        findsNothing,
-      );
-      expect(runner.calls, ['status']);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
   testWidgets(

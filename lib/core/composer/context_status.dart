@@ -140,10 +140,13 @@ double? _double(Object? value) {
 UsageReading parseUsageReading(Object? raw) {
   if (raw is! Map) return const UsageReading();
   final hasPercent = raw.containsKey('context_percent');
-  final used = _int(raw['context_used'] ?? raw['context_tokens']);
-  final max = _int(raw['context_max'] ?? raw['context_length']);
-  int? percent = hasPercent ? _int(raw['context_percent']) : null;
-  if (percent == null && used != null && max != null && max > 0) {
+  final rawUsed = _int(raw['context_used'] ?? raw['context_tokens']);
+  final rawMax = _int(raw['context_max'] ?? raw['context_length']);
+  final used = rawUsed != null && rawUsed >= 0 ? rawUsed : null;
+  final max = rawMax != null && rawMax > 0 ? rawMax : null;
+  final rawPercent = hasPercent ? _int(raw['context_percent']) : null;
+  int? percent = rawPercent != null && rawPercent >= 0 ? rawPercent : null;
+  if (percent == null && used != null && max != null) {
     percent = ((used / max) * 100).round().clamp(0, 100);
   }
   return UsageReading(
@@ -186,10 +189,14 @@ ContextReading parseContextBreakdown(Object? raw) {
     }
   }
   final max = _int(raw['context_max']) ?? 0;
-  final used = _int(raw['context_used']);
+  final rawUsed = _int(raw['context_used']);
+  final used = rawUsed != null && rawUsed >= 0 ? rawUsed : null;
   if (max <= 0 && categories.isEmpty) return ContextReading.empty;
-  final reportedPercent = raw.containsKey('context_percent')
+  final rawPercent = raw.containsKey('context_percent')
       ? _int(raw['context_percent'])
+      : null;
+  final reportedPercent = rawPercent != null && rawPercent >= 0
+      ? rawPercent
       : null;
   final percent =
       reportedPercent ??
@@ -231,7 +238,75 @@ String formatDuration(int elapsedMs) {
 String contextSummary(UsageReading usage) {
   final max = usage.contextMax;
   final used = usage.contextUsed;
-  if (max == null || max <= 0 || used == null) return '';
+  if (max == null || max <= 0 || used == null || used < 0) return '';
   final mark = usage.estimated ? '~' : '';
   return '$mark$used/$max';
+}
+
+int? contextUsagePercent(UsageReading usage) {
+  final reported = usage.contextPercent;
+  if (reported != null) {
+    if (reported < 0) return null;
+    return reported.clamp(0, 100).toInt();
+  }
+  final used = usage.contextUsed;
+  final max = usage.contextMax;
+  if (used == null || used < 0 || max == null || max <= 0) return null;
+  return ((used / max) * 100).round().clamp(0, 100).toInt();
+}
+
+/// Whether [breakdown] carries a reported context window or percent figure
+/// (not just category labels).
+bool hasBreakdownContextWindow(ContextReading? breakdown) {
+  if (breakdown == null || !breakdown.usable) return false;
+  if (breakdown.contextPercent != null && breakdown.contextPercent! >= 0) {
+    return true;
+  }
+  final used = breakdown.contextUsed;
+  final max = breakdown.contextMax;
+  return used != null && used >= 0 && max != null && max > 0;
+}
+
+/// Picks one coherent context-window reading from [usage] and [breakdown],
+/// keeping the non-context status metrics from [usage] and never splicing
+/// token counts from one source with percent/estimated flags from another.
+UsageReading resolveContextUsageReading({
+  required UsageReading usage,
+  ContextReading? breakdown,
+  bool preferUsageContext = false,
+}) {
+  final usageHasWindow = contextUsagePercent(usage) != null;
+  final breakdownHasWindow = hasBreakdownContextWindow(breakdown);
+  if (!breakdownHasWindow || (preferUsageContext && usageHasWindow)) {
+    return usage;
+  }
+  return UsageReading(
+    cacheHitPct: usage.cacheHitPct,
+    avgTps: usage.avgTps,
+    contextUsed: breakdown!.contextUsed,
+    contextMax: breakdown.contextMax,
+    contextPercent: breakdown.contextPercent,
+    estimated: breakdown.estimated,
+    compressions: usage.compressions,
+  );
+}
+
+final Expando<bool> _contextBreakdownUnsupported = Expando(
+  'session.context_breakdown unsupported',
+);
+
+/// Whether [scope] (a live socket or gateway client) already answered
+/// `session.context_breakdown` with method-not-found.
+bool isContextBreakdownUnsupported(Object scope) =>
+    _contextBreakdownUnsupported[scope] == true;
+
+/// Remembers that [scope] does not implement `session.context_breakdown` so
+/// polling and turn-end refreshes do not keep hammering an older host.
+void markContextBreakdownUnsupported(Object scope) {
+  _contextBreakdownUnsupported[scope] = true;
+}
+
+/// Clears an unsupported verdict for [scope] (e.g. after a gateway reconnect).
+void clearContextBreakdownUnsupported(Object scope) {
+  _contextBreakdownUnsupported[scope] = null;
 }

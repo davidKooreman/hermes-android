@@ -60,9 +60,21 @@ class VerifyPlayBundleTest(unittest.TestCase):
         else:
             for name in ('RECORD_AUDIO', 'POST_NOTIFICATIONS'):
                 ET.SubElement(root, 'uses-permission', {a+'name': 'android.permission.'+name})
-            for name in ('application', 'notification.SmallIcon'):
-                ET.SubElement(app, 'meta-data', {a+'name': 'com.google.android.gms.car.'+name})
-            ET.SubElement(app, 'receiver', {a+'name': '.AutoMessageReceiver', a+'exported': 'false'})
+            for perm in sorted(v.PHONE_USE_PERMISSIONS):
+                ET.SubElement(root, 'uses-permission', {a+'name': perm})
+            ET.SubElement(app, 'receiver', {a+'name': '.PhoneMessageReceiver', a+'exported': 'false'})
+            a11y = ET.SubElement(app, 'service', {
+                a+'name': v.PHONE_USE_ACCESSIBILITY_SERVICE,
+                a+'exported': 'true',
+                a+'permission': v.BIND_ACCESSIBILITY,
+            })
+            ET.SubElement(ET.SubElement(a11y, 'intent-filter'), 'action', {a+'name': v.ACTION_ACCESSIBILITY})
+            listener = ET.SubElement(app, 'service', {
+                a+'name': v.PHONE_USE_NOTIFICATION_LISTENER,
+                a+'exported': 'true',
+                a+'permission': v.BIND_NOTIFICATION_LISTENER,
+            })
+            ET.SubElement(ET.SubElement(listener, 'intent-filter'), 'action', {a+'name': v.ACTION_NOTIFICATION_LISTENER})
         return root
 
     def pack(self, root):
@@ -106,10 +118,166 @@ class VerifyPlayBundleTest(unittest.TestCase):
                 if bad == 'sdk': child(root, 'uses-sdk').set(v.A+'targetSdkVersion', '34')
                 self.pack(root)
                 with self.assertRaises(ValueError): self.verify(True)
+
+    def test_previous_phone_manifest_with_android_auto_is_rejected(self):
+        # Exact projection declarations from the pre-5.0.6 mobile fixture.
         root = self.manifest(False)
-        child(root, 'application').remove(child(root, './application/receiver'))
+        app = child(root, 'application')
+        app.remove(child(app, 'receiver'))
+        for name in ('application', 'notification.SmallIcon'):
+            ET.SubElement(app, 'meta-data', {v.A+'name': 'com.google.android.gms.car.'+name})
+        ET.SubElement(app, 'receiver', {v.A+'name': '.AutoMessageReceiver', v.A+'exported': 'false'})
         self.pack(root)
-        with self.assertRaisesRegex(ValueError, 'reply receiver'): self.verify(False)
+        with self.assertRaisesRegex(ValueError, 'Android Auto'):
+            self.verify(False)
+
+    def test_each_android_auto_declaration_is_rejected_independently(self):
+        declarations = [
+            ('meta-data', 'com.google.android.gms.car.application'),
+            ('meta-data', 'com.google.android.gms.car.notification.SmallIcon'),
+            ('meta-data', 'com.google.android.gms.car.futureMetadata'),
+            ('receiver', '.AutoMessageReceiver'),
+            ('receiver', v.PLAY_PACKAGE + '.AutoMessageReceiver'),
+            ('service', '.CarService'),
+            ('receiver', 'android.support.car.CarReceiver'),
+            ('category', 'androidx.car.app.category.MESSAGING'),
+        ]
+        for tag, name in declarations:
+            with self.subTest(tag=tag, name=name):
+                root = self.manifest(False)
+                item = ET.SubElement(child(root, 'application'), tag, {v.A+'name': name})
+                if tag == 'service':
+                    intent = ET.SubElement(item, 'intent-filter')
+                    ET.SubElement(intent, 'action', {v.A+'name': 'androidx.car.app.CarAppService'})
+                self.pack(root)
+                with self.assertRaisesRegex(ValueError, 'Android Auto'):
+                    self.verify(False)
+
+    def test_phone_overlay_removes_every_main_auto_declaration(self):
+        tools = '{http://schemas.android.com/tools}'
+        main = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()
+        overlay = ET.parse(ROOT / 'android/app/src/play/AndroidManifest.xml').getroot()
+        app = child(overlay, 'application')
+        for item in child(main, 'application'):
+            name = item.get(v.A+'name', '')
+            if name.startswith('com.google.android.gms.car.') or name.endswith('.AutoMessageReceiver'):
+                removal = child(app, f"{item.tag}[@{v.A}name='{item.get(v.A+'name')}']")
+                self.assertEqual(removal.get(tools+'node'), 'remove')
+        phone = child(app, f"receiver[@{v.A}name='.PhoneMessageReceiver']")
+        self.assertEqual(phone.get(v.A+'exported'), 'false')
+
+    def test_phone_use_overlays_keep_on_play_and_remove_on_parked(self):
+        tools = '{http://schemas.android.com/tools}'
+        main = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()
+        play = ET.parse(ROOT / 'android/app/src/play/AndroidManifest.xml').getroot()
+        parked = ET.parse(ROOT / 'android/app/src/parked/AndroidManifest.xml').getroot()
+        main_perms = {e.get(v.A + 'name') for e in main.findall('uses-permission')}
+        self.assertTrue(v.PHONE_USE_PERMISSIONS <= main_perms)
+        # Play phone overlay must not strip phone-use permissions or services.
+        play_removed = {
+            e.get(v.A + 'name')
+            for e in play.iter()
+            if e.get(tools + 'node') == 'remove'
+        }
+        self.assertTrue(play_removed.isdisjoint(v.PHONE_USE_PERMISSIONS))
+        self.assertTrue(play_removed.isdisjoint(v.PHONE_USE_SERVICES))
+        # Parked Automotive overlay must remove every phone-use permission and service.
+        parked_removed_perms = {
+            e.get(v.A + 'name')
+            for e in parked.findall('uses-permission')
+            if e.get(tools + 'node') == 'remove'
+        }
+        self.assertTrue(v.PHONE_USE_PERMISSIONS <= parked_removed_perms)
+        parked_app = child(parked, 'application')
+        for svc in v.PHONE_USE_SERVICES:
+            removal = child(parked_app, f"service[@{v.A}name='{svc}']")
+            self.assertEqual(removal.get(tools + 'node'), 'remove')
+
+    def test_accessibility_service_xml_complies_with_play_policy(self):
+        xml = ET.parse(ROOT / 'android/app/src/main/res/xml/ares_phone_use_accessibility.xml').getroot()
+        self.assertEqual(xml.get(v.A + 'isAccessibilityTool'), 'false')
+        self.assertEqual(xml.get(v.A + 'description'), '@string/ares_phone_use_accessibility_description')
+        self.assertEqual(xml.get(v.A + 'summary'), '@string/ares_phone_use_accessibility_summary')
+
+    def test_mobile_play_rejects_disallowed_permissions_and_rogue_services(self):
+        for perm in (
+            'android.permission.SEND_SMS',
+            'android.permission.CALL_PHONE',
+            'android.permission.WRITE_CALENDAR',
+            'android.permission.WRITE_CONTACTS',
+            'android.permission.ACCESS_BACKGROUND_LOCATION',
+            'android.permission.QUERY_ALL_PACKAGES',
+        ):
+            with self.subTest(perm=perm):
+                root = self.manifest(False)
+                ET.SubElement(root, 'uses-permission', {v.A + 'name': perm})
+                self.pack(root)
+                with self.assertRaisesRegex(ValueError, 'disallowed permissions'):
+                    self.verify(False)
+        # Rogue accessibility service or missing BIND_ACCESSIBILITY_SERVICE.
+        for bad_name, bad_perm in (
+            ('.RogueAccessibilityService', v.BIND_ACCESSIBILITY),
+            (v.PHONE_USE_ACCESSIBILITY_SERVICE, ''),
+        ):
+            with self.subTest(bad_a11y=(bad_name, bad_perm)):
+                root = self.manifest(False)
+                app = child(root, 'application')
+                if bad_name == v.PHONE_USE_ACCESSIBILITY_SERVICE:
+                    app.remove(child(app, f"service[@{v.A}name='{v.PHONE_USE_ACCESSIBILITY_SERVICE}']"))
+                attrs = {v.A + 'name': bad_name, v.A + 'exported': 'true'}
+                if bad_perm:
+                    attrs[v.A + 'permission'] = bad_perm
+                svc = ET.SubElement(app, 'service', attrs)
+                ET.SubElement(ET.SubElement(svc, 'intent-filter'), 'action', {v.A + 'name': v.ACTION_ACCESSIBILITY})
+                self.pack(root)
+                with self.assertRaisesRegex(ValueError, 'unexpected accessibility service'):
+                    self.verify(False)
+        # Rogue notification listener or missing BIND_NOTIFICATION_LISTENER_SERVICE.
+        for bad_name, bad_perm in (
+            ('.RogueNotificationListener', v.BIND_NOTIFICATION_LISTENER),
+            (v.PHONE_USE_NOTIFICATION_LISTENER, ''),
+        ):
+            with self.subTest(bad_listener=(bad_name, bad_perm)):
+                root = self.manifest(False)
+                app = child(root, 'application')
+                if bad_name == v.PHONE_USE_NOTIFICATION_LISTENER:
+                    app.remove(child(app, f"service[@{v.A}name='{v.PHONE_USE_NOTIFICATION_LISTENER}']"))
+                attrs = {v.A + 'name': bad_name, v.A + 'exported': 'true'}
+                if bad_perm:
+                    attrs[v.A + 'permission'] = bad_perm
+                svc = ET.SubElement(app, 'service', attrs)
+                ET.SubElement(ET.SubElement(svc, 'intent-filter'), 'action', {v.A + 'name': v.ACTION_NOTIFICATION_LISTENER})
+                self.pack(root)
+                with self.assertRaisesRegex(ValueError, 'unexpected notification listener'):
+                    self.verify(False)
+
+    def test_parked_automotive_rejects_phone_use_permissions_and_services(self):
+        for perm in sorted(v.PHONE_USE_PERMISSIONS):
+            with self.subTest(perm=perm):
+                root = self.manifest(True)
+                ET.SubElement(root, 'uses-permission', {v.A + 'name': perm})
+                self.pack(root)
+                with self.assertRaises(ValueError):
+                    self.verify(True)
+        for svc in sorted(v.PHONE_USE_SERVICES):
+            with self.subTest(svc=svc):
+                root = self.manifest(True)
+                ET.SubElement(child(root, 'application'), 'service', {v.A + 'name': svc})
+                self.pack(root)
+                with self.assertRaises(ValueError):
+                    self.verify(True)
+
+    def test_mobile_phone_reply_receiver_must_be_private_and_present(self):
+        for missing in (True, False):
+            root = self.manifest(False)
+            app = child(root, 'application')
+            if missing:
+                app.remove(child(app, 'receiver'))
+            else:
+                child(app, 'receiver').set(v.A+'exported', 'true')
+            self.pack(root)
+            with self.assertRaisesRegex(ValueError, 'private phone reply receiver'):
+                self.verify(False)
 
     def test_update_install_authority_rejected_on_both_tracks(self):
         for car in (True, False):

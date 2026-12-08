@@ -863,6 +863,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Чати цього шлюзу ще не згруповані. Групування залишатиметься на телефоні, доки шлюз не підтримуватиме проєкти.';
 
   @override
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  ) {
+    return 'Чати цього шлюзу ще не згруповані. Групування залишатиметься на цьому $device, доки шлюз не підтримуватиме проєкти.';
+  }
+
+  @override
   String get chats_in_this_project_will_show_their_state_and_last =>
       'Тут відображатимуться стан і остання активність чатів цього проєкту.';
 
@@ -2638,6 +2645,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Цей шлюз Hermes ще не підтримує відкриття проєктів. Оновіть Hermes на сервері для перегляду проєктів із телефона.';
 
   @override
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  ) {
+    return 'Цей шлюз Hermes ще не підтримує відкриття проєктів. Оновіть Hermes на сервері для перегляду проєктів із цього $device.';
+  }
+
+  @override
   String get this_hermes_gateway_is_older_than_server_side_projects_so =>
       'Цей шлюз Hermes не підтримує серверні проєкти, тому групування чатів зберігається лише на цьому пристрої. Оновіть Hermes для спільних проєктів на всіх пристроях.';
 
@@ -3329,6 +3343,86 @@ class AppLocalizationsUk extends AppLocalizations {
   String get client_certificate_mtls => 'Клієнтський сертифікат (mTLS)';
 
   @override
+  String get tailnet_title => 'Вбудований Tailscale';
+
+  @override
+  String get tailnet_subtitle =>
+      'Маршрутизує лише цей збережений хост і порт Hermes через вбудований вузол. VPN Android не використовується.';
+
+  @override
+  String get tailnet_enable =>
+      'Використовувати вбудований Tailscale для цього підключення';
+
+  @override
+  String get tailnet_unavailable =>
+      'Нативна підтримка Tailscale відсутня в цій збірці. Підключення залишилося без змін.';
+
+  @override
+  String get tailnet_auth_key => 'Ключ авторизації Tailscale';
+
+  @override
+  String get tailnet_auth_key_hint =>
+      'Потрібен для першої реєстрації; очищається після успіху';
+
+  @override
+  String get tailnet_auth_key_masked => 'Ключ авторизації надійно збережено: ';
+
+  @override
+  String get tailnet_control_url =>
+      'URL керування (необов’язково, для Headscale)';
+
+  @override
+  String get tailnet_control_url_hint => 'https://headscale.example';
+
+  @override
+  String get tailnet_hostname => 'Ім’я хоста Tailnet';
+
+  @override
+  String get tailnet_ephemeral => 'Ефемерний вузол';
+
+  @override
+  String get tailnet_ephemeral_hint =>
+      'Автоматично видаляти цей вузол після виходу в офлайн.';
+
+  @override
+  String get tailnet_status => 'Стан вузла';
+
+  @override
+  String get tailnet_retry => 'Повторити запуск';
+
+  @override
+  String get tailnet_forget => 'Забути вузол';
+
+  @override
+  String get tailnet_forget_title => 'Забути цей вузол Tailscale?';
+
+  @override
+  String get tailnet_forget_body =>
+      'Ares вийде з вузла, закриє його проксі, вимкне цю опцію для підключення та зітре збережений ключ авторизації. Повторно використовуваний стан вузла неможливо відновити після успішного виходу.';
+
+  @override
+  String get tailnet_forget_confirm => 'Забути вузол';
+
+  @override
+  String get tailnet_cancel => 'Скасувати';
+
+  @override
+  String get tailnet_acl_guidance =>
+      'Використовуйте багаторазовий ключ авторизації з тегом, обмежений цим пристроєм. ACL tailnet має дозволяти цьому вузлу доступ лише до хоста й порту Hermes. Зовнішні URL, вхід у браузері, WebRTC та радіо не маршрутизуються.';
+
+  @override
+  String get tailnet_validation =>
+      'Перевірте ім’я хоста, URL керування та ключ tskey-. URL керування не може містити облікові дані, рядок запиту або фрагмент.';
+
+  @override
+  String get tailnet_save_first =>
+      'Збережіть це підключення перед налаштуванням вбудованого Tailscale.';
+
+  @override
+  String get tailnet_operation_failed =>
+      'Не вдалося змінити налаштування Tailscale. Резервне пряме підключення не вмикалося.';
+
+  @override
   String get client_certificate_mtls_description =>
       'Надавати сертифікат, коли HTTPS-проксі вимагає взаємного TLS.';
 
@@ -3733,6 +3827,54 @@ class AppLocalizationsUk extends AppLocalizations {
       'Увійдіть до провайдера в зовнішньому браузері. Токени зберігаються лише на сервері Hermes. Вхід не змінює модель чату в цьому застосунку.';
 
   @override
+  String provider_oauth_browser_instruction(String provider) {
+    return 'Авторизуйте $provider у браузері. Якщо Ares не відкриється автоматично, скопіюйте повну URL-адресу перенаправлення або код авторизації та вставте її нижче.';
+  }
+
+  @override
+  String get provider_oauth_anthropic_instruction =>
+      'Після авторизації скопіюйте повний код, показаний Anthropic, включно з # та всім текстом після нього, і вставте його нижче.';
+
+  @override
+  String get provider_oauth_paste_label =>
+      'URL-адреса перенаправлення або код авторизації';
+
+  @override
+  String get provider_oauth_submit_code => 'Завершити вхід';
+
+  @override
+  String get provider_oauth_connected => 'Підключено. Список моделей оновлено.';
+
+  @override
+  String get provider_oauth_model_refresh_failed =>
+      'Підключено, але не вдалося оновити список моделей. Повторити.';
+
+  @override
+  String get provider_oauth_code_required =>
+      'Спочатку вставте URL-адресу перенаправлення або код авторизації.';
+
+  @override
+  String get provider_oauth_done => 'Готово';
+
+  @override
+  String provider_oauth_computer_required(String command) {
+    return 'Цьому постачальнику потрібен його CLI на комп’ютері: $command';
+  }
+
+  @override
+  String get provider_oauth_qwen_discontinued =>
+      'Старий вхід Qwen через CLI OAuth припинено. На цьому телефоні додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.';
+
+  @override
+  String provider_oauth_qwen_discontinued_desktop(String device) {
+    return 'Старий вхід Qwen через CLI OAuth припинено. На цьому $device додайте ключ API Qwen у розділі Хмарні постачальники → Ключі API, потім виберіть модель Qwen.';
+  }
+
+  @override
+  String get provider_oauth_claude_code_required =>
+      'Для цієї картки потрібен CLI Claude Code на комп’ютері. Запустіть там claude setup-token, щоб створити її облікові дані. Для входу через браузер телефона натомість використайте Anthropic Account.';
+
+  @override
   String get provider_oauth_defaults_notice =>
       'Деякі серверні сценарії, зокрема заміна безкоштовного облікового запису Nous, можуть змінити типові налаштування. Перевірте їх на сервері після входу.';
 
@@ -3918,6 +4060,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get projects_root_description =>
       'Проєкти, створені на цьому телефоні, отримують папку тут. Укажіть папку, яку використовує сам Hermes, щоб телефон і сервер бачили ті самі проєкти.';
+
+  @override
+  String projects_root_description_desktop(String device) {
+    return 'Проєкти, створені на цьому $device, отримують папку тут. Укажіть папку, яку використовує сам Hermes, щоб цей $device і сервер бачили ті самі проєкти.';
+  }
 
   @override
   String get projects_root_label => 'Кореневий шлях проєктів';
@@ -4409,6 +4556,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_check_that_tailscale_is_on_on =>
       'Переконайтеся, що Tailscale увімкнено і на цьому телефоні, і на сервері.';
+
+  @override
+  String ng_check_that_tailscale_is_on_on_desktop(String device) {
+    return 'Переконайтеся, що Tailscale увімкнено і на цьому $device, і на сервері.';
+  }
 
   @override
   String get ng_check_the_address_and_that_the =>
@@ -5093,6 +5245,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Зберігається в зашифрованому вигляді на цьому телефоні й надсилається лише на цю адресу.';
 
   @override
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device) {
+    return 'Зберігається в зашифрованому вигляді на цьому $device й надсилається лише на цю адресу.';
+  }
+
+  @override
   String get ng_hermes_is_reachable => 'Hermes доступний';
 
   @override
@@ -5244,6 +5401,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Увімкніть Tailscale на цьому телефоні й використовуйте адресу Tailscale сервера, наприклад 100.64.0.1:9119 або його ім’я .ts.net. Працює і поза домом.';
 
   @override
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device) {
+    return 'Увімкніть Tailscale на цьому $device й використовуйте адресу Tailscale сервера, наприклад 100.64.0.1:9119 або його ім’я .ts.net. Працює і поза домом.';
+  }
+
+  @override
   String get ng_use_your_https_address_when_the =>
       'Використовуйте адресу https://, якщо панель розміщена за проксі із сертифікатом. Проксі також має підтримувати оновлення WebSocket на /api/ws.';
 
@@ -5347,6 +5509,19 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_thinking_2 => 'Думає';
+
+  @override
+  String get ng_wheel_providers_hint => 'Swipe sideways · Tap a provider';
+
+  @override
+  String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
+
+  @override
+  String get ng_wheel_model_picker => 'Wheel model picker';
+
+  @override
+  String get ng_wheel_model_picker_summary =>
+      'Spin through connected providers and their models. Turn off for the classic list.';
 
   @override
   String get ng_search_models => 'Пошук моделей';
@@ -5761,6 +5936,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Цей шлюз і збережені дані для входу буде видалено з цього телефона в обох інтерфейсах. Ваші чати залишаться на шлюзі.';
 
   @override
+  String ng_this_gateway_and_its_saved_sign_desktop(String device) {
+    return 'Цей шлюз і збережені дані для входу буде видалено з цього $device в обох інтерфейсах. Ваші чати залишаться на шлюзі.';
+  }
+
+  @override
   String get ng_password_or_browser => 'Пароль або браузер';
 
   @override
@@ -5788,6 +5968,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get attachment_preview_too_large =>
       'Завеликий для попереднього перегляду. Збережіть файл або поділіться ним, щоб завантажити на телефон (до 1 ГБ).';
+
+  @override
+  String attachment_preview_too_large_desktop(String device) {
+    return 'Завеликий для попереднього перегляду. Збережіть файл або поділіться ним, щоб завантажити на цей $device (до 1 ГБ).';
+  }
 
   @override
   String get attachment_over_phone_limit =>
@@ -6980,6 +7165,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get render_load_widget => 'Завантажити віджет';
+
+  @override
+  String get render_widget_open_browser => 'Відкрити у браузері';
+
+  @override
+  String get render_widget_browser_failed => 'Не вдалося відкрити браузер.';
 
   @override
   String get render_not_html_widget => 'Цей файл не є HTML-віджетом.';
@@ -8584,6 +8775,56 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_more_kanban_subtitle =>
       'Дошки, залежності завдань, призначення виконавців і журнали';
+
+  @override
+  String get ng_agents => 'Агенти';
+
+  @override
+  String ng_agents_title(String connection) {
+    return 'Агенти · $connection';
+  }
+
+  @override
+  String get ng_pantheon_change => 'Змінити аватар';
+
+  @override
+  String get ng_pantheon_tone_theme => 'Ваша тема';
+
+  @override
+  String get ng_pantheon_tone_mono => 'Моно';
+
+  @override
+  String get ng_pantheon_suggested => 'Радимо';
+
+  @override
+  String get ng_pantheon_publish =>
+      'Також зберегти як зображення для інших застосунків';
+
+  @override
+  String get ng_pantheon_saved_local =>
+      'Збережено лише на цьому пристрої. Цей шлюз не вміє зберігати аватари.';
+
+  @override
+  String get ng_pantheon_save_failed => 'Не вдалося зберегти аватар.';
+
+  @override
+  String ng_agents_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count агента',
+      many: '$count агентів',
+      few: '$count агенти',
+      one: '$count агент',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_agents_pick => 'Виберіть агента, щоб відкрити його чат.';
+
+  @override
+  String get ng_agents_details => 'Відомості про агента';
 
   @override
   String get ng_more_bots => 'Боти';
@@ -15898,6 +16139,82 @@ class AppLocalizationsUk extends AppLocalizations {
       'Після кожного оновлення Ares тепер показує, що змінилося.';
 
   @override
+  String get whats_new_520_picker =>
+      'Колесо вибору моделі має новий вигляд: об’ємні клавіші, що заходять в екран, п’ять моделей одночасно та пошук серед усіх моделей.';
+
+  @override
+  String get whats_new_520_widgets =>
+      'Віджети у відповідях тепер працюють просто в чаті, а не показуються текстом.';
+
+  @override
+  String get whats_new_520_widgets_browser =>
+      'Віджети у відповідях тепер можна відкрити в робочому вигляді у браузері.';
+
+  @override
+  String get whats_new_520_context =>
+      'Індикатор контексту став товщою смугою з рухомим зоряним полем; слово «Контекст» і відсоток показано всередині неї.';
+
+  @override
+  String get whats_new_520_local_hermes =>
+      'Ares тепер може встановити й запустити Hermes на цьому комп’ютері, зокрема з локальними моделями. Шукайте пункт «Запустити Hermes на цьому комп’ютері» під час додавання підключення або в налаштуваннях.';
+
+  @override
+  String get whats_new_520_install_game =>
+      'Встановлення та завантаження моделей показують поступ, а поки ви чекаєте, можна зіграти в невелику гру зі скейтбордом.';
+
+  @override
+  String get whats_new_520_agents =>
+      'Агенти переїхали на бічну панель. Кожен агент має медальйон грецького бога: його можна вибрати під час створення або через «Змінити аватар», а дотик відкриває чат.';
+
+  @override
+  String get whats_new_520_skate =>
+      'Скейт, гра зі скейтбордом на одну кнопку, є в розділі «Ще».';
+
+  @override
+  String get whats_new_512_slider =>
+      'Під час перетягування повзунка глибини міркувань до краю вибір моделі більше не замінюється сірим прямокутником.';
+
+  @override
+  String get whats_new_511_links =>
+      'Посилання на файли у відповідях тепер відкриваються в Ares, а не вимагають іншу програму. Посилання на пошту й телефон теж відкриваються.';
+
+  @override
+  String get whats_new_510_nextgen =>
+      'Тепер Ares скрізь використовує інтерфейс NextGen. Класичний режим вилучено.';
+
+  @override
+  String get whats_new_510_picker =>
+      'Нове колесо вибору моделі: прокрутіть до провайдера, торкніться його й виберіть модель. «Назад» повертає до провайдерів.';
+
+  @override
+  String get whats_new_510_slider =>
+      'Повзунок глибини міркувань став вищим і показує анімоване зоряне небо, що прискорюється зі зростанням зусилля.';
+
+  @override
+  String get whats_new_510_notifications =>
+      'Налаштування сповіщень тепер уміщуються на одній сторінці, а Android може отримувати push-сповіщення сервера через конектор Hermes Mobile.';
+
+  @override
+  String get whats_new_510_phone_use =>
+      'Керування телефоном: із вашого дозволу Hermes може читати екран, натискати й вводити текст, перевіряти календар і контакти та готувати чернетки повідомлень, запитуючи підтвердження для кожної важливої дії.';
+
+  @override
+  String get whats_new_510_phone_use_ios =>
+      'Керування телефоном: із вашого дозволу Hermes може перевіряти календар і контакти, визначати ваше місцезнаходження, відкривати посилання й додатки та готувати чернетки повідомлень і дзвінків, запитуючи підтвердження для кожної важливої дії.';
+
+  @override
+  String get whats_new_506_play_packaging =>
+      'Версія для телефонів із Play більше не підтримує Android Auto.';
+
+  @override
+  String get whats_new_505_context_meter =>
+      'Постійний індикатор контексту в реальному часі поруч із полем введення в Classic і NextGen. Показує поточне заповнення вікна контексту у відсотках (зелений, бурштиновий або червоний у міру заповнення, ~ для оцінок і — коли дані недоступні) і відкриває розбивку за категоріями після натискання.';
+
+  @override
+  String get whats_new_504_profiles =>
+      'Перемикайте профілі сервера напряму в Classic і NextGen з одного входу на хостах із Dashboard, що надають список профілів. Чернетки, закріплення, проєкти, статус непрочитаного й відновлення ходів залишаються окремими для кожного профілю, а активні ходи та джерела сповіщень зберігаються.';
+
+  @override
   String get whats_new_503_dictation =>
       'Коли диктування закінчується, текст залишається в чернетці. Виберіть «Продовжити», щоб додати ще, і надішліть, коли будете готові. Служба розпізнавання мовлення все ще може зупинитися після короткої паузи.';
 
@@ -15937,4 +16254,1154 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get dictation_paused_tap_to_continue =>
       'Диктування на паузі — торкніться, щоб продовжити';
+
+  @override
+  String get server_profile_label => 'Профіль сервера';
+
+  @override
+  String get server_profile_switch => 'Перемкнути профіль сервера';
+
+  @override
+  String get server_profile_sheet_title => 'Профілі сервера';
+
+  @override
+  String server_profile_server_default_subtitle(String profile) {
+    return 'Використовувати типовий профіль сервера ($profile)';
+  }
+
+  @override
+  String get server_profile_server_default_hint =>
+      'Використовувати типовий профіль сервера';
+
+  @override
+  String get server_profile_unavailable_current =>
+      'Вибраного профілю більше немає в списку на цьому сервері';
+
+  @override
+  String get server_profile_load_failed =>
+      'Не вдалося завантажити профілі сервера';
+
+  @override
+  String get server_profile_unsupported =>
+      'Цей сервер не підтримує перемикання профілів. Поточне підключення залишається активним.';
+
+  @override
+  String get server_profile_auth_failed =>
+      'Автентифікацію відхилено під час завантаження профілів сервера. Поточне підключення залишається активним.';
+
+  @override
+  String get server_profile_malformed =>
+      'Сервер повернув неочікуваний список профілів. Поточне підключення залишається активним.';
+
+  @override
+  String get server_profile_network_failed =>
+      'Не вдалося зв\'язатися із сервером для завантаження профілів. Поточне підключення залишається активним.';
+
+  @override
+  String get server_profile_save_failed =>
+      'Не вдалося зберегти вибраний профіль сервера.';
+
+  @override
+  String get server_profile_switch_connection => 'Перемкнути підключення';
+
+  @override
+  String get server_profile_saved_connections => 'Збережені підключення';
+
+  @override
+  String get ng_local_title => 'Локальний Hermes';
+
+  @override
+  String get ng_local_run_on_device => 'Запустити Hermes на цьому пристрої';
+
+  @override
+  String get ng_local_run_on_device_subtitle =>
+      'Експериментальний офлайн-чат із локальною моделлю. Без хмарного відкату.';
+
+  @override
+  String get ng_local_experimental_badge => 'Експеримент · Базовий чат';
+
+  @override
+  String get ng_local_experimental_notice =>
+      'Експериментальний текстовий локальний чат без інструментів агента та режиму мислення. Працює лише на передньому плані й ніколи не перемикається на хмарні моделі.';
+
+  @override
+  String get ng_local_single_model_notice =>
+      'Ця експериментальна збірка підтримує лише одну закріплену модель (без каталогу чи пошуку). Вхід до Hugging Face не потрібен.';
+
+  @override
+  String get ng_local_runtime_section => 'Середовище та походження';
+
+  @override
+  String get ng_local_fork_commit => 'Форк Hermes';
+
+  @override
+  String get ng_local_upstream_base => 'База upstream';
+
+  @override
+  String get ng_local_context_window => 'Вікно контексту';
+
+  @override
+  String get ng_local_model_section => 'Закріплена модель';
+
+  @override
+  String get ng_local_model_size_ram_note =>
+      'Розмір завантаження ~639 МБ, але для роботи потрібно значно більше ОЗП (зазвичай ~1,5–1,8 ГіБ у пам\'яті).';
+
+  @override
+  String get ng_local_device_preflight => 'Перевірка пристрою';
+
+  @override
+  String ng_local_ram_summary(String available, String total) {
+    return 'Доступно $available із $total ОЗП';
+  }
+
+  @override
+  String ng_local_storage_summary(String free) {
+    return 'Вільно $free';
+  }
+
+  @override
+  String get ng_local_storage_insufficient =>
+      'Недостатньо вільного місця для завантаження та перевірки моделі.';
+
+  @override
+  String get ng_local_memory_low =>
+      'Мало пам\'яті; генерація може бути повільною або вивантаженою Android.';
+
+  @override
+  String get ng_local_download_model => 'Завантажити модель (~639 МБ)';
+
+  @override
+  String get ng_local_start_without_model => 'Start without a local model';
+
+  @override
+  String get ng_connector_pair => 'Pair this phone';
+
+  @override
+  String get ng_connector_unpair => 'Unpair';
+
+  @override
+  String get ng_connector_pairing => 'Pairing…';
+
+  @override
+  String get ng_connector_relay_missing => 'Relay offline';
+
+  @override
+  String ng_connector_relay_missing_hint(String command) {
+    return 'The Ares push relay is not running on the server. Install it with $command';
+  }
+
+  @override
+  String ng_connector_this_phone(int received, int shown) {
+    return 'This phone receives server push. $received received, $shown shown.';
+  }
+
+  @override
+  String get ng_notify_section_device => 'On this device';
+
+  @override
+  String get ng_notify_section_server => 'Server push';
+
+  @override
+  String get ng_connector_title => 'Hermes Mobile connector';
+
+  @override
+  String get ng_connector_hint =>
+      'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.';
+
+  @override
+  String get ng_connector_checking => 'Checking';
+
+  @override
+  String get ng_connector_paired => 'Paired';
+
+  @override
+  String get ng_connector_not_paired => 'Not paired';
+
+  @override
+  String get ng_connector_not_paired_hint =>
+      'Pair this phone to get notifications from the server, even when Ares is closed.';
+
+  @override
+  String get ng_connector_missing => 'Not installed';
+
+  @override
+  String get ng_connector_unavailable => 'Unavailable';
+
+  @override
+  String get ng_connector_plugin_page => 'Plugin page';
+
+  @override
+  String get ng_connector_announcement => 'Announcement';
+
+  @override
+  String get ng_connector_refresh => 'Refresh';
+
+  @override
+  String ng_connector_relay(String relay, String source) {
+    return 'Relay $relay ($source)';
+  }
+
+  @override
+  String ng_connector_missing_hint(String command) {
+    return 'Install it on the server: $command';
+  }
+
+  @override
+  String ng_local_download_offline(String size) {
+    return 'Download for offline use ~$size';
+  }
+
+  @override
+  String get ng_local_no_model_installed => 'No on-device model installed';
+
+  @override
+  String get ng_local_import_model => 'Import GGUF';
+
+  @override
+  String get ng_local_load_model => 'Load on-device model';
+
+  @override
+  String get ng_local_resume_download => 'Продовжити завантаження';
+
+  @override
+  String get ng_local_pause_download => 'Пауза';
+
+  @override
+  String get ng_local_cancel_download => 'Скасувати';
+
+  @override
+  String get ng_local_retry_download => 'Повторити завантаження';
+
+  @override
+  String get ng_local_delete_model => 'Видалити модель';
+
+  @override
+  String get ng_local_verifying_model => 'Перевірка SHA-256…';
+
+  @override
+  String get ng_local_downloading => 'Завантаження';
+
+  @override
+  String get ng_skate_start => 'Торкніться й катайтеся, поки чекаєте';
+
+  @override
+  String get ng_skate_again => 'Падіння. Торкніться, щоб почати знову';
+
+  @override
+  String get ng_skate_start_desktop =>
+      'Клацніть або натисніть пробіл і катайтеся, поки чекаєте';
+
+  @override
+  String get ng_skate_again_desktop =>
+      'Падіння. Клацніть або натисніть пробіл, щоб почати знову';
+
+  @override
+  String get ng_skate_play => 'Торкніться, щоб грати';
+
+  @override
+  String get ng_skate_play_desktop =>
+      'Клацніть або натисніть пробіл, щоб грати';
+
+  @override
+  String get ng_skate => 'Скейт';
+
+  @override
+  String get ng_skate_subtitle => 'Гра зі скейтбордом на одну кнопку';
+
+  @override
+  String get ng_skate_semantics =>
+      'Гра зі скейтбордом. Торкайтеся, щоб перестрибувати перешкоди.';
+
+  @override
+  String get ng_local_model_ready => 'Модель перевірено на пристрої';
+
+  @override
+  String get ng_local_model_not_downloaded => 'Не завантажено';
+
+  @override
+  String get ng_local_start => 'Запустити локальний Hermes';
+
+  @override
+  String get ng_local_stop => 'Зупинити локальний Hermes';
+
+  @override
+  String get ng_local_use_this_device => 'Використовувати цей пристрій';
+
+  @override
+  String get ng_local_starting => 'Запуск локального Hermes…';
+
+  @override
+  String get ng_local_stopping => 'Зупинка…';
+
+  @override
+  String get ng_local_running_status =>
+      'Працює на пристрої (приватний loopback)';
+
+  @override
+  String get ng_local_stopped_status => 'Зупинено';
+
+  @override
+  String get ng_local_device_account_label => 'Цей пристрій (локальний Hermes)';
+
+  @override
+  String get ng_local_on_device_loopback => 'На пристрої (приватний loopback)';
+
+  @override
+  String get ng_local_resuming_title =>
+      'Запуск локального Hermes на цьому пристрої';
+
+  @override
+  String get ng_local_resuming_body =>
+      'Очікування готовності приватного локального середовища та перевіреної моделі. Хмарний відкат не використовується.';
+
+  @override
+  String get ng_local_open_setup => 'Відкрити налаштування локального Hermes';
+
+  @override
+  String get ng_local_switch_gateway => 'Перемкнути шлюз';
+
+  @override
+  String get ng_local_unsupported_message =>
+      'Локальний Hermes недоступний у цій збірці або на цьому пристрої.';
+
+  @override
+  String get ng_local_badge_on_device => 'На пристрої';
+
+  @override
+  String get ng_local_full_subtitle =>
+      'Запускайте Hermes на цьому телефоні. Спілкуйтеся офлайн із моделлю на пристрої або підключіть хмарного провайдера для інструментів.';
+
+  @override
+  String get ng_local_full_notice =>
+      'Hermes працює на цьому пристрої зі своїми інструментами. Модель на пристрої працює лише з текстом і лише поки Ares відкрито; хмарні моделі можуть використовувати інструменти й працювати у фоні.';
+
+  @override
+  String get ng_local_greeting_checking => 'Hermes працює на цьому пристрої.';
+
+  @override
+  String get ng_local_greeting_provider_required =>
+      'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.';
+
+  @override
+  String get ng_local_greeting_on_device =>
+      'Цей чат використовує модель на пристрої: лише текст, без інструментів, і лише поки Ares відкрито. Виберіть хмарну модель, щоб використовувати інструменти.';
+
+  @override
+  String ng_local_greeting_tools(String model, String toolsets) {
+    return '$model може використовувати тут інструменти: $toolsets.';
+  }
+
+  @override
+  String ng_local_greeting_no_tools(String model) {
+    return 'Для $model тут не ввімкнено інструментів, тому вона відповідає лише текстом.';
+  }
+
+  @override
+  String ng_local_context_tokens(String tokens) {
+    return '$tokens токенів';
+  }
+
+  @override
+  String get ng_model_badge_on_device =>
+      'На пристрої · лише текст · лише на передньому плані';
+
+  @override
+  String ng_model_badge_tools(String toolsets) {
+    return 'Інструменти: $toolsets';
+  }
+
+  @override
+  String get ng_model_badge_no_tools => 'Без інструментів';
+
+  @override
+  String get ng_cloud_providers => 'Хмарні провайдери';
+
+  @override
+  String get ng_cloud_providers_subtitle =>
+      'API-ключі та вхід до провайдерів для Hermes на цьому пристрої';
+
+  @override
+  String get ng_cloud_providers_intro =>
+      'Додайте ключ або увійдіть, щоб Hermes на цьому пристрої міг використовувати хмарні моделі. Введене надсилається прямо до Hermes на цьому пристрої; Ares не зберігає копії.';
+
+  @override
+  String get ng_cloud_api_keys => 'API-ключі';
+
+  @override
+  String get ng_cloud_key_saved => 'Збережено';
+
+  @override
+  String get ng_cloud_key_not_set => 'Не задано';
+
+  @override
+  String ng_cloud_key_title(String provider) {
+    return 'API-ключ $provider';
+  }
+
+  @override
+  String get ng_cloud_key_field => 'API-ключ';
+
+  @override
+  String get ng_cloud_key_save => 'Перевірити й зберегти';
+
+  @override
+  String get ng_cloud_key_remove => 'Видалити ключ';
+
+  @override
+  String ng_cloud_key_saved_toast(String provider) {
+    return 'Ключ $provider збережено';
+  }
+
+  @override
+  String ng_cloud_key_removed_toast(String provider) {
+    return 'Ключ $provider видалено';
+  }
+
+  @override
+  String get ng_cloud_key_rejected =>
+      'Цей ключ відхилено. Перевірте його й спробуйте ще раз.';
+
+  @override
+  String get ng_cloud_key_save_failed =>
+      'Не вдалося зберегти ключ. Нічого не змінено.';
+
+  @override
+  String get ng_cloud_keys_unavailable =>
+      'Не вдалося завантажити ключі провайдерів із Hermes на цьому пристрої.';
+
+  @override
+  String get ng_cloud_no_keys => 'Цей Hermes не показує ключів провайдерів.';
+
+  @override
+  String get ng_cloud_more => 'Більше';
+
+  @override
+  String get ng_cloud_default_model => 'Модель за замовчуванням';
+
+  @override
+  String get ng_cloud_default_model_subtitle =>
+      'Виберіть модель для нових чатів, локальну чи хмарну';
+
+  @override
+  String get ng_onboarding_cloud_title =>
+      'Підключіть хмарного провайдера (необов\'язково)';
+
+  @override
+  String get ng_onboarding_cloud_body =>
+      'Модель на пристрої працює офлайн і лише з текстом. Підключіть хмарного провайдера, щоб Hermes міг використовувати інструменти й працювати у фоні. Це можна зробити пізніше в Налаштування → Локальний Hermes.';
+
+  @override
+  String get ng_onboarding_cloud_connect => 'Підключити хмарного провайдера';
+
+  @override
+  String get ng_onboarding_cloud_skip => 'Пропустити поки';
+
+  @override
+  String get ng_local_background_title =>
+      'Працювати у фоні для хмарних моделей';
+
+  @override
+  String get ng_local_background_subtitle =>
+      'Чати з хмарними моделями працюють далі зі сповіщенням після виходу з Ares. Модель на пристрої працює лише поки Ares відкрито.';
+
+  @override
+  String get ng_local_background_permission_denied =>
+      'Дозвольте сповіщення для Ares, щоб він працював у фоні.';
+
+  @override
+  String get ng_local_background_unavailable =>
+      'Ця збірка поки не може тримати Hermes у фоні.';
+
+  @override
+  String get ng_local_background_failed =>
+      'Не вдалося змінити роботу у фоні. Спробуйте ще раз.';
+
+  @override
+  String get ng_phone_use_title => 'Керування телефоном';
+
+  @override
+  String get ng_phone_use_settings_subtitle =>
+      'Дозволити Hermes (на цьому телефоні або на віддаленому сервері) керувати цим телефоном';
+
+  @override
+  String get ng_phone_use_search_terms =>
+      'керування телефоном спеціальні можливості екран натискання введення календар контакти віддалений сервер';
+
+  @override
+  String get ng_phone_use_unavailable =>
+      'Керування телефоном недоступне на цьому пристрої або в цій збірці Ares.';
+
+  @override
+  String get ng_phone_use_save_failed =>
+      'Не вдалося зберегти налаштування керування телефоном.';
+
+  @override
+  String get ng_phone_use_intro_heading =>
+      'Дозволити Hermes керувати цим телефоном';
+
+  @override
+  String get ng_phone_use_intro_body =>
+      'Hermes може читати екран, натискати й вводити текст, а також користуватися календарем, контактами, чернетками SMS і дзвінків, будильниками, геолокацією, сповіщеннями та буфером обміну — лише поки це увімкнено, лише для дозволених категорій і із запитом підтвердження перед будь-якими змінами. Він ніколи не читає й не вводить паролі та не діє всередині Ares.';
+
+  @override
+  String get ng_phone_use_intro_body_ios =>
+      'Hermes може перевіряти календар і контакти, визначати ваше місцезнаходження, відкривати посилання й додатки, готувати чернетки повідомлень і дзвінків та користуватися буфером обміну — лише поки це увімкнено, лише для дозволених категорій і із запитом підтвердження перед будь-якими змінами.';
+
+  @override
+  String get ng_phone_use_intro_servers =>
+      'Hermes на пристрої: працює одразу, нічого встановлювати не потрібно. Патч client-toolsets і плагін ares_phone вже вбудовані.\nВіддалений сервер Hermes: потрібні патч client-toolsets і плагін ares_phone на сервері.';
+
+  @override
+  String get ng_phone_use_intro_servers_ios =>
+      'Віддалений сервер Hermes: потрібні патч client-toolsets і плагін ares_phone на сервері.';
+
+  @override
+  String get ng_phone_use_remote_guide_link =>
+      'Як налаштувати керування телефоном на віддаленому сервері Hermes';
+
+  @override
+  String get ng_phone_use_master_on =>
+      'Увімкнено. Нові чати можуть використовувати вибрані нижче категорії.';
+
+  @override
+  String get ng_phone_use_master_off =>
+      'Вимкнено. Hermes не може використовувати цей телефон.';
+
+  @override
+  String get ng_phone_use_section_android_access => 'Доступ Android';
+
+  @override
+  String get ng_phone_use_section_permissions => 'Дозволи';
+
+  @override
+  String get ng_phone_use_reset_disclosures => 'Скинути згоди';
+
+  @override
+  String get ng_phone_use_section_categories =>
+      'Що може використовувати Hermes';
+
+  @override
+  String get ng_phone_use_section_activity => 'Активність';
+
+  @override
+  String get ng_phone_use_clear_activity => 'Очистити';
+
+  @override
+  String get ng_phone_use_no_activity => 'Дій на телефоні ще не було.';
+
+  @override
+  String get ng_phone_use_allow_without_asking => 'Дозволяти без запиту';
+
+  @override
+  String get ng_phone_use_access_open => 'Відкрити';
+
+  @override
+  String get ng_phone_use_status_on => 'Увімк.';
+
+  @override
+  String get ng_phone_use_status_granted => 'Надано';
+
+  @override
+  String get ng_phone_use_access_a11y_title => 'Служба спеціальних можливостей';
+
+  @override
+  String get ng_phone_use_access_a11y_fix =>
+      'Потрібна для читання й керування екраном. Увімкніть «Ares phone use».';
+
+  @override
+  String get ng_phone_use_access_notifications_title => 'Доступ до сповіщень';
+
+  @override
+  String get ng_phone_use_access_notifications_fix =>
+      'Необов’язково: потрібен лише для читання сповіщень.';
+
+  @override
+  String get ng_phone_use_access_calendar_title => 'Дозвіл на календар';
+
+  @override
+  String get ng_phone_use_access_calendar_fix =>
+      'Необов’язково: потрібен для читання подій.';
+
+  @override
+  String get ng_phone_use_access_contacts_title => 'Дозвіл на контакти';
+
+  @override
+  String get ng_phone_use_access_contacts_fix =>
+      'Необов’язково: потрібен для пошуку контактів.';
+
+  @override
+  String get ng_phone_use_access_location_title => 'Дозвіл на геолокацію';
+
+  @override
+  String get ng_phone_use_access_location_fix =>
+      'Необов’язково: потрібен для місцезнаходження.';
+
+  @override
+  String get ng_phone_use_location_precise => 'Точна';
+
+  @override
+  String get ng_phone_use_location_approximate => 'Приблизна';
+
+  @override
+  String get ng_phone_use_cat_screen_read_title => 'Читання екрана';
+
+  @override
+  String get ng_phone_use_cat_screen_read_desc =>
+      'Вміст екрана та знімки екрана (потрібна служба спецможливостей)';
+
+  @override
+  String get ng_phone_use_cat_screen_control_title => 'Керування екраном';
+
+  @override
+  String get ng_phone_use_cat_screen_control_desc =>
+      'Натискання, введення тексту, свайпи, прокручування, «Назад»/«Додому»';
+
+  @override
+  String get ng_phone_use_cat_apps_title => 'Відкриття додатків і посилань';
+
+  @override
+  String get ng_phone_use_cat_apps_desc =>
+      'Запуск додатків за назвою, відкриття вебпосилань';
+
+  @override
+  String get ng_phone_use_cat_apps_desc_ios =>
+      'Відкриття додатків за URL-схемою та вебпосилань';
+
+  @override
+  String get ng_phone_use_cat_calendar_title => 'Календар';
+
+  @override
+  String get ng_phone_use_cat_calendar_desc =>
+      'Читання подій; нові події відкриваються у календарі для збереження';
+
+  @override
+  String get ng_phone_use_cat_contacts_title => 'Контакти';
+
+  @override
+  String get ng_phone_use_cat_contacts_desc =>
+      'Пошук імен, номерів і адрес пошти';
+
+  @override
+  String get ng_phone_use_cat_messaging_title => 'Чернетки SMS і дзвінків';
+
+  @override
+  String get ng_phone_use_cat_messaging_desc =>
+      'Відкриває чернетку або набір номера; ви самі натискаєте Надіслати/Подзвонити';
+
+  @override
+  String get ng_phone_use_cat_alarms_title => 'Будильники й таймери';
+
+  @override
+  String get ng_phone_use_cat_alarms_desc =>
+      'Відкриває додаток «Годинник» із будильником або таймером';
+
+  @override
+  String get ng_phone_use_cat_location_title => 'Геолокація';
+
+  @override
+  String get ng_phone_use_cat_location_desc =>
+      'Останнє відоме місцезнаходження (GPS не вмикається)';
+
+  @override
+  String get ng_phone_use_cat_location_desc_ios =>
+      'Разове визначення під час користування (без фонового стеження)';
+
+  @override
+  String get ng_phone_use_cat_notifications_title => 'Сповіщення';
+
+  @override
+  String get ng_phone_use_cat_notifications_desc =>
+      'Читання поточних сповіщень (потрібен доступ до сповіщень)';
+
+  @override
+  String get ng_phone_use_cat_clipboard_title => 'Буфер обміну';
+
+  @override
+  String get ng_phone_use_cat_clipboard_desc => 'Читання й копіювання тексту';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_title =>
+      'Повідомлення про доступ до спецможливостей';
+
+  @override
+  String get ng_phone_use_disclosure_accessibility_body =>
+      'Коли ви просите Hermes прочитати екран або керувати ним, Ares використовує спеціальні можливості Android, щоб читати текст на екрані, інтерактивні елементи, назву активного додатка та (за запитом) знімки екрана, а також виконувати натискання, введення тексту, свайпи, прокручування й навігацію. Поля паролів і екрани самого Ares завжди заблоковано.';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_title =>
+      'Повідомлення про доступ до сповіщень';
+
+  @override
+  String get ng_phone_use_disclosure_notifications_body =>
+      'Коли ви просите Hermes перевірити сповіщення, Ares читає лише активні зараз сповіщення. Сповіщення ніколи не буферизуються й не збираються у фоні.';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_title =>
+      'Повідомлення про доступ до календаря';
+
+  @override
+  String get ng_phone_use_disclosure_calendar_body =>
+      'Коли ви просите Hermes перевірити розклад, Ares читає події з календаря пристрою (лише читання; створення події відкриває додаток календаря, щоб ви зберегли її самі).';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_title =>
+      'Повідомлення про доступ до контактів';
+
+  @override
+  String get ng_phone_use_disclosure_contacts_body =>
+      'Коли ви просите Hermes знайти контакт, Ares шукає імена, номери телефонів і адреси електронної пошти на вашому пристрої.';
+
+  @override
+  String get ng_phone_use_disclosure_location_title =>
+      'Повідомлення про доступ до геолокації';
+
+  @override
+  String get ng_phone_use_disclosure_location_body =>
+      'Коли ви питаєте у Hermes своє місцезнаходження, Ares читає останні відомі координати пристрою (без увімкнення безперервного GPS-стеження).';
+
+  @override
+  String get ng_phone_use_disclosure_location_body_ios =>
+      'Коли ви питаєте у Hermes своє місцезнаходження, Ares робить разовий запит координат під час користування додатком (без безперервного або фонового стеження).';
+
+  @override
+  String get ng_phone_use_disclosure_usage_note =>
+      'Як використовуються ці дані: доступ відбувається лише тоді, коли увімкнено «Керування телефоном» і відповідну категорію, і лише для виконання вашого запиту. Дані надсилаються лише на підключений сервер Hermes (або обробляються локально на пристрої) і не передаються Ares третім сторонам.';
+
+  @override
+  String get ng_phone_use_disclosure_not_now => 'Не зараз';
+
+  @override
+  String get ng_phone_use_disclosure_agree => 'Погодитися й продовжити';
+
+  @override
+  String get ng_phone_use_remote_guide_title =>
+      'Налаштування віддаленого сервера';
+
+  @override
+  String get ng_phone_use_remote_guide_open_github => 'Відкрити на GitHub';
+
+  @override
+  String get ng_phone_use_remote_guide_browser_error =>
+      'Не вдалося відкрити браузер.';
+
+  @override
+  String get ng_phone_use_remote_guide_load_error =>
+      'Не вдалося завантажити посібник із налаштування.';
+
+  @override
+  String get ng_phone_use_approval_title => 'Дозволити цю дію на телефоні?';
+
+  @override
+  String ng_phone_use_desc_tap_element(String elementId) {
+    return 'Натиснути на елемент $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_element(String elementId) {
+    return 'Утримувати елемент $elementId';
+  }
+
+  @override
+  String ng_phone_use_desc_tap_at(String x, String y) {
+    return 'Натиснути в точці ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_long_press_at(String x, String y) {
+    return 'Утримувати в точці ($x, $y)';
+  }
+
+  @override
+  String ng_phone_use_desc_type(int count, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ввести $count символів: «$text»',
+      many: 'Ввести $count символів: «$text»',
+      few: 'Ввести $count символи: «$text»',
+      one: 'Ввести $count символ: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2) {
+    return 'Свайп від ($x1, $y1) до ($x2, $y2)';
+  }
+
+  @override
+  String ng_phone_use_desc_scroll(String direction) {
+    return 'Прокрутити: $direction';
+  }
+
+  @override
+  String ng_phone_use_desc_navigate(String action) {
+    return 'Натиснути $action';
+  }
+
+  @override
+  String ng_phone_use_desc_open_app(String app) {
+    return 'Відкрити додаток «$app»';
+  }
+
+  @override
+  String ng_phone_use_desc_open_url(String url) {
+    return 'Відкрити $url';
+  }
+
+  @override
+  String ng_phone_use_desc_calendar_create(String title) {
+    return 'Відкрити календар із «$title» (збереження підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_sms_draft(String recipient) {
+    return 'Відкрити чернетку SMS для $recipient (надсилання підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_call_draft(String number) {
+    return 'Відкрити набір номера $number (виклик підтверджуєте ви)';
+  }
+
+  @override
+  String ng_phone_use_desc_timer(String seconds) {
+    return 'Запустити таймер на $seconds с';
+  }
+
+  @override
+  String get ng_phone_use_desc_show_alarms => 'Показати будильники';
+
+  @override
+  String ng_phone_use_desc_set_alarm(String time) {
+    return 'Встановити будильник на $time';
+  }
+
+  @override
+  String ng_phone_use_desc_clipboard_write(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Скопіювати $count символів у буфер обміну',
+      many: 'Скопіювати $count символів у буфер обміну',
+      few: 'Скопіювати $count символи у буфер обміну',
+      one: 'Скопіювати $count символ у буфер обміну',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_phone_use_desc_generic(String tool) {
+    return 'Виконати $tool';
+  }
+
+  @override
+  String get ng_desktop_local_error_not_installed =>
+      'Hermes ще не встановлено на цьому комп’ютері.';
+
+  @override
+  String ng_desktop_local_error_exited(String code) {
+    return 'Hermes завершився під час запуску (код виходу $code).';
+  }
+
+  @override
+  String ng_desktop_local_error_crashed(String code) {
+    return 'Hermes несподівано зупинився (код виходу $code).';
+  }
+
+  @override
+  String get ng_desktop_local_error_health_timeout =>
+      'Hermes надто довго переходив у стан готовності.';
+
+  @override
+  String get ng_desktop_local_error_spawn_failed =>
+      'Не вдалося запустити Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_account_label =>
+      'Цей комп’ютер (локальний Hermes)';
+
+  @override
+  String get ng_desktop_local_run_on_computer =>
+      'Запустити Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_run_subtitle =>
+      'Встановіть і запустіть Hermes локально з локальними моделями або хмарними провайдерами.';
+
+  @override
+  String get ng_desktop_local_badge_computer => 'Цей комп’ютер';
+
+  @override
+  String get ng_desktop_local_use_this_computer =>
+      'Використовувати цей комп’ютер';
+
+  @override
+  String ng_desktop_local_running_on_port(String port) {
+    return 'Працює на цьому комп’ютері (порт $port)';
+  }
+
+  @override
+  String get ng_desktop_local_resuming_title =>
+      'Запуск локального Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_resuming_body =>
+      'Очікування готовності локального Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac =>
+      'Підключитися до Hermes на цьому Mac';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_subtitle =>
+      'Знайти панель керування Hermes, яка вже працює на цьому комп’ютері (порт 9119).';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_not_found =>
+      'Панель керування Hermes на localhost порт 9119 не знайдено. Спочатку запустіть Hermes на цьому комп’ютері, а потім спробуйте знову.';
+
+  @override
+  String get ng_desktop_local_connect_this_mac_found =>
+      'Знайдено Hermes на localhost порт 9119.';
+
+  @override
+  String get ng_desktop_local_hermes_section => 'Hermes на цьому комп’ютері';
+
+  @override
+  String get ng_desktop_local_notice =>
+      'Ares керує приватною інсталяцією Hermes у власній теці, окремо від будь-якої наявної інсталяції Hermes на цьому комп’ютері.';
+
+  @override
+  String get ng_desktop_local_checking =>
+      'Перевірка локальної інсталяції Hermes…';
+
+  @override
+  String get ng_desktop_local_not_installed => 'Не встановлено';
+
+  @override
+  String get ng_desktop_local_not_installed_body =>
+      'Завантажити та встановити останній офіційний випуск Hermes у приватну теку Ares.';
+
+  @override
+  String get ng_desktop_local_install => 'Встановити Hermes';
+
+  @override
+  String get ng_desktop_local_installing => 'Встановлення Hermes…';
+
+  @override
+  String get ng_desktop_local_updating => 'Оновлення Hermes…';
+
+  @override
+  String get ng_desktop_local_cancel_install => 'Скасувати';
+
+  @override
+  String ng_desktop_local_installed_version(String version) {
+    return 'Встановлено (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_installed_unknown => 'Встановлено';
+
+  @override
+  String ng_desktop_local_update_available(String version) {
+    return 'Доступне оновлення (v$version)';
+  }
+
+  @override
+  String get ng_desktop_local_update => 'Оновити';
+
+  @override
+  String get ng_desktop_local_install_failed => 'Помилка встановлення';
+
+  @override
+  String ng_desktop_local_install_failed_code(String code) {
+    return 'Помилка встановлення (код виходу $code)';
+  }
+
+  @override
+  String get ng_desktop_local_retry_install => 'Спробувати знову';
+
+  @override
+  String get ng_desktop_local_view_log => 'Переглянути журнал';
+
+  @override
+  String get ng_desktop_local_log_title => 'Журнали локального Hermes';
+
+  @override
+  String get ng_desktop_local_log_install_tab => 'Інсталятор';
+
+  @override
+  String get ng_desktop_local_log_server_tab => 'Сервер';
+
+  @override
+  String get ng_desktop_local_log_empty => 'Виводу журналу ще немає.';
+
+  @override
+  String get ng_desktop_local_log_copied => 'Журнал скопійовано';
+
+  @override
+  String get ng_desktop_local_models_section => 'Локальні моделі';
+
+  @override
+  String get ng_desktop_local_models_start_hint =>
+      'Запустіть локальний Hermes вище, щоб перевірити сумісність обладнання, завантажити моделі та керувати локальним сервером моделей.';
+
+  @override
+  String get ng_desktop_local_models_unavailable =>
+      'Ця версія Hermes не підтримує API локальних моделей. Оновіть Hermes, щоб керувати ними тут.';
+
+  @override
+  String get ng_desktop_local_hardware_title => 'Обладнання та рушій';
+
+  @override
+  String ng_desktop_local_hardware_unified(String vram) {
+    return 'Об’єднана пам’ять: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_vram(String vram) {
+    return 'Пам’ять GPU: $vram';
+  }
+
+  @override
+  String ng_desktop_local_hardware_ram(String available, String total) {
+    return 'Системна ОЗП: $available вільно з $total';
+  }
+
+  @override
+  String ng_desktop_local_engine_installed(String backend) {
+    return 'Рушій локальних моделей готовий ($backend)';
+  }
+
+  @override
+  String get ng_desktop_local_engine_not_installed =>
+      'Рушій локальних моделей ще не встановлено';
+
+  @override
+  String get ng_desktop_local_engine_install => 'Встановити рушій';
+
+  @override
+  String get ng_desktop_local_server_running => 'Сервер моделей працює';
+
+  @override
+  String get ng_desktop_local_server_stopped => 'Сервер моделей зупинено';
+
+  @override
+  String get ng_desktop_local_server_start => 'Запустити сервер';
+
+  @override
+  String get ng_desktop_local_server_stop => 'Зупинити сервер';
+
+  @override
+  String get ng_desktop_local_catalog_section => 'Каталог моделей';
+
+  @override
+  String get ng_desktop_local_catalog_empty =>
+      'Немає доступних моделей у каталозі.';
+
+  @override
+  String get ng_desktop_local_custom_models_section =>
+      'Завантажені та імпортовані моделі';
+
+  @override
+  String get ng_desktop_local_phone_section => 'Невеликі моделі';
+
+  @override
+  String ng_desktop_local_phone_ram(String ram) {
+    return 'ОЗП $ram';
+  }
+
+  @override
+  String get ng_desktop_local_phone_tools => 'Інструменти';
+
+  @override
+  String get ng_desktop_local_phone_chat => 'Лише простий чат';
+
+  @override
+  String get ng_desktop_local_pill_recommended => 'Рекомендовано';
+
+  @override
+  String get ng_desktop_local_pill_active => 'Активна';
+
+  @override
+  String get ng_desktop_local_pill_loaded => 'Завантажена в пам’ять';
+
+  @override
+  String get ng_desktop_local_pill_downloaded => 'Завантажена';
+
+  @override
+  String get ng_desktop_local_pill_too_big => 'Надто велика';
+
+  @override
+  String get ng_desktop_local_pill_needs_ram => 'Використовує ОЗП';
+
+  @override
+  String get ng_desktop_local_pill_fits_gpu => 'Вміщається в GPU';
+
+  @override
+  String get ng_desktop_local_pill_vision => 'Зір';
+
+  @override
+  String get ng_desktop_local_pill_needs_engine => 'Потрібне оновлення рушія';
+
+  @override
+  String get ng_desktop_local_action_download => 'Завантажити';
+
+  @override
+  String get ng_desktop_local_action_activate => 'Активувати';
+
+  @override
+  String get ng_desktop_local_action_eject => 'Вивантажити';
+
+  @override
+  String get ng_desktop_local_action_delete => 'Видалити';
+
+  @override
+  String ng_desktop_local_delete_confirm(String model) {
+    return 'Видалити $model із цього комп’ютера?';
+  }
+
+  @override
+  String get ng_desktop_local_job_paused => 'Призупинено';
+
+  @override
+  String get ng_desktop_local_hf_section => 'Пошук GGUF на Hugging Face';
+
+  @override
+  String get ng_desktop_local_hf_hint =>
+      'Пошук моделей GGUF (наприклад, Qwen3, Llama, Gemma)…';
+
+  @override
+  String get ng_desktop_local_hf_search => 'Шукати';
+
+  @override
+  String get ng_desktop_local_hf_no_results =>
+      'Відповідних репозиторіїв GGUF не знайдено.';
+
+  @override
+  String ng_desktop_local_hf_files_title(String repo) {
+    return 'Файли GGUF у $repo';
+  }
+
+  @override
+  String get ng_desktop_local_hf_no_files =>
+      'У цьому репозиторії не знайдено придатних файлів GGUF.';
+
+  @override
+  String get ng_desktop_local_sideload_title =>
+      'Імпортувати локальний файл GGUF';
+
+  @override
+  String get ng_desktop_local_sideload_subtitle =>
+      'Зареєструвати наявний на цьому комп’ютері файл .gguf за можливості без копіювання.';
+
+  @override
+  String get ng_desktop_local_sideload_button => 'Імпортувати GGUF';
+
+  @override
+  String ng_desktop_local_sideload_success(String model) {
+    return 'Імпортовано: $model';
+  }
 }

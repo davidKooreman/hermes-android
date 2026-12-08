@@ -434,7 +434,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Bots'), findsOneWidget);
+      expect(find.text('Agents'), findsOneWidget);
     },
   );
 }

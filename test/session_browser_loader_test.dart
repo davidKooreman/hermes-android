@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/session_browser_loader.dart';
+import 'package:hermes_android/core/utils/session_sources.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -54,29 +54,6 @@ void main() {
         'cron_job-1_20261024_123456',
         'compressed-tip',
       ]);
-      for (final filter in WorkspaceChatsFilter.values) {
-        final human = filterChats(
-          sessions: rows,
-          filter: filter,
-          query: 'cron',
-        );
-        expect(human.any(isCronSession), isFalse, reason: filter.name);
-        final crons = filterChats(
-          sessions: rows,
-          filter: filter,
-          kind: WorkspaceSessionKind.crons,
-        );
-        expect(crons.every(isCronSession), isTrue, reason: filter.name);
-      }
-      for (final view in WorkspaceSessionView.values) {
-        expect(
-          filterWorkspaceSessions(
-            sessions: rows,
-            view: view,
-          ).any(isCronSession),
-          isFalse,
-        );
-      }
     },
   );
 

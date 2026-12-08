@@ -1,0 +1,8 @@
+name: ares-push-relay
+label: Ares push relay
+kind: standalone
+version: "0.1.0"
+manifest_version: 2
+requires_hermes: ">=0.23.6"
+description: "Loopback push relay for hermes-mobile-app-connector that delivers its sealed notifications to Ares over UnifiedPush/Web Push (VAPID). The relay process binds 127.0.0.1:8651 only and never sees notification text: previews stay AES-256-GCM sealed with the connector's preview key end to end. Authenticated dashboard routes under /api/plugins/ares-push-relay/ let a signed-in Ares register its push endpoint. No hooks, no tools, no telemetry."
+author: Sam Russell

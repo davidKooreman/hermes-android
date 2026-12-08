@@ -3,11 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -87,8 +85,7 @@ class _Gateway extends NextGenGateway {
 }
 
 class _Routes {
-  _Routes(this.ng, this.tester);
-  final bool ng;
+  _Routes(this.tester);
   final WidgetTester tester;
   final conn = SavedConnection(
     id: 'drafts',
@@ -99,10 +96,8 @@ class _Routes {
   );
   final reads = _Reads();
   late final gateway = _Gateway(conn, reads);
-  final owner = GatewayTurnApplicationController();
   final chats = <NgChatController>[];
-  Finder get field =>
-      find.byKey(Key(ng ? 'ng-composer-field' : 'chat-message-composer'));
+  Finder get field => find.byKey(const Key('ng-composer-field'));
   String get text => tester.widget<TextField>(field).controller!.text;
   String currentKey = '';
   Future<void> frames() async {
@@ -112,84 +107,41 @@ class _Routes {
   }
 
   Future<void> open(String id, {bool fresh = false}) async {
-    currentKey = id;
-    late final Widget home;
-    if (ng) {
-      final chat = NgChatController(gateway, sessionId: fresh ? null : id);
-      if (!fresh) {
-        chat.items.addAll([
-          NgUserItem('1', 'first'),
-          NgAssistantItem('2')..text = 'not a prompt',
-          NgUserItem('3', 'second'),
-        ]);
-      }
-      currentKey = chat.draftKey;
-      chats.add(chat);
-      home = NgScope(
-        connManager: ConnectionManager(await SharedPreferences.getInstance()),
-        gateway: gateway,
-        connections: [conn],
-        switchTo: (_) async {},
-        addGateway: () async {},
-        signOut: (_) async {},
-        reload: () async {},
-        signInAgain: () async {},
-        child: NgChatView(
-          key: ObjectKey(chat),
-          chat: chat,
-          onOpenSidebar: () {},
-          onNewChat: () {},
-        ),
-      );
-    } else {
-      home = ChatScreen(
-        key: ValueKey(id),
-        connection: conn,
-        turnApplicationController: owner,
-        testApiClient: ApiClient(
-          baseUrl: conn.baseUrl,
-          apiKey: '',
-          httpClient: MockClient((req) async {
-            expectSync(req.method, 'GET');
-            return reads.answer(req.url.path);
-          }),
-        ),
-        session: Session(
-          id: id,
-          title: id,
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: fresh,
-        ),
-      );
+    final chat = NgChatController(gateway, sessionId: fresh ? null : id);
+    if (!fresh) {
+      chat.items.addAll([
+        NgUserItem('1', 'first'),
+        NgAssistantItem('2')..text = 'not a prompt',
+        NgUserItem('3', 'second'),
+      ]);
     }
+    currentKey = chat.draftKey;
+    chats.add(chat);
+    final home = NgScope(
+      connManager: ConnectionManager(await SharedPreferences.getInstance()),
+      gateway: gateway,
+      connections: [conn],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: NgChatView(
+        key: ObjectKey(chat),
+        chat: chat,
+        onOpenSidebar: () {},
+        onNewChat: () {},
+      ),
+    );
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ng ? nextGenTheme(Brightness.light, NextGenLook.instance) : null,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
         home: home,
       ),
     );
     await frames();
-  }
-
-  Future<void> pick() async {
-    await tester.tap(find.text('Recover a text draft'));
-    await frames();
-    await tester.tap(find.text('gone').last);
-    await frames();
-  }
-
-  Future<void> seed() async {
-    await open('gone');
-    await tester.enterText(field, '  keep me\n');
-    await open('fresh', fresh: true);
-    expect(text, isEmpty);
   }
 
   Future<void> close() async {
@@ -198,109 +150,102 @@ class _Routes {
     for (final chat in chats) {
       chat.dispose();
     }
-    if (ng) gateway.dispose();
-    await owner.close();
+    gateway.dispose();
   }
 }
 
 void main() {
   setUp(mockChatImageRecovery);
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
-  for (final ng in [false, true]) {
-    final shell = ng ? 'NextGen' : 'Classic';
-    testWidgets('$shell: a saved chat keeps its own draft across a switch', (
-      tester,
-    ) async {
-      final r = _Routes(ng, tester);
-      await r.open('a');
-      await tester.enterText(r.field, 'for a');
-      // No wait: the leaving composer saves on its way out.
-      await r.open('b');
-      expect(r.text, isEmpty);
-      await tester.enterText(r.field, 'for b');
-      await r.open('a');
-      expect(r.text, 'for a');
-      await r.open('b');
-      expect(r.text, 'for b');
-      await r.close();
-    });
-    testWidgets(
-      '$shell: text typed in a new chat is there in the next new chat',
-      (tester) async {
-        final r = _Routes(ng, tester);
-        await r.open('n1', fresh: true);
-        final first = r.currentKey;
-        await tester.enterText(r.field, 'half a thought\nsecond line ');
-        await r.open('a');
-        expect(r.text, isEmpty, reason: 'a saved chat never takes it');
-        await r.open('n2', fresh: true);
-        expect(r.text, 'half a thought\nsecond line ');
-        expect(r.currentKey, isNot(first));
-        expect(
-          await ComposerDraftStore.read(
-            connectionId: 'drafts',
-            sessionId: r.currentKey,
-          ),
-          'half a thought\nsecond line ',
-        );
-        expect(
-          await ComposerDraftStore.read(
-            connectionId: 'drafts',
-            sessionId: first,
-          ),
-          isNull,
-          reason: 'moved, not copied',
-        );
-        expect(find.text('Recover a text draft'), findsNothing);
-        // And again: it keeps following the user until it is sent or cleared.
-        await r.open('a');
-        await r.open('n3', fresh: true);
-        expect(r.text, 'half a thought\nsecond line ');
-        await r.close();
-      },
-    );
-    testWidgets('$shell: a cleared new-chat draft does not come back', (
-      tester,
-    ) async {
-      final r = _Routes(ng, tester);
+  testWidgets('NextGen: a saved chat keeps its own draft across a switch', (
+    tester,
+  ) async {
+    final r = _Routes(tester);
+    await r.open('a');
+    await tester.enterText(r.field, 'for a');
+    // No wait: the leaving composer saves on its way out.
+    await r.open('b');
+    expect(r.text, isEmpty);
+    await tester.enterText(r.field, 'for b');
+    await r.open('a');
+    expect(r.text, 'for a');
+    await r.open('b');
+    expect(r.text, 'for b');
+    await r.close();
+  });
+  testWidgets(
+    'NextGen: text typed in a new chat is there in the next new chat',
+    (tester) async {
+      final r = _Routes(tester);
       await r.open('n1', fresh: true);
-      await tester.enterText(r.field, 'never mind');
-      await r.frames();
-      await tester.enterText(r.field, '');
+      final first = r.currentKey;
+      await tester.enterText(r.field, 'half a thought\nsecond line ');
       await r.open('a');
+      expect(r.text, isEmpty, reason: 'a saved chat never takes it');
       await r.open('n2', fresh: true);
-      expect(r.text, isEmpty);
-      await r.close();
-    });
-    testWidgets('$shell: a new-chat draft survives an app restart', (
-      tester,
-    ) async {
-      final first = _Routes(ng, tester);
-      await first.open('n1', fresh: true);
-      await tester.enterText(first.field, 'before restart');
-      await first.close();
-      final prefs = await SharedPreferences.getInstance();
-      SharedPreferences.setMockInitialValues({
-        for (final key in prefs.getKeys()) key: prefs.get(key)!,
-      });
-      final second = _Routes(ng, tester);
-      await second.open('n2', fresh: true);
-      expect(second.text, 'before restart');
-      await second.close();
-    });
-    testWidgets('$shell: a saved chat draft is not moved into a new chat', (
-      tester,
-    ) async {
-      final r = _Routes(ng, tester);
+      expect(r.text, 'half a thought\nsecond line ');
+      expect(r.currentKey, isNot(first));
+      expect(
+        await ComposerDraftStore.read(
+          connectionId: 'drafts',
+          sessionId: r.currentKey,
+        ),
+        'half a thought\nsecond line ',
+      );
+      expect(
+        await ComposerDraftStore.read(connectionId: 'drafts', sessionId: first),
+        isNull,
+        reason: 'moved, not copied',
+      );
+      expect(find.text('Recover a text draft'), findsNothing);
+      // And again: it keeps following the user until it is sent or cleared.
       await r.open('a');
-      await tester.enterText(r.field, 'stays in a');
-      await r.open('n1', fresh: true);
-      expect(r.text, isEmpty);
-      await r.open('a');
-      expect(r.text, 'stays in a');
+      await r.open('n3', fresh: true);
+      expect(r.text, 'half a thought\nsecond line ');
       await r.close();
+    },
+  );
+  testWidgets('NextGen: a cleared new-chat draft does not come back', (
+    tester,
+  ) async {
+    final r = _Routes(tester);
+    await r.open('n1', fresh: true);
+    await tester.enterText(r.field, 'never mind');
+    await r.frames();
+    await tester.enterText(r.field, '');
+    await r.open('a');
+    await r.open('n2', fresh: true);
+    expect(r.text, isEmpty);
+    await r.close();
+  });
+  testWidgets('NextGen: a new-chat draft survives an app restart', (
+    tester,
+  ) async {
+    final first = _Routes(tester);
+    await first.open('n1', fresh: true);
+    await tester.enterText(first.field, 'before restart');
+    await first.close();
+    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      for (final key in prefs.getKeys()) key: prefs.get(key)!,
     });
-  }
+    final second = _Routes(tester);
+    await second.open('n2', fresh: true);
+    expect(second.text, 'before restart');
+    await second.close();
+  });
+  testWidgets('NextGen: a saved chat draft is not moved into a new chat', (
+    tester,
+  ) async {
+    final r = _Routes(tester);
+    await r.open('a');
+    await tester.enterText(r.field, 'stays in a');
+    await r.open('n1', fresh: true);
+    expect(r.text, isEmpty);
+    await r.open('a');
+    expect(r.text, 'stays in a');
+    await r.close();
+  });
 
   SavedConnection account(String host, String profile) => SavedConnection(
     id: 'same',
@@ -416,7 +361,11 @@ void main() {
     next = await fresh();
     expect(await ComposerDraftStore.newChatDraftFor(next.draftHandle), isNull);
     expect(
-      await ComposerDraftStore.read(connectionId: 'same', sessionId: 'mob-1'),
+      await ComposerDraftStore.read(
+        connectionId: 'same',
+        profile: 'work',
+        sessionId: 'mob-1',
+      ),
       'a follow-up being typed',
     );
     await next.close();

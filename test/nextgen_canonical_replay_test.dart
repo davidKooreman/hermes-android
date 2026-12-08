@@ -7,6 +7,7 @@
 // Every frame, replay reply and snapshot watermark here was produced by the
 // backend itself (`tools/capture_canonical_replay_fixture.py`).
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -28,7 +29,13 @@ Future<void> _settle() => pumpEventQueue(times: 100);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   final sid = fixtureSessionId;
   final processEpoch = canonicalFixture()['process_epoch'] as String;

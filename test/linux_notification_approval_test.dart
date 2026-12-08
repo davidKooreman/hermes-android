@@ -6,14 +6,13 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/notification_approval_authority.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/inert_turn_application_session.dart';
 import 'support/recording_turn_notification_sink.dart';
 
 class _MemoryCredentialStore implements CredentialStore {
@@ -26,21 +25,6 @@ class _MemoryCredentialStore implements CredentialStore {
   String? readCached(String key) => _values[key];
   @override
   Future<void> write(String key, String value) async => _values[key] = value;
-}
-
-/// The owner a notification answer reaches: records exactly what it was
-/// asked to answer.
-class _Owner extends InertTurnApplicationSession {
-  final answers = <(String, String, String?)>[];
-  @override
-  Future<bool> tryRespondToApproval({
-    required String sessionId,
-    required String choice,
-    String? requestId,
-  }) async {
-    answers.add((sessionId, choice, requestId));
-    return true;
-  }
 }
 
 /// What flutter_local_notifications_linux delivers for a pressed action
@@ -59,10 +43,14 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     pendingNotificationApprovals.value = const [];
+    nextGenNotificationAnswer.value = null;
+    nextGenOpenRequest.value = null;
   });
 
   tearDown(() {
     pendingNotificationApprovals.value = const [];
+    nextGenNotificationAnswer.value = null;
+    nextGenOpenRequest.value = null;
     notificationResponseHandler = null;
     debugDefaultTargetPlatformOverride = null;
   });
@@ -124,15 +112,25 @@ void main() {
         final saved = manager.getConnections();
         final target = saved.firstWhere((c) => c.gatewayProfile == 'beta');
         final sibling = saved.firstWhere((c) => c.gatewayProfile == 'alpha');
-        final owners = <String, _Owner>{};
-        final controller = GatewayTurnApplicationController(
-          sessionFactory: (c) => owners[c.id] ??= _Owner(),
+        final routed = <String, List<(String, String, String)>>{};
+        void captureAnswer() {
+          final answer = nextGenNotificationAnswer.value;
+          if (answer == null) return;
+          routed.putIfAbsent(answer.connectionId, () => []).add((
+            answer.sessionId ?? '',
+            answer.choice,
+            answer.requestId,
+          ));
+          nextGenNotificationAnswer.value = null;
+        }
+
+        nextGenNotificationAnswer.addListener(captureAnswer);
+        addTearDown(
+          () => nextGenNotificationAnswer.removeListener(captureAnswer),
         );
-        addTearDown(controller.close);
         await tester.pumpWidget(
           HermesApp(
             connManager: manager,
-            turnApplicationController: controller,
             notifications: TurnNotificationService(
               sink: RecordingTurnNotificationSink(),
             ),
@@ -147,8 +145,8 @@ void main() {
           }
         }
 
-        List<(String, String, String?)> answers(String id) =>
-            owners[id]?.answers ?? const [];
+        List<(String, String, String)> answers(String id) =>
+            routed[id] ?? const [];
         Map<String, Object?> payload(
           String request, {
           String? connectionId,

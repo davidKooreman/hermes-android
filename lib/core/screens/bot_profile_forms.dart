@@ -8,6 +8,8 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../bots/pantheon.dart';
+import '../bots/pantheon_picker.dart';
 import '../l10n/l10n.dart';
 import '../services/remote_workspace.dart';
 import '../theme/hermes_theme.dart';
@@ -388,7 +390,14 @@ class BotAvatarPicker extends StatelessWidget {
     required this.onImage,
     required this.onUpload,
     this.uploadError,
+    this.showPreview = true,
+    this.showUpload = true,
   });
+
+  /// False where the form already shows the avatar and its picture controls
+  /// (the New agent form, where this is only the look other apps draw).
+  final bool showPreview;
+  final bool showUpload;
 
   final String name;
   final String shape;
@@ -408,16 +417,18 @@ class BotAvatarPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: BotFace(
-            name: name,
-            shape: shape,
-            color: color,
-            image: image,
-            size: 64,
+        if (showPreview) ...[
+          Center(
+            child: BotFace(
+              name: name,
+              shape: shape,
+              color: color,
+              image: image,
+              size: 64,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
         Text(l10n.ng_bots_avatar_shape, style: TextStyle(color: tokens.muted)),
         const SizedBox(height: 4),
         Wrap(
@@ -500,18 +511,65 @@ class BotAvatarPicker extends StatelessWidget {
             ),
           ],
         ),
+        if (showUpload)
+          BotPictureField(
+            image: image,
+            onImage: onImage,
+            onUpload: onUpload,
+            uploadError: uploadError,
+          ),
+      ],
+    );
+  }
+}
+
+/// The picture controls: upload one, or take the uploaded one away.
+class BotPictureField extends StatelessWidget {
+  const BotPictureField({
+    super.key,
+    required this.image,
+    required this.onImage,
+    required this.onUpload,
+    this.uploadError,
+  });
+
+  final Uint8List? image;
+  final ValueChanged<String?> onImage;
+  final VoidCallback onUpload;
+  final String? uploadError;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
+    final scheme = Theme.of(context).colorScheme;
+    final picture = image;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (picture != null)
+              ClipOval(
+                child: Image.memory(
+                  picture,
+                  key: const Key('bots-avatar-picture'),
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
             OutlinedButton.icon(
               key: const Key('bots-avatar-upload'),
               icon: const Icon(Icons.image_outlined),
               label: Text(l10n.ng_bots_avatar_upload),
               onPressed: onUpload,
             ),
-            if (image != null)
+            if (picture != null)
               TextButton(
                 key: const Key('bots-avatar-remove'),
                 onPressed: () => onImage(null),
@@ -569,7 +627,12 @@ class BotCreateDraft {
     required this.model,
     required this.look,
     required this.image,
+    this.pantheon,
   });
+
+  /// The god picked for the agent (Ares's avatar), or null to leave it to
+  /// the default its title and name give it.
+  final PantheonLook? pantheon;
 
   final String name;
   final String title;
@@ -1167,6 +1230,10 @@ class _BotCreateFormState extends State<BotCreateForm> {
   String? _color;
   String? _image;
   Uint8List? _imageBytes;
+
+  /// The picked god; null until the user picks, so the suggestion follows
+  /// the name and title as they are typed.
+  PantheonLook? _pantheon;
   String _cloneFrom = 'default';
   bool _noSkills = false;
   bool _shareAuth = true;
@@ -1177,7 +1244,7 @@ class _BotCreateFormState extends State<BotCreateForm> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_name, _title, _provider, _model]) {
+    for (final c in [_name, _title, _description, _provider, _model]) {
       c.addListener(_changed);
     }
   }
@@ -1201,6 +1268,17 @@ class _BotCreateFormState extends State<BotCreateForm> {
 
   bool get _modelPairBroken =>
       _provider.text.trim().isEmpty != _model.text.trim().isEmpty;
+
+  /// What the avatar is right now: the pick, else the god the title (or the
+  /// name) suggests.
+  PantheonLook get _pantheonLook =>
+      _pantheon ??
+      PantheonLook(
+        god: defaultPantheonGod(
+          _identity.slug.isEmpty ? 'agent' : _identity.slug,
+          title: '${_identity.title} ${_description.text}',
+        ).id,
+      );
 
   bool get _valid {
     final slug = _identity.slug;
@@ -1269,6 +1347,7 @@ class _BotCreateFormState extends State<BotCreateForm> {
         'created': DateTime.now().millisecondsSinceEpoch,
       },
       image: _image,
+      pantheon: _pantheonLook,
     );
     setState(() {
       _busy = true;
@@ -1347,13 +1426,15 @@ class _BotCreateFormState extends State<BotCreateForm> {
           ),
         ),
         _gap(),
-        BotAvatarPicker(
-          name: pickerName,
-          shape: _shape ?? botDefaultShape(pickerName),
-          color: _color,
+        // The avatar: one of the gods, or a picture of your own.
+        PantheonField(
+          key: const Key('bots-new-pantheon'),
+          look: _pantheonLook,
+          title: '${identity.title} ${_description.text}',
+          onChanged: (look) => setState(() => _pantheon = look),
+        ),
+        BotPictureField(
           image: _imageBytes,
-          onShape: (s) => setState(() => _shape = s),
-          onColor: (c) => setState(() => _color = c),
           onImage: (i) => setState(() {
             _image = i;
             _imageBytes = i == null ? null : DisplayThumbnail.decode(i);
@@ -1368,6 +1449,21 @@ class _BotCreateFormState extends State<BotCreateForm> {
           title: Text(l10n.ng_bots_advanced),
           childrenPadding: const EdgeInsets.only(bottom: 8),
           children: [
+            // The face Hermes Desktop draws for this agent: it does not know
+            // the gods, so it keeps its own shape and colour.
+            BotAvatarPicker(
+              name: pickerName,
+              shape: _shape ?? botDefaultShape(pickerName),
+              color: _color,
+              image: null,
+              showPreview: false,
+              showUpload: false,
+              onShape: (s) => setState(() => _shape = s),
+              onColor: (c) => setState(() => _color = c),
+              onImage: (_) {},
+              onUpload: () {},
+            ),
+            _gap(),
             DropdownButtonFormField<String>(
               key: const Key('bots-new-clone'),
               initialValue: _cloneFrom,

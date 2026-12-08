@@ -1,0 +1,1 @@
+The Play phone build no longer includes Android Auto support. Phone notifications and their actions remain available.

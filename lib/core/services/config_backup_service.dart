@@ -109,7 +109,12 @@ class ConfigBackupService {
   }
 
   Future<ConfigBackup> export({required String appVersion}) async {
-    final connections = await _connectionManager.loadConnectionsWithSecrets();
+    final allConnections = await _connectionManager.loadConnectionsWithSecrets();
+    // Exclude native on-device Hermes accounts: their ephemeral loopback port
+    // and session secret are strictly device-local and must never leave the device.
+    final connections = allConnections
+        .where((c) => !c.isLocalDevice)
+        .toList();
 
     final certificates = <String, ClientCertificateBackup>{};
     for (final connection in connections) {

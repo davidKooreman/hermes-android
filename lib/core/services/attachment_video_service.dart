@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
@@ -11,6 +13,19 @@ import 'attachment_video_file_ownership.dart';
 import 'remote_files_client.dart' show maxAttachmentDownloadBytes;
 
 export '../utils/attachment_types.dart' show attachmentIsVideo;
+
+/// Whether this build can play inline video previews. video_player has no
+/// Linux implementation, so Linux falls through to save or share like PDF.
+bool attachmentVideoPreviewSupported({TargetPlatform? platform, bool? isWeb}) {
+  if (isWeb ?? kIsWeb) return false;
+  return switch (platform ?? defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows => true,
+    TargetPlatform.linux || TargetPlatform.fuchsia => false,
+  };
+}
 
 /// The one file/directory owned by a preview. Implementations must make close
 /// idempotent; a fake can provide an inert File without doing widget-test I/O.
@@ -100,6 +115,9 @@ class AttachmentVideoSession {
   Future<bool> open(Uint8List bytes, String extension) {
     if (isParkedAutomotive) {
       return Future.error(UnsupportedError('Video playback disabled'));
+    }
+    if (!attachmentVideoPreviewSupported()) {
+      return Future<bool>.error(UnsupportedError('Video playback unsupported'));
     }
     if (_closed) {
       return Future<bool>.error(StateError('Video preview is closed'));

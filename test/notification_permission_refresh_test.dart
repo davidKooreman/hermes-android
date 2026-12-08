@@ -11,6 +11,7 @@ import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -147,7 +148,7 @@ void main() {
 
       granted = false;
       unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push(
+        Navigator.of(tester.element(find.byType(NextGenHome))).push(
           MaterialPageRoute<void>(
             builder: (_) => SettingsScreen(
               connection: SavedConnection(

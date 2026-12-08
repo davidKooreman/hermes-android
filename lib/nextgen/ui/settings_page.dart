@@ -1,8 +1,10 @@
 // NextGen settings: the gateway you're signed in to (with Kyllene's staged
 // connection check), saved gateways, appearance, and the NextGen switch.
+import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/parked_automotive.dart';
@@ -10,26 +12,45 @@ import '../../core/models/connection.dart';
 import '../../core/screens/model_picker_settings_screen.dart';
 import '../../core/screens/settings_screen.dart';
 import '../../core/settings/settings_browser.dart';
-import '../../core/services/background_work_prefs.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/widgets/completion_sound_settings.dart';
 import '../../core/utils/platform_capabilities.dart';
 import '../../core/services/turn_notification_service.dart';
 import '../../core/services/hermes_sign_in.dart';
+import '../../core/services/server_profile_switcher.dart';
+import '../../core/widgets/server_profile_sheet.dart';
 import '../data/connection_check.dart';
 import '../../core/widgets/gateway_wake_controls.dart';
+import '../../core/services/tailnet_native.dart' show tailnetNativeBuildEnabled;
+import '../../core/services/tailnet_runtime.dart';
+import '../../core/widgets/tailnet_connection_card.dart';
 import '../../core/widgets/voice_live_controls.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
+import '../../core/services/local_runtime_platform.dart';
+import '../../core/services/phone_use_platform.dart';
+import '../data/local_background_controller.dart';
+import 'cloud_providers_page.dart';
+import 'local_runtime_screen.dart';
+import 'mobile_connector_card.dart';
+import 'phone_use_settings.dart';
 import 'models_page.dart';
 import 'nextgen_scope.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
 class NgSettingsPage extends StatefulWidget {
-  const NgSettingsPage({super.key, this.initialCategory, this.initialTarget});
+  const NgSettingsPage({
+    super.key,
+    this.initialCategory,
+    this.initialTarget,
+    this.localBackground,
+  });
   final SettingsCategory? initialCategory;
   final String? initialTarget;
+
+  /// Overrides [LocalCloudBackgroundController.instance] (tests).
+  final LocalCloudBackgroundController? localBackground;
 
   @override
   State<NgSettingsPage> createState() => _NgSettingsPageState();
@@ -52,6 +73,21 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     _signedInAs = null;
     _report = null;
     _checking = false;
+    final localCtrl =
+        NgScope.of(context).localRuntime ?? LocalRuntimeController.instance;
+    if ((isAnyLocalRuntimeEnabled ||
+            NgScope.of(context).localRuntime != null) &&
+        !localCtrl.initialized) {
+      unawaited(localCtrl.refresh());
+    }
+    final background =
+        widget.localBackground ?? LocalCloudBackgroundController.instance;
+    if (localCtrl.desktopService == null &&
+        (isLocalRuntimeBuild || NgScope.of(context).localRuntime != null) &&
+        !background.loaded &&
+        !background.busy) {
+      unawaited(background.load());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_owner, gateway)) _loadMe();
     });
@@ -112,14 +148,12 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
           connection: conn,
           dashboardClient: scope.gateway.dashboard,
           connectionManager: scope.connManager,
-          mode: SettingsMode.nextgen,
           initialCategory: widget.initialCategory,
           initialTarget: widget.initialTarget,
           extraItems: [
             SettingsItem(
               id: 'ng.theme',
               category: SettingsCategory.appearance,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_theme,
               summary: (l) =>
                   '${l.ng_theme}: ${switch (look.themeMode) {
@@ -243,9 +277,41 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.wheelModelPicker',
+              category: SettingsCategory.appearance,
+              title: (l) => l.ng_wheel_model_picker,
+              summary: (l) => l.ng_wheel_model_picker_summary,
+              builder: (_) => NgCard(
+                padding: EdgeInsets.zero,
+                child: SwitchListTile.adaptive(
+                  key: const ValueKey('ng-wheel-model-picker-setting'),
+                  contentPadding: const EdgeInsets.fromLTRB(16, 4, 10, 4),
+                  title: Text(
+                    ngL.ng_wheel_model_picker,
+                    style: NgType.body.copyWith(color: c.text),
+                  ),
+                  subtitle: Text(
+                    ngL.ng_wheel_model_picker_summary,
+                    style: NgType.bodySmall.copyWith(color: c.text3),
+                  ),
+                  value:
+                      scope.prefs.getBool(
+                        NextGenPreferences.wheelModelPickerKey,
+                      ) ??
+                      true,
+                  onChanged: (value) async {
+                    await NextGenPreferences.setWheelModelPicker(
+                      scope.prefs,
+                      value,
+                    );
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.reopen',
               category: SettingsCategory.chat,
-              scope: SettingsScope.nextgen,
               title: (l) => l.settings_reopen_chat,
               builder: (_) => Card(
                 child: SwitchListTile(
@@ -262,6 +328,14 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                   },
                 ),
               ),
+            ),
+            SettingsItem(
+              id: 'ng.notifications',
+              category: SettingsCategory.notifications,
+              title: (l) => l.ng_notifications,
+              // The NextGen notification panel lost its mount when settings
+              // moved into scoped categories (only Classic registered one).
+              builder: (_) => const NgNotificationSettings(),
             ),
             if (!isParkedAutomotive)
               SettingsItem(
@@ -287,10 +361,35 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                   ),
                 ),
               ),
+            if (!isParkedAutomotive &&
+                PhoneUsePlatform.instance.isSupportedPlatform)
+              SettingsItem(
+                id: 'ng.phone_use',
+                category: SettingsCategory.device,
+                title: (l) => l.ng_phone_use_title,
+                summary: (l) => l.ng_phone_use_settings_subtitle,
+                terms: (l) => l.ng_phone_use_search_terms,
+                builder: (_) => NgCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  child: NgRow(
+                    key: const ValueKey('ng-settings-phone-use'),
+                    icon: Icons.touch_app_rounded,
+                    title: ngL.ng_phone_use_title,
+                    subtitle: ngL.ng_phone_use_settings_subtitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PhoneUseSettingsPage(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             SettingsItem(
               id: 'ng.connection',
               category: SettingsCategory.connections,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_saved_gateways,
               builder: (_) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,6 +435,8 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         ),
                         const SizedBox(height: 12),
                         _kv(c, ngL.ng_signed_in, switch (conn) {
+                          _ when conn.isLocalDevice =>
+                            ngL.ng_local_on_device_loopback,
                           _ when !conn.singleLogin =>
                             ngL.ng_classic_connection_2,
                           _ when conn.usesBrowserSignIn =>
@@ -349,7 +450,13 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                 conn.dashboardUsername ??
                                 ngL.ng_password,
                         }),
-                        if (conn.gatewayProfile != null)
+                        if (supportsServerProfileSwitching(conn))
+                          _kv(
+                            c,
+                            ngL.server_profile_label,
+                            conn.gatewayProfile ?? ngL.ng_server_default,
+                          )
+                        else if (conn.gatewayProfile != null)
                           _kv(c, ngL.ng_profile, conn.gatewayProfile!),
                         if (_report != null) ...[
                           const Divider(height: 24),
@@ -360,6 +467,18 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                         Wrap(
                           spacing: 8,
                           children: [
+                            if (supportsServerProfileSwitching(conn))
+                              TextButton.icon(
+                                key: const ValueKey(
+                                  'ng-settings-server-profile',
+                                ),
+                                onPressed: () => _switchServerProfile(scope),
+                                icon: const Icon(
+                                  Icons.layers_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(ngL.server_profile_switch),
+                              ),
                             TextButton.icon(
                               onPressed: _checking ? null : _check,
                               icon: const Icon(Icons.network_check, size: 18),
@@ -369,16 +488,37 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                                     : ngL.ng_test_connection,
                               ),
                             ),
-                            TextButton.icon(
-                              onPressed: scope.signInAgain,
-                              icon: const Icon(Icons.login, size: 18),
-                              label: Text(ngL.ng_sign_in_again_2),
-                            ),
+                            if (!conn.isLocalDevice)
+                              TextButton.icon(
+                                onPressed: scope.signInAgain,
+                                icon: const Icon(Icons.login, size: 18),
+                                label: Text(ngL.ng_sign_in_again_2),
+                              ),
                           ],
                         ),
                       ],
                     ),
                   ),
+                  // Embedded Tailscale node controls for this gateway: only in
+                  // builds that embed Tailscale, or when this connection already
+                  // has it on (e.g. a restored backup) so it can be switched off.
+                  // Play/standard/desktop builds would otherwise show a card that
+                  // can only report missing native support.
+                  if (!conn.isLocalDevice &&
+                      (tailnetNativeBuildEnabled ||
+                          TailnetRuntime.instance.nativeSupportPresent ||
+                          conn.tailnetEnabled)) ...[
+                    const SizedBox(height: 12),
+                    NgCard(
+                      key: const ValueKey('ng-settings-tailnet-card'),
+                      child: TailnetConnectionCard(
+                        key: ValueKey('ng-settings-tailnet-${conn.id}'),
+                        connection: conn,
+                        connectionManager: scope.connManager,
+                        onConnectionChanged: (_) => unawaited(scope.reload()),
+                      ),
+                    ),
+                  ],
                   ...[
                     NgSectionLabel(ngL.ng_saved_gateways),
                     NgCard(
@@ -421,9 +561,12 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       ),
                     ),
                   ],
+                  _localHermesSettingsCard(context, scope),
                 ],
               ),
             ),
+            // The device account is a normal Hermes dashboard on loopback:
+            // model and provider management apply to it as well.
             SettingsItem(
               id: 'models',
               category: SettingsCategory.connections,
@@ -458,7 +601,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.models.picker',
               category: SettingsCategory.connections,
-              scope: SettingsScope.nextgen,
               title: (l) => l.model_picker_settings_title,
               terms: (l) => l.model_picker_settings_subtitle,
               builder: (_) => NgCard(
@@ -488,7 +630,6 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
             SettingsItem(
               id: 'ng.connection.sign-out',
               category: SettingsCategory.security,
-              scope: SettingsScope.nextgen,
               title: (l) => l.ng_sign_out,
               builder: (_) => NgCard(
                 child: Column(
@@ -521,11 +662,203 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
     final ok = await ngConfirm(
       context,
       title: ngL.ng_sign_out_of(conn.label),
-      body: ngL.ng_this_gateway_and_its_saved_sign,
+      body: (isDesktopOs
+          ? ngL.ng_this_gateway_and_its_saved_sign_desktop(desktopDeviceName)
+          : ngL.ng_this_gateway_and_its_saved_sign),
       confirm: ngL.ng_sign_out,
     );
     if (!ok || !mounted || generation != _generation) return;
     await scope.signOut(conn);
+  }
+
+  Future<void> _switchServerProfile(NgScope scope) async {
+    final generation = _generation;
+    final gateway = scope.gateway;
+    final selection = await showServerProfileSheet(
+      context,
+      connection: scope.connection,
+      dashboard: gateway.dashboard,
+      loadProfiles: scope.testProfileLoader,
+      useNextGenTheme: true,
+    );
+    if (selection == null || !mounted || generation != _generation) return;
+    if (!identical(NgScope.of(context).gateway, gateway)) return;
+    try {
+      await scope.switchServerProfile?.call(selection.profile);
+    } catch (_) {
+      if (mounted) ngToast(context, ngL.server_profile_save_failed);
+    }
+  }
+
+  Widget _localHermesSettingsCard(BuildContext context, NgScope scope) {
+    final localCtrl = scope.localRuntime ?? LocalRuntimeController.instance;
+    final background =
+        widget.localBackground ?? LocalCloudBackgroundController.instance;
+    return ListenableBuilder(
+      listenable: Listenable.merge([localCtrl, background]),
+      builder: (context, _) {
+        if (!localCtrl.isSupported) return const SizedBox.shrink();
+        final isDesktop = localCtrl.capabilities.desktopHost;
+        final textOnly = localCtrl.capabilities.basicChatTextOnly;
+        final desktopVersion = localCtrl.desktopService?.snapshot.version;
+        final statusText = isDesktop
+            ? (localCtrl.isRunning
+                  ? ngL.ng_desktop_local_running_on_port(
+                      '${localCtrl.livePort}',
+                    )
+                  : localCtrl.isModelInstalled
+                  ? (desktopVersion != null
+                        ? ngL.ng_desktop_local_installed_version(desktopVersion)
+                        : ngL.ng_desktop_local_installed_unknown)
+                  : ngL.ng_desktop_local_run_subtitle)
+            : localCtrl.isRunning
+            ? ngL.ng_local_running_status
+            : localCtrl.isModelInstalled
+            ? ngL.ng_local_model_ready
+            : textOnly
+            ? ngL.ng_local_run_on_device_subtitle
+            : ngL.ng_local_full_subtitle;
+        final device = scope.connection.isLocalDevice
+            ? scope.connection
+            : scope.connections.where((c) => c.isLocalDevice).firstOrNull;
+        final c = NgColors.of(context);
+        final issue = switch (background.issue) {
+          LocalBackgroundIssue.permissionDenied =>
+            ngL.ng_local_background_permission_denied,
+          LocalBackgroundIssue.unavailable =>
+            ngL.ng_local_background_unavailable,
+          LocalBackgroundIssue.failed => ngL.ng_local_background_failed,
+          null => null,
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NgSectionLabel(ngL.ng_local_title),
+            NgCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Column(
+                children: [
+                  NgRow(
+                    key: const ValueKey('ng-settings-local-hermes'),
+                    icon: isDesktop
+                        ? Icons.computer_rounded
+                        : Icons.phone_android_rounded,
+                    title: ngL.ng_local_title,
+                    subtitle: statusText,
+                    trailing: NgPill(
+                      localCtrl.isRunning
+                          ? ngL.ng_running
+                          : isDesktop
+                          ? ngL.ng_desktop_local_badge_computer
+                          : textOnly
+                          ? ngL.ng_local_experimental_badge
+                          : ngL.ng_local_badge_on_device,
+                      tone: localCtrl.isRunning
+                          ? NgTone.success
+                          : isDesktop
+                          ? NgTone.neutral
+                          : textOnly
+                          ? NgTone.warning
+                          : NgTone.neutral,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NgLocalRuntimeScreen(
+                          connManager: scope.connManager,
+                          controller: localCtrl,
+                          onConnected: (saved) async {
+                            Navigator.of(context).popUntil((r) => r.isFirst);
+                            await scope.useLocalConnection?.call(saved);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (device != null)
+                    NgRow(
+                      key: const ValueKey('ng-settings-local-cloud-providers'),
+                      icon: Icons.cloud_outlined,
+                      title: ngL.ng_cloud_providers,
+                      subtitle: ngL.ng_cloud_providers_subtitle,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NgCloudProvidersPage(
+                            connection: device,
+                            // The active device account's own client; any
+                            // other account gets a page-owned loopback client.
+                            client: identical(device, scope.connection)
+                                ? scope.gateway.dashboard
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!isDesktop)
+                    Padding(
+                      key: const ValueKey('ng-settings-local-background'),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2, right: 12),
+                            child: Icon(
+                              Icons.notifications_active_outlined,
+                              size: 20,
+                              color: c.text2,
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  ngL.ng_local_background_title,
+                                  style: NgType.label.copyWith(color: c.text),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ngL.ng_local_background_subtitle,
+                                  style: NgType.caption.copyWith(
+                                    color: c.text3,
+                                  ),
+                                ),
+                                if (issue != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    issue,
+                                    key: const ValueKey(
+                                      'ng-settings-local-background-issue',
+                                    ),
+                                    style: NgType.caption.copyWith(
+                                      color: c.warning,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Switch(
+                            key: const ValueKey(
+                              'ng-settings-local-background-switch',
+                            ),
+                            value: background.enabled,
+                            onChanged: background.busy
+                                ? null
+                                : (value) =>
+                                      unawaited(background.setEnabled(value)),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _kv(NgColors c, String k, String v) => Padding(
@@ -590,6 +923,11 @@ class NgNotificationSettings extends StatelessWidget {
     HermesNotificationKind.approval,
     HermesNotificationKind.input,
   ];
+  static const _jobKinds = [HermesNotificationKind.backgroundDone];
+
+  /// One inset for every row so titles share a left edge: the card supplies
+  /// the 16 px gutter, rows add none, and no row carries a leading icon.
+  static const _row = EdgeInsets.zero;
 
   Future<void> _setKinds(List<HermesNotificationKind> kinds, bool on) async {
     for (final k in kinds) {
@@ -600,117 +938,162 @@ class NgNotificationSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = NgColors.of(context);
-    return NgCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: ListenableBuilder(
-        listenable: Listenable.merge([
-          notificationPrefs,
-          backgroundWorkEnabled,
-        ]),
-        builder: (context, _) {
-          final prefs = notificationPrefs.value;
-          final on = prefs.enabled;
-          bool all(List<HermesNotificationKind> kinds) =>
-              kinds.every((k) => prefs.kinds[k] == true);
-          return Column(
-            children: [
-              SwitchListTile(
-                key: const ValueKey('ng-notify-enabled'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notifications),
-                subtitle: Text(ngL.ng_notifications_hint),
-                value: on,
-                onChanged: (v) async {
-                  await NotificationPrefsStore.setEnabled(v);
-                  if (v) {
-                    await TurnNotificationService.shared.ensureInitialized(
-                      requestPermission: true,
-                    );
-                  }
-                },
-              ),
-              SwitchListTile(
-                key: const ValueKey('ng-notify-replies'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notify_replies),
-                subtitle: Text(ngL.ng_notify_replies_hint),
-                value: on && all(_replyKinds),
-                onChanged: on ? (v) => _setKinds(_replyKinds, v) : null,
-              ),
-              SwitchListTile(
-                key: const ValueKey('ng-notify-requests'),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(ngL.ng_notify_requests),
-                subtitle: Text(ngL.ng_notify_requests_hint),
-                value: on && all(_requestKinds),
-                onChanged: on ? (v) => _setKinds(_requestKinds, v) : null,
-              ),
-              CompletionSoundSettings(prefs: prefs),
-              if (!isWindowsPlatform)
-                SwitchListTile(
-                  key: const ValueKey('ng-keep-running'),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: Text(ngL.ng_keep_running),
-                  subtitle: Text(ngL.ng_keep_running_hint),
-                  value: backgroundWorkEnabled.value,
-                  onChanged: (v) =>
-                      BackgroundWorkPrefsStore.setEnabled(v).catchError((_) {}),
-                ),
-              if (!isWindowsPlatform)
-                NgRow(
-                  icon: Icons.battery_saver_outlined,
-                  title: ngL.ng_battery_settings,
-                  subtitle: ngL.ng_battery_settings_hint,
-                  onTap: () => BackgroundWorkPlatform.openBatterySettings(),
-                ),
-              NgRow(
-                key: const ValueKey('ng-recent-notifications'),
-                icon: Icons.history,
-                title: ngL.ng_recent_notifications,
-                subtitle: isWindowsPlatform
-                    ? ngL.windows_notification_diagnostics
-                    : ngL.ng_recent_notifications_hint,
-                onTap: () {
-                  unawaited(TurnNotificationService.loadRecentAttempts());
-                  showNgSheet<void>(
-                    context,
-                    builder: (_) => const NgRecentNotificationsSheet(),
-                  );
-                },
-              ),
-              NgRow(
-                icon: Icons.notifications_active_outlined,
-                title: ngL.ng_send_test_notification,
-                onTap: () async {
-                  final ok = await TurnNotificationService.shared
-                      .sendTestNotification(
-                        title: ngL.ng_test_notification_title,
-                        body: ngL.ng_test_notification_body,
-                      );
-                  if (context.mounted) {
-                    ngToast(
-                      context,
-                      ok
-                          ? ngL.ng_test_notification_sent
-                          : isWindowsPlatform
-                          ? ngL.windows_notifications_blocked
-                          : ngL.ng_notifications_blocked,
-                    );
-                  }
-                },
-              ),
-              if (!on)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                  child: Text(
-                    ngL.ng_notifications_off_hint,
-                    style: NgType.caption.copyWith(color: c.text3),
+    final scope = NgScope.of(context);
+    return ListenableBuilder(
+      listenable: notificationPrefs,
+      builder: (context, _) {
+        final prefs = notificationPrefs.value;
+        final on = prefs.enabled;
+        bool all(List<HermesNotificationKind> kinds) =>
+            kinds.every((k) => prefs.kinds[k] == true);
+        Widget kindSwitch(
+          String key,
+          String title,
+          String subtitle,
+          List<HermesNotificationKind> kinds,
+        ) => SwitchListTile(
+          key: ValueKey(key),
+          contentPadding: _row,
+          title: Text(title),
+          subtitle: Text(subtitle),
+          value: on && all(kinds),
+          onChanged: on ? (v) => _setKinds(kinds, v) : null,
+        );
+        return Column(
+          key: const ValueKey('ng-notification-settings'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NgSectionLabel(ngL.ng_notify_section_device),
+            NgCard(
+              key: const ValueKey('ng-notify-device-card'),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    key: const ValueKey('ng-notify-enabled'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_notifications),
+                    subtitle: Text(ngL.ng_notifications_hint),
+                    value: on,
+                    onChanged: (v) async {
+                      await NotificationPrefsStore.setEnabled(v);
+                      if (v) {
+                        await TurnNotificationService.shared.ensureInitialized(
+                          requestPermission: true,
+                        );
+                      }
+                    },
                   ),
+                  kindSwitch(
+                    'ng-notify-replies',
+                    ngL.ng_notify_replies,
+                    ngL.ng_notify_replies_hint,
+                    _replyKinds,
+                  ),
+                  kindSwitch(
+                    'ng-notify-requests',
+                    ngL.ng_notify_requests,
+                    ngL.ng_notify_requests_hint,
+                    _requestKinds,
+                  ),
+                  kindSwitch(
+                    'ng-notify-jobs',
+                    ngL.background_task_completed,
+                    ngL.background_task_completed_description,
+                    _jobKinds,
+                  ),
+                  CompletionSoundSettings(
+                    prefs: prefs,
+                    contentPadding: _row,
+                    showActivityShare: false,
+                  ),
+                  ListTile(
+                    key: const ValueKey('ng-send-test-notification'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_send_test_notification),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final ok = await TurnNotificationService.shared
+                          .sendTestNotification(
+                            title: ngL.ng_test_notification_title,
+                            body: ngL.ng_test_notification_body,
+                          );
+                      if (context.mounted) {
+                        ngToast(
+                          context,
+                          ok
+                              ? ngL.ng_test_notification_sent
+                              : isWindowsPlatform
+                              ? ngL.windows_notifications_blocked
+                              : ngL.ng_notifications_blocked,
+                        );
+                      }
+                    },
+                  ),
+                  ListTile(
+                    key: const ValueKey('ng-recent-notifications'),
+                    contentPadding: _row,
+                    title: Text(ngL.ng_recent_notifications),
+                    subtitle: Text(
+                      isWindowsPlatform
+                          ? ngL.windows_notification_diagnostics
+                          : ngL.ng_recent_notifications_hint,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      unawaited(TurnNotificationService.loadRecentAttempts());
+                      showNgSheet<void>(
+                        context,
+                        builder: (_) => const NgRecentNotificationsSheet(),
+                      );
+                    },
+                  ),
+                  if (!on)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        ngL.ng_notifications_off_hint,
+                        style: NgType.caption.copyWith(color: c.text3),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // Server push via Nous's connector plugin and the Ares relay. Not
+            // for the on-device loopback: there is no second device to push to.
+            if (!scope.connection.isLocalDevice) ...[
+              NgSectionLabel(ngL.ng_notify_section_server),
+              // The connector's push relay is Android-only (ConnectorPush
+              // returns early elsewhere), so other platforms show only the
+              // activity share, which any gateway notification plugin reads.
+              if (defaultTargetPlatform == TargetPlatform.android) ...[
+                NgMobileConnectorCard(
+                  dashboard: scope.gateway.dashboard,
+                  connectionId: scope.connection.id,
+                  profile: scope.connection.gatewayProfile,
                 ),
+                const SizedBox(height: 10),
+              ],
+              NgCard(
+                key: const ValueKey('ng-notify-server-card'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: SwitchListTile(
+                  key: const ValueKey('share-chat-activity'),
+                  contentPadding: _row,
+                  title: Text(ngL.chat_activity_share),
+                  subtitle: Text(ngL.chat_activity_share_hint),
+                  value: prefs.shareWindowActivity,
+                  onChanged: NotificationPrefsStore.setShareWindowActivity,
+                ),
+              ),
             ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }

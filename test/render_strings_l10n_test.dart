@@ -34,6 +34,8 @@ const _keys = [
   'render_widget_file',
   'render_widget_runs_as_text',
   'render_load_widget',
+  'render_widget_open_browser',
+  'render_widget_browser_failed',
   'render_not_html_widget',
   'render_widget_sent',
   'render_widget_not_sent',

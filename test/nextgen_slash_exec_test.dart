@@ -190,7 +190,9 @@ JsonRpcError _rpc(
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      NextGenPreferences.wheelModelPickerKey: false,
+    });
     NextGenLook.instance
       ..themeMode = ThemeMode.dark
       ..accent = NgAccent.blue

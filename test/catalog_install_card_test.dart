@@ -3,15 +3,10 @@
 // owned by the chat's runtime session, frames only move forward, and a
 // settled failed plugin is tried again through the capabilities install
 // into the row's own target profile.
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/render/catalog_install.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -21,12 +16,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/inert_turn_application_session.dart';
 import 'support/pump_chat_updates.dart';
 
 Map<String, dynamic> _blender({
@@ -108,6 +99,8 @@ class _Gateway extends NextGenGateway {
     Map<String, dynamic> params, {
     Duration timeout = const Duration(seconds: 30),
   }) async {
+    // Read-only composer diagnostics are not catalog/user action commands.
+    if (method == 'session.context_breakdown') return {};
     calls.add((method, params));
     return switch (method) {
       'connection.respond' => {'status': 'ok', 'settled': false},
@@ -173,88 +166,6 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.tap(finder);
   await tester.pump();
 }
-
-/// A Classic recovery session that routes events by local chat id and
-/// records connection answers for chats it owns.
-class _Session extends InertTurnApplicationSession
-    implements GatewaySetupBeatResponder {
-  final listeners = <String, DesktopAsyncEventCallback>{};
-  final owned = <String>{};
-  final answers = <String>[];
-
-  @override
-  Object setAsyncEventListener(
-    String localSessionId,
-    DesktopAsyncEventCallback listener,
-  ) {
-    listeners[localSessionId] = listener;
-    return Object();
-  }
-
-  void frame(String chat, String type, Map<String, dynamic> payload) {
-    owned.add(chat);
-    listeners[chat]?.call(chat, StreamEvent(type: type, data: payload));
-  }
-
-  @override
-  Future<bool> tryRespondToConnection({
-    required String sessionId,
-    required String opId,
-    required Map<String, dynamic> result,
-  }) async {
-    if (!owned.contains(sessionId)) return false;
-    answers.add('$sessionId|$opId|${jsonEncode(result)}');
-    return true;
-  }
-
-  @override
-  bool tryRespondToSetupBeat({
-    required String sessionId,
-    required String requestId,
-    required Map<String, dynamic> result,
-  }) => false;
-
-  @override
-  bool holdsSetupBeat({required String sessionId, required String requestId}) =>
-      false;
-}
-
-Widget _classic(String connectionId, String chatId, _Session session) =>
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey('$connectionId/$chatId'),
-        connection: SavedConnection(
-          id: connectionId,
-          label: 'Fixture $connectionId',
-          host: 'fixture.invalid',
-          port: 8000,
-          apiKey: 'fixture-key',
-          desktopGatewayUrl: 'http://127.0.0.1:9',
-        ),
-        session: Session(
-          id: chatId,
-          title: 'Chat $chatId',
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testDesktopAsyncEventHook: TestDesktopAsyncEventHook(),
-        testTurnApplicationSession: session,
-        testApiClient: ApiClient(
-          baseUrl: 'https://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: MockClient(
-            (_) async => http.Response(jsonEncode({'data': []}), 200),
-          ),
-        ),
-      ),
-    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -510,61 +421,6 @@ void main() {
     });
   });
 
-  group('Classic', () {
-    Future<void> show(WidgetTester tester, Widget app) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(app);
-      await pumpChatUpdates(tester);
-    }
-
-    testWidgets('the card answers through the chat that owns it', (
-      tester,
-    ) async {
-      final session = _Session();
-      await show(tester, _classic('cx', 'chat-b', session));
-      session.frame('chat-a', 'connection.request', _frame(1, [_blender()]));
-      await tester.pump();
-      expect(find.text('Blender'), findsNothing);
-
-      await show(tester, _classic('cx', 'chat-a', session));
-      session.frame('chat-a', 'connection.request', _frame(1, [_blender()]));
-      await tester.pump();
-      expect(find.text('Blender'), findsOneWidget);
-      expect(find.text('Installs into the work profile'), findsOneWidget);
-      await _tapKey(tester, 'catalog-install-blender');
-      await tester.pump();
-      expect(session.answers, [
-        'chat-a|op-1|{"targets":[{"name":"blender","status":"approved"}]}',
-      ]);
-      session.frame('chat-a', 'connection.update', {
-        ..._frame(2, [
-          _blender(state: 'connected', detail: 'Installed.', enabled: false),
-        ], settled: true),
-        'owner': {'type': 'session', 'session_id': 'runtime-a'},
-      });
-      await tester.pump();
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key('catalog-state-blender')))
-            .data,
-        'Installed, not turned on',
-      );
-    });
-
-    testWidgets('another connection with the same chat id sees no card', (
-      tester,
-    ) async {
-      final onX = _Session();
-      final onY = _Session();
-      await show(tester, _classic('cy', 'chat-a', onY));
-      onX.frame('chat-a', 'connection.request', _frame(1, [_blender()]));
-      await tester.pump();
-      expect(find.text('Blender'), findsNothing);
-      expect(onY.answers, isEmpty);
-    });
-  });
-
   // Desktop's CatalogInstallCard offers Continue while any row is unresolved
   // and the operation open (continueConnectionRequest sends
   // {settled_by: continue}, catalog.py apply_answer settles it), and an
@@ -615,47 +471,6 @@ void main() {
         '3 tools',
       );
       await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Classic', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final session = _Session();
-      await tester.pumpWidget(_classic('cx', 'chat-a', session));
-      await pumpChatUpdates(tester);
-      session.frame(
-        'chat-a',
-        'connection.request',
-        _frame(1, [
-          _blender(
-            state: 'connected',
-            enabled: true,
-            resolved: true,
-            tools: ['render'],
-          ),
-          _pdf(),
-        ]),
-      );
-      await tester.pump();
-      expect(
-        tester
-            .widget<Text>(find.byKey(const Key('catalog-tools-blender')))
-            .data,
-        '1 tool',
-      );
-      await _tapKey(tester, 'catalog-continue');
-      await tester.pump();
-      expect(session.answers, ['chat-a|op-1|{"settled_by":"continue"}']);
-      session.frame(
-        'chat-a',
-        'connection.update',
-        _frame(2, [
-          _blender(state: 'connected', enabled: true, resolved: true),
-          _pdf(resolved: false),
-        ], settled: true),
-      );
-      await tester.pump();
-      expect(find.byKey(const Key('catalog-continue')), findsNothing);
     });
   });
 
@@ -743,48 +558,6 @@ void main() {
       // Only the approval was ever sent: nothing could skip the install.
       expect(gateway.calls.map((call) => call.$1), ['connection.respond']);
       await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Classic: pending, then initiated, then connected', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final session = _Session();
-      await tester.pumpWidget(_classic('cx', 'chat-a', session));
-      await pumpChatUpdates(tester);
-      session.frame('chat-a', 'connection.request', _frame(1, [_blender()]));
-      await tester.pump();
-      expect(stateText(tester), 'Waiting for your choice');
-      await _tapKey(tester, 'catalog-install-blender');
-      await tester.pump();
-      expect(session.answers, [
-        'chat-a|op-1|{"targets":[{"name":"blender","status":"approved"}]}',
-      ]);
-
-      session.frame(
-        'chat-a',
-        'connection.update',
-        _frame(2, [_blender(state: 'initiated', phase: 'downloading')]),
-      );
-      await tester.pump();
-      expectInstalling(tester, 'Downloading…');
-      session.frame(
-        'chat-a',
-        'connection.update',
-        _frame(3, [_blender(state: 'initiated', phase: 'python_packages')]),
-      );
-      await tester.pump();
-      expectInstalling(tester, 'Installing Python packages…');
-
-      session.frame(
-        'chat-a',
-        'connection.update',
-        _frame(4, [_blender(state: 'connected', enabled: true)]),
-      );
-      await tester.pump();
-      expectInstalled(tester);
-      expect(session.answers, hasLength(1));
     });
   });
 }

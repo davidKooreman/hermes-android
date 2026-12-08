@@ -13,11 +13,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/composer_session_rpc.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -29,12 +26,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/completed_stock_turn.dart';
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
-
 const _ngField = ValueKey('ng-composer-field');
-const _clField = Key('chat-message-composer');
 
 final _long = List.generate(
   40,
@@ -91,23 +83,6 @@ class _NgGateway extends NextGenGateway {
     if (method == 'commands.catalog') return {'pairs': const <Object>[]};
     return const {};
   }
-}
-
-class _Rpc implements ComposerSessionRpc {
-  @override
-  bool hasLiveSession(String mobileSessionId) => true;
-  Map<String, dynamic> _answer(String method) =>
-      method == 'session.context_breakdown' ? _breakdown() : const {};
-  @override
-  Future<Map<String, dynamic>> requestSessionRpc(
-    String method,
-    Map<String, dynamic> params,
-  ) async => _answer(method);
-  @override
-  Future<Map<String, dynamic>> call(
-    String method,
-    Map<String, dynamic> params,
-  ) async => _answer(method);
 }
 
 class _Case {
@@ -315,88 +290,6 @@ void main() {
           'attach': find.byTooltip('Attach'),
           'mic': find.byTooltip('Dictate'),
           'send': find.byTooltip('Send'),
-        });
-      });
-    }
-  }
-
-  for (final nested in [true, false]) {
-    for (final c in _cases()) {
-      final label = 'Classic ${nested ? 'nested' : 'bare'}';
-      testWidgets('$label $c', (tester) async {
-        SharedPreferences.setMockInitialValues({
-          'verbose_mode': true,
-          if (c.status) 'composer_status_hidden_v1': <String>[],
-        });
-        mockChatImageRecovery();
-        tester.view.physicalSize = c.size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = c.scale;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final screen = ChatScreen(
-          connection: SavedConnection(
-            id: 'kb-${c.hashCode}',
-            label: 'kb',
-            host: 'kb.fixture',
-            port: 8642,
-            apiKey: 'fixture',
-          ),
-          session: const Session(
-            id: 'kb-parent',
-            title: 'Parent',
-            model: 'fixture',
-            source: 'api_server',
-            messageCount: 2,
-            isActive: true,
-            preview: '',
-            startedAt: 1,
-          ),
-          testApiClient: ApiClient(
-            baseUrl: 'http://kb.fixture',
-            apiKey: 'fixture',
-            httpClient: MockClient(
-              (_) async => http.Response(jsonEncode({'data': []}), 200),
-            ),
-          ),
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-          testComposerRpc: _Rpc(),
-          testRemotePromptSubmit: completedStockTurn(({
-            required sessionId,
-            required text,
-            required onEvent,
-            required onSent,
-          }) async {
-            onSent();
-          }),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: hermesTheme(Brightness.light),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: nested ? Scaffold(body: screen) : screen,
-          ),
-        );
-        await pumpChatUpdates(tester);
-        tester.view.viewInsets = FakeViewPadding(bottom: c.kb);
-        await pumpChatUpdates(tester);
-        await tester.showKeyboard(find.byKey(_clField));
-        await tester.enterText(
-          find.byKey(_clField),
-          c.long ? _long : 'steer this please',
-        );
-        await pumpChatUpdates(tester);
-        final toggle = find.byKey(
-          const ValueKey('composer-context-breakdown-toggle'),
-        );
-        if (c.status && toggle.hitTestable().evaluate().isNotEmpty) {
-          await tester.tap(toggle.hitTestable().first);
-          await pumpChatUpdates(tester);
-        }
-        await _check(tester, label, c, find.byKey(_clField), {
-          'attach': find.byTooltip('Attach image or file'),
-          'send': find.byKey(const Key('chat-send-message')),
         });
       });
     }

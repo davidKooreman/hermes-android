@@ -1,0 +1,29 @@
+{
+  "base": "838c44a941ce2cbbfb93cb51265d9e40d0e4e585",
+  "files": {
+    "agent/generation_speed.py": "c324016ac6ea2f952537053dfb31bdabddd3c014d09b1578c4ad27fe8a1522ae",
+    "agent/turn_api_call.py": "1b9b6458cb7a7d493f9003f10ed8382b0d0a2947862211f06346bb7583c4c916",
+    "agent/turn_usage.py": "c9db9b86cbb0c33c73ef1feda4f04b84d50c3de04264b2f2ece76cf18a805bfb",
+    "apps/shared/src/gateway-contract.generated.ts": "6401ad365b35331228baf4f5f8e82f3d282aa05d7541124fc9d4cee963b3078b",
+    "apps/shared/src/gateway-contract.openrpc.json": "73d9435969d3a9dfd31230a6a638531bd093b6074d01038aefd333d21d0b00f6",
+    "gateway/session_usage.py": "9aa2ab57510c2ef5308e7d5fe5845dbee12e4d8976cba762f448a9f2f3a280c6",
+    "persistence/conversation/sessions.py": "1556e7f0033bf713ba815184fa68a6dc98fcb45027d4843798e8583d7face9d1",
+    "persistence/conversation/usage.py": "1ae183e653afc666195c81d050fadca936065ddb083257e13ffb43ac5f8a8de8",
+    "persistence/sqlite/_holder.py": "1dfb6f4e176eeee3671c970402704fa2687918e4af79fbb692c45266890bd92b",
+    "persistence/sqlite/_schema_ddl.py": "79ad55ed0eec8b633ba5ce056f104a0e65953da3a412fc77697063dc2eb95f62",
+    "persistence/sqlite/admin/_schema_history.py": "f41f9424a323d279b2327bfa4ecc96443d469f9819deafdc01760778bbf094a0",
+    "persistence/sqlite/conversation/_store/usage.py": "0042cf5ae2a667e222a48e8f160b855820ecefc1b300bcc8253b6e7436447a9a",
+    "persistence/sqlite/conversation/sessions.py": "09d194c1099ccaf2e3485a54f8a7b8a1b182c5ae33980a902a5eefd2a09d3181",
+    "persistence/sqlite/conversation/usage.py": "a368cbc642bd177b11849476181db1ea44c13465083a9ea3901e3f3f8c440b3b",
+    "persistence/sqlite/workers/_receipt.py": "6bd57ad789a402e643843107a16eebb3e5999f812f63b3e38613ef0d6723fe6b",
+    "persistence/workers/executions.py": "5119c5f66dd0a375d022459942557ee6a4d1afc962d88b254585b4aa49346eb6",
+    "scripts/capture_generation_speed_fixture.py": "b2dead25030d940a0f4660f5dcb46affeea5c77bf9204e463b9697783fe8cd70",
+    "tests/agent/test_generation_speed.py": "dde1699b81468e8ebf75838ded9e75820fa8bff9e214f59cceb9747dbd59c6d3",
+    "tui_gateway/contracts/canonical.py": "8041168359ec85527da4e491cf143ca9a0eb8c2847817de77f19f2b160a820b9",
+    "tui_gateway/contracts/common.py": "56ec438e0d70e71d603cfdb9a6e795d36108c8d5506b72588c3c2b27fee9d3a4",
+    "tui_gateway/contracts/events.py": "98d7128432f85952d41867085e5afa04c961aa876e6d5fd89a2d1db8c65dc55f",
+    "tui_gateway/ws.py": "3136d14cc6196df18ca5ddb835959ee183cbb0826278628a1d91c249f7a8e75c",
+    "website/docs/developer-guide/generation-speed.md": "74daf5c5c45f4a945ce8b63aa9af78737ed8ee81b1a48fb7acb12aa5905ae400"
+  },
+  "capture_matches_fixture": true
+}

@@ -9,7 +9,7 @@ import '../services/connection_manager.dart';
 import '../services/remote_workspace.dart';
 import '../theme/hermes_theme.dart';
 import '../utils/above_composer.dart';
-import 'hermes_shell.dart' show HermesPaneVisibility;
+import 'pane_visibility.dart' show HermesPaneVisibility;
 
 /// Rows drawn before "show all" takes over.
 const kanbanDockVisibleRows = 5;

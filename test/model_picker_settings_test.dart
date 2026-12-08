@@ -115,33 +115,29 @@ ModelPickerVisibility _saved(SettingsFixture fixture) =>
 Future<void> _openFromSettings(
   WidgetTester tester,
   SettingsFixture fixture,
-  _Gateway gateway,
-  SettingsMode mode, {
+  _Gateway gateway, {
   double scale = 1,
   Locale locale = const Locale('en'),
 }) async {
   await tester.pumpWidget(
     fixture.app(
-      mode,
       category: SettingsCategory.connections,
       scale: scale,
       locale: locale,
     ),
   );
-  await tester.pumpAndSettle();
-  final entry = find.byKey(
-    ValueKey(
-      mode == SettingsMode.nextgen
-          ? 'ng-settings-model-picker'
-          : 'model-picker-settings',
-    ),
-  );
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  final entry = find.byKey(const ValueKey('ng-settings-model-picker'));
   await tester.scrollUntilVisible(
     entry,
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await tester.pumpAndSettle();
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
   // Settings itself performs no model discovery.
   expect(gateway.modelReads, isEmpty);
   await tester.tap(entry);
@@ -161,194 +157,177 @@ void main() {
       ..glow = true;
   });
 
-  for (final mode in SettingsMode.values) {
-    testWidgets('${mode.name}: lists every provider with hints and persists '
-        'Show/Hide across reopening', (tester) async {
-      final gateway = _Gateway(currentDashboardOpenApi);
-      final fixture = await _fixture(gateway);
-      addTearDown(fixture.dispose);
-      await _openFromSettings(tester, fixture, gateway, mode);
+  testWidgets('NextGen: lists every provider with hints and persists '
+      'Show/Hide across reopening', (tester) async {
+    final gateway = _Gateway(currentDashboardOpenApi);
+    final fixture = await _fixture(gateway);
+    addTearDown(fixture.dispose);
+    await _openFromSettings(tester, fixture, gateway);
 
-      expect(find.byKey(const ValueKey('model-picker-confirmed')), findsOne);
-      // The settings list every provider, including the borrowed Copilot
-      // login the explicit_only answer leaves out.
-      Future<String> hint(String slug) async {
-        final finder = find.byKey(ValueKey('model-picker-hint-$slug'));
-        await tester.scrollUntilVisible(
-          finder,
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        return tester.widget<Text>(finder).data!;
-      }
-
-      expect(
-        await hint('custom:halogen'),
-        contains(_en.model_picker_hint_custom),
+    expect(find.byKey(const ValueKey('model-picker-confirmed')), findsOne);
+    // The settings list every provider, including the borrowed Copilot
+    // login the explicit_only answer leaves out.
+    Future<String> hint(String slug) async {
+      final finder = find.byKey(ValueKey('model-picker-hint-$slug'));
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
-      expect(await hint('nous'), contains(_en.model_picker_hint_configured));
-      expect(await hint('nous'), contains(_en.model_picker_auto_shown));
-      expect(
-        await hint('copilot'),
-        contains(_en.model_picker_hint_unconfirmed),
-      );
-      expect(await hint('copilot'), contains(_en.model_picker_auto_hidden));
-      expect(
-        await hint('deepseek'),
-        contains(_en.model_picker_hint_not_signed_in),
-      );
+      return tester.widget<Text>(finder).data!;
+    }
 
-      await tester.ensureVisible(_chip('copilot', ProviderVisibility.show));
-      await tester.tap(_chip('copilot', ProviderVisibility.show));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(_chip('nous', ProviderVisibility.hide));
-      await tester.tap(_chip('nous', ProviderVisibility.hide));
-      await tester.pumpAndSettle();
-      expect(_saved(fixture).providers, {
-        'copilot': ProviderVisibility.show,
-        'nous': ProviderVisibility.hide,
-      });
+    expect(
+      await hint('custom:halogen'),
+      contains(_en.model_picker_hint_custom),
+    );
+    expect(await hint('nous'), contains(_en.model_picker_hint_configured));
+    expect(await hint('nous'), contains(_en.model_picker_auto_shown));
+    expect(await hint('copilot'), contains(_en.model_picker_hint_unconfirmed));
+    expect(await hint('copilot'), contains(_en.model_picker_auto_hidden));
+    expect(
+      await hint('deepseek'),
+      contains(_en.model_picker_hint_not_signed_in),
+    );
 
-      // Survives leaving and reopening (and a restart: it is preferences).
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      final reopened = find.byKey(
-        ValueKey(
-          mode == SettingsMode.nextgen
-              ? 'ng-settings-model-picker'
-              : 'model-picker-settings',
+    await tester.ensureVisible(_chip('copilot', ProviderVisibility.show));
+    await tester.tap(_chip('copilot', ProviderVisibility.show));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_chip('nous', ProviderVisibility.hide));
+    await tester.tap(_chip('nous', ProviderVisibility.hide));
+    await tester.pumpAndSettle();
+    expect(_saved(fixture).providers, {
+      'copilot': ProviderVisibility.show,
+      'nous': ProviderVisibility.hide,
+    });
+
+    // Survives leaving and reopening (and a restart: it is preferences).
+    await tester.pageBack();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final reopened = find.byKey(const ValueKey('ng-settings-model-picker'));
+    await tester.tap(reopened);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      _chip('copilot', ProviderVisibility.show),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      tester
+          .widget<ChoiceChip>(_chip('copilot', ProviderVisibility.show))
+          .selected,
+      isTrue,
+    );
+
+    // Automatic again removes the override.
+    await tester.ensureVisible(_chip('copilot', ProviderVisibility.automatic));
+    await tester.pumpAndSettle();
+    await tester.tap(_chip('copilot', ProviderVisibility.automatic));
+    await tester.pumpAndSettle();
+    expect(_saved(fixture).providers, {'nous': ProviderVisibility.hide});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NextGen: hides individual models', (tester) async {
+    final gateway = _Gateway(currentDashboardOpenApi);
+    final fixture = await _fixture(gateway);
+    addTearDown(fixture.dispose);
+    await _openFromSettings(tester, fixture, gateway);
+
+    await tester.tap(
+      find.byKey(const ValueKey('model-picker-models-custom:halogen')),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byKey(
+      const ValueKey('model-picker-model-custom:halogen/util-model'),
+    );
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(row).value, isFalse);
+    expect(
+      _saved(fixture).isModelHidden('custom:halogen', 'util-model'),
+      isTrue,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(_en.model_picker_hidden_count(1)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('NextGen: an unconfirmed server explains the safe '
+      'default, and a vanished provider can be forgotten', (tester) async {
+    final gateway = _Gateway(olderDashboardOpenApi);
+    final placeholder = await _fixture(gateway);
+    final identity = _identity(placeholder);
+    placeholder.dispose();
+    final fixture = await _fixture(
+      gateway,
+      prefs: {
+        ModelPickerVisibilityStore.keyFor(identity): jsonEncode(
+          ModelPickerVisibility.empty
+              .withProvider('gone', ProviderVisibility.show)
+              .withModelHidden('gone', 'old-model', true)
+              .withProvider('nous', ProviderVisibility.show)
+              .toJson(),
         ),
-      );
-      await tester.tap(reopened);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        _chip('copilot', ProviderVisibility.show),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(
-        tester
-            .widget<ChoiceChip>(_chip('copilot', ProviderVisibility.show))
-            .selected,
-        isTrue,
-      );
+      },
+    );
+    addTearDown(fixture.dispose);
+    await _openFromSettings(tester, fixture, gateway);
 
-      // Automatic again removes the override.
-      await tester.ensureVisible(
-        _chip('copilot', ProviderVisibility.automatic),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(_chip('copilot', ProviderVisibility.automatic));
-      await tester.pumpAndSettle();
-      expect(_saved(fixture).providers, {'nous': ProviderVisibility.hide});
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('${mode.name}: hides individual models', (tester) async {
-      final gateway = _Gateway(currentDashboardOpenApi);
-      final fixture = await _fixture(gateway);
-      addTearDown(fixture.dispose);
-      await _openFromSettings(tester, fixture, gateway, mode);
-
-      await tester.tap(
-        find.byKey(const ValueKey('model-picker-models-custom:halogen')),
-      );
-      await tester.pumpAndSettle();
-      final row = find.byKey(
-        const ValueKey('model-picker-model-custom:halogen/util-model'),
-      );
-      expect(tester.widget<SwitchListTile>(row).value, isTrue);
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(row).value, isFalse);
-      expect(
-        _saved(fixture).isModelHidden('custom:halogen', 'util-model'),
-        isTrue,
-      );
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining(_en.model_picker_hidden_count(1)),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('${mode.name}: an unconfirmed server explains the safe '
-        'default, and a vanished provider can be forgotten', (tester) async {
-      final gateway = _Gateway(olderDashboardOpenApi);
-      final placeholder = await _fixture(gateway);
-      final identity = _identity(placeholder);
-      placeholder.dispose();
-      final fixture = await _fixture(
-        gateway,
-        prefs: {
-          ModelPickerVisibilityStore.keyFor(identity): jsonEncode(
-            ModelPickerVisibility.empty
-                .withProvider('gone', ProviderVisibility.show)
-                .withModelHidden('gone', 'old-model', true)
-                .withProvider('nous', ProviderVisibility.show)
-                .toJson(),
-          ),
-        },
-      );
-      addTearDown(fixture.dispose);
-      await _openFromSettings(tester, fixture, gateway, mode);
-
-      expect(find.byKey(const ValueKey('model-picker-unconfirmed')), findsOne);
-      expect(
-        tester
-            .widget<Text>(find.byKey(const ValueKey('model-picker-hint-nous')))
-            .data,
-        contains(_en.model_picker_hint_unconfirmed),
-      );
-      final forget = find.byKey(const ValueKey('model-picker-forget-gone'));
-      await tester.scrollUntilVisible(
-        forget,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(forget);
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('model-picker-missing-gone')),
-        findsNothing,
-      );
-      final saved = _saved(fixture);
-      expect(saved.providers, {'nous': ProviderVisibility.show});
-      expect(saved.hiddenModels, isEmpty);
-    });
-  }
-
-  for (final mode in SettingsMode.values) {
-    testWidgets('${mode.name}: page fits 320 px at 2x German text', (
+    expect(find.byKey(const ValueKey('model-picker-unconfirmed')), findsOne);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('model-picker-hint-nous')))
+          .data,
+      contains(_en.model_picker_hint_unconfirmed),
+    );
+    final forget = find.byKey(const ValueKey('model-picker-forget-gone'));
+    await tester.scrollUntilVisible(
+      forget,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(forget);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('model-picker-missing-gone')),
+      findsNothing,
+    );
+    final saved = _saved(fixture);
+    expect(saved.providers, {'nous': ProviderVisibility.show});
+    expect(saved.hiddenModels, isEmpty);
+  });
+  testWidgets('NextGen: page fits 320 px at 2x German text', (tester) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final gateway = _Gateway(currentDashboardOpenApi);
+    final fixture = await _fixture(gateway);
+    addTearDown(fixture.dispose);
+    await _openFromSettings(
       tester,
-    ) async {
-      tester.view.physicalSize = const Size(320, 720);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final gateway = _Gateway(currentDashboardOpenApi);
-      final fixture = await _fixture(gateway);
-      addTearDown(fixture.dispose);
-      await _openFromSettings(
-        tester,
-        fixture,
-        gateway,
-        mode,
-        scale: 2,
-        locale: const Locale('de'),
-      );
-      final de = lookupAppLocalizations(const Locale('de'));
-      expect(find.text(de.model_picker_settings_title), findsWidgets);
-      final list = find.byKey(const ValueKey('model-picker-settings-list'));
-      for (var i = 0; i < 8; i++) {
-        await tester.drag(list, const Offset(0, -300));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
-      // ngL is global: leave English for the next test.
-      await tester.pumpWidget(fixture.app(mode));
+      fixture,
+      gateway,
+      scale: 2,
+      locale: const Locale('de'),
+    );
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(find.text(de.model_picker_settings_title), findsWidgets);
+    final list = find.byKey(const ValueKey('model-picker-settings-list'));
+    for (var i = 0; i < 8; i++) {
+      await tester.drag(list, const Offset(0, -300));
       await tester.pumpAndSettle();
-    });
-  }
+      expect(tester.takeException(), isNull);
+    }
+    // ngL is global: leave English for the next test.
+    await tester.pumpWidget(fixture.app());
+    await tester.pumpAndSettle();
+  });
 }

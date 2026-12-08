@@ -3,8 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/services/chat_density_preference.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
 Map<String, dynamic> _catalogue(String locale) =>
@@ -76,13 +74,6 @@ const _arguments = {
   'seconds': '1.5',
 };
 
-Widget _app(String locale, Widget child) => MaterialApp(
-  locale: Locale(locale),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: child),
-);
-
 void main() {
   test(
     'chat release messages have explicit catalogues and generated values',
@@ -120,86 +111,31 @@ void main() {
     },
   );
 
-  test('both chat toolbars use shared keys, including compact menus', () {
-    for (final path in [
-      'lib/core/screens/chat_screen.dart',
-      'lib/nextgen/ui/chat_view.dart',
+  test('chat toolbar uses shared keys, including compact menus', () {
+    const path = 'lib/nextgen/ui/chat_view.dart';
+    final source = File(path).readAsStringSync();
+    for (final key in [
+      'release_chat_more_tools',
+      'release_chat_find_in_transcript',
+      'release_chat_open_browser_preview',
+      'release_core_session_files_view_session_files',
+      'release_core_gateway_queue_screen_gateway_queue',
+      'release_core_client_held_queue_bar_edit_unsent_prompt',
+      'composer_snippets',
     ]) {
-      final source = File(path).readAsStringSync();
-      for (final key in [
-        'release_chat_more_tools',
-        'release_chat_find_in_transcript',
-        'release_chat_open_browser_preview',
-        'release_core_session_files_view_session_files',
-        'release_core_gateway_queue_screen_gateway_queue',
-        'release_core_client_held_queue_bar_edit_unsent_prompt',
-        'composer_snippets',
-      ]) {
-        expect(source, contains(key), reason: '$path $key');
-      }
-      for (final text in [
-        'More chat tools',
-        'Session files',
-        'Find in transcript',
-        'Open browser preview',
-        'Gateway queue',
-        'Edit unsent prompt',
-        'Cancel',
-        'Save',
-      ]) {
-        expect(source, isNot(contains("'$text'")), reason: '$path $text');
-      }
-      if (path.contains('/core/')) {
-        expect(source, contains('release_chat_unsent_prompt_gone'));
-        expect(source, isNot(contains('Text(heldPromptMissingMessage)')));
-      }
+      expect(source, contains(key), reason: '$path $key');
     }
-  });
-
-  testWidgets('Classic sender labels follow live language changes', (
-    tester,
-  ) async {
-    for (final locale in ['en', 'de', 'en']) {
-      await tester.pumpWidget(
-        _app(
-          locale,
-          const MessageBubble(content: 'Fixture prompt', isUser: true),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final sender = _catalogue(locale)['history_role_user'] as String;
-      expect(find.text(sender), findsOneWidget);
-      if (locale == 'de') expect(find.text('You'), findsNothing);
+    for (final text in [
+      'More chat tools',
+      'Session files',
+      'Find in transcript',
+      'Open browser preview',
+      'Gateway queue',
+      'Edit unsent prompt',
+      'Cancel',
+      'Save',
+    ]) {
+      expect(source, isNot(contains("'$text'")), reason: '$path $text');
     }
-  });
-
-  testWidgets('compact Classic bubbles localize the accessible sender', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        'de',
-        const MessageBubble(
-          content: 'Fixture prompt',
-          isUser: true,
-          density: ChatDensity.compact,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final sender = _catalogue('de')['history_role_user'] as String;
-    expect(find.text(sender), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == sender,
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Semantics && widget.properties.label == 'You',
-      ),
-      findsNothing,
-    );
   });
 }

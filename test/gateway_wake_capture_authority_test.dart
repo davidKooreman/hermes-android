@@ -13,7 +13,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/canonical_wire.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
@@ -22,15 +21,11 @@ import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/voice_live_mode.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:hermes_android/main.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/settings_page.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/strict_authority_server.dart';
@@ -273,82 +268,6 @@ void main() {
             page: NgSettingsPage,
           );
           await tester.pumpWidget(const SizedBox.shrink());
-        },
-      );
-    }
-  });
-
-  group('Classic Settings', () {
-    setUp(() {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      PackageInfo.setMockInitialValues(
-        appName: 'Ares',
-        packageName: 'com.hermesagent.hermes_android',
-        version: '5.0.0',
-        buildNumber: '5000',
-        buildSignature: '',
-      );
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('flutter_tts'),
-            (_) async => <Object>[],
-          );
-    });
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
-    });
-
-    for (final authority in [true, false]) {
-      testWidgets(
-        authority
-            ? 'a session authority disables the capture chips and says why'
-            : 'a legacy gateway offers the capture chips and takes a change',
-        (tester) async {
-          final connection = SavedConnection(
-            id: 'classic-wake-$authority',
-            label: 'Wake fixture',
-            host: 'offline.test',
-            port: 8642,
-            apiKey: 'fixture-key',
-            desktopGatewayUrl: 'http://offline.test:9119',
-          );
-          // The chat's controller, which Settings reuses for its connection.
-          final wake = _ScriptedWake(
-            connectionId: connection.id,
-            authority: authority,
-          );
-          addTearDown(wake.controller.dispose);
-          final prefs = await SharedPreferences.getInstance();
-          await tester.pumpWidget(
-            HermesApp(connManager: ConnectionManager(prefs)),
-          );
-          await tester.pumpAndSettle();
-          unawaited(
-            Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
-              MaterialPageRoute(
-                builder: (_) => SettingsScreen(
-                  connection: connection,
-                  dashboardClient: DashboardClient(
-                    host: 'offline.test',
-                    port: 9119,
-                    httpClient: MockClient(
-                      (_) async => http.Response('offline', 503),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          await openSettingsCategory(tester, 'voice');
-          await _expectCaptureRow(
-            tester,
-            wake,
-            authority: authority,
-            page: SettingsScreen,
-          );
         },
       );
     }

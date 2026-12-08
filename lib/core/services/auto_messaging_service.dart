@@ -8,6 +8,7 @@ import '../parked_automotive.dart';
 import '../../nextgen/data/seen_chats.dart';
 import '../../nextgen/nextgen_preferences.dart';
 import 'connection_manager.dart';
+import 'server_profile_switcher.dart';
 import 'connection_mutation_barrier.dart';
 import 'gateway_turn_application_controller.dart';
 import 'dashboard_api_client.dart';
@@ -245,7 +246,9 @@ class AutoMessagingService {
       if (action['kind'] == 'read') {
         NgSeenStore(
           manager.prefs,
-          id,
+          supportsServerProfileSwitching(c)
+              ? connectionProfileScopeKey(c.id, c.gatewayProfile)
+              : id,
         ).markLooked(sessionId, DateTime.now().millisecondsSinceEpoch / 1000.0);
         return;
       }

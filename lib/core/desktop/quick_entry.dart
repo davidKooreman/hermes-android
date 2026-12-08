@@ -98,19 +98,93 @@ String _clean(String text) => String.fromCharCodes(
   text.runes.where((r) => r == 10 || r == 9 || (r >= 32 && r != 127)),
 );
 
+/// Appearance and reading choices sent to the credential-free Quick Entry child.
+@immutable
+class QuickEntryAppearance {
+  const QuickEntryAppearance({
+    this.themeMode = 'system',
+    this.accent = 'blue',
+    this.pureBlack = false,
+    this.glow = true,
+    this.textSize = 'system',
+  });
+
+  final String themeMode;
+  final String accent;
+  final bool pureBlack;
+  final bool glow;
+  final String textSize;
+
+  Map<String, Object> toJson() => {
+    'themeMode': themeMode,
+    'accent': accent,
+    'pureBlack': pureBlack,
+    'glow': glow,
+    'textSize': textSize,
+  };
+
+  static QuickEntryAppearance decode(Object? raw) {
+    if (raw == null) return const QuickEntryAppearance();
+    if (raw is! Map || raw.length != 5) {
+      throw const FormatException('Invalid quick entry appearance.');
+    }
+    final mode = raw['themeMode'];
+    final accent = raw['accent'];
+    final black = raw['pureBlack'];
+    final glow = raw['glow'];
+    final textSize = raw['textSize'];
+    if (mode is! String ||
+        !const {'system', 'light', 'dark'}.contains(mode) ||
+        accent is! String ||
+        !const {
+          'blue',
+          'violet',
+          'green',
+          'orange',
+          'pink',
+          'teal',
+        }.contains(accent) ||
+        black is! bool ||
+        glow is! bool ||
+        textSize is! String ||
+        !const {
+          'system',
+          'small',
+          'default',
+          'large',
+          'extra_large',
+        }.contains(textSize)) {
+      throw const FormatException('Invalid quick entry appearance.');
+    }
+    return QuickEntryAppearance(
+      themeMode: mode,
+      accent: accent,
+      pureBlack: black,
+      glow: glow,
+      textSize: textSize,
+    );
+  }
+}
+
 /// The launch frame: the chats offered and the app language.
 @immutable
 class QuickEntryLaunch {
-  const QuickEntryLaunch({required this.chats, required this.locale});
+  const QuickEntryLaunch({
+    required this.chats,
+    required this.locale,
+    this.appearance = const QuickEntryAppearance(),
+  });
 
   final List<QuickEntryChat> chats;
   final String locale;
+  final QuickEntryAppearance appearance;
 
   /// Builds a frame that fits the pipe's bound: titles are shortened and
   /// later chats dropped rather than failing the launch.
   factory QuickEntryLaunch.bounded(
     Iterable<QuickEntryChat> chats, {
     required String locale,
+    QuickEntryAppearance appearance = const QuickEntryAppearance(),
   }) {
     final kept = <QuickEntryChat>[];
     final seen = <String>{};
@@ -122,22 +196,32 @@ class QuickEntryLaunch {
         title = '${String.fromCharCodes(title.runes.take(_maxTitle - 1))}…';
       }
       final next = [...kept, QuickEntryChat(id: chat.id, title: title)];
-      final frame = QuickEntryLaunch(chats: next, locale: locale);
+      final frame = QuickEntryLaunch(
+        chats: next,
+        locale: locale,
+        appearance: appearance,
+      );
       if (utf8.encode(frame.encode()).length > _maxFrameBytes) break;
       kept.add(next.last);
     }
-    return QuickEntryLaunch(chats: List.unmodifiable(kept), locale: locale);
+    return QuickEntryLaunch(
+      chats: List.unmodifiable(kept),
+      locale: locale,
+      appearance: appearance,
+    );
   }
 
   String encode() => jsonEncode({
     'chats': [for (final chat in chats) chat.toJson()],
     'locale': locale,
+    'appearance': appearance.toJson(),
   });
 
   static QuickEntryLaunch decode(Map<String, dynamic> frame) {
     final chats = frame['chats'];
     final locale = frame['locale'];
-    if (frame.length != 2 ||
+    if ((frame.length != 2 && frame.length != 3) ||
+        (frame.length == 3 && !frame.containsKey('appearance')) ||
         chats is! List ||
         chats.length > _maxChats ||
         locale is! String ||
@@ -155,7 +239,11 @@ class QuickEntryLaunch {
         throw const FormatException('Invalid quick entry chat.');
       }
     }
-    return QuickEntryLaunch(chats: List.unmodifiable(parsed), locale: locale);
+    return QuickEntryLaunch(
+      chats: List.unmodifiable(parsed),
+      locale: locale,
+      appearance: QuickEntryAppearance.decode(frame['appearance']),
+    );
   }
 }
 
@@ -240,6 +328,7 @@ class QuickEntryLauncher {
     required this._onPrefill,
     this._owner,
     this._onSpawned,
+    this._appearance,
     QuickEntrySpawn? spawn,
     this.readyTimeout = const Duration(seconds: 45),
   }) : _spawn = spawn ?? _spawnQuickEntry;
@@ -251,6 +340,7 @@ class QuickEntryLauncher {
   /// primary can let exactly that process take the foreground.
   final void Function(int pid)? _onSpawned;
   final String Function() _locale;
+  final QuickEntryAppearance Function()? _appearance;
   final void Function(QuickEntryPrefill prefill) _onPrefill;
   final QuickEntrySpawn _spawn;
   final Duration readyTimeout;
@@ -290,7 +380,11 @@ class QuickEntryLauncher {
     // The chats and their owner are captured together: the hand-back goes
     // to this connection and profile, whatever is showing when it returns.
     final owner = _owner?.call();
-    final launch = QuickEntryLaunch.bounded(_chats(), locale: _locale());
+    final launch = QuickEntryLaunch.bounded(
+      _chats(),
+      locale: _locale(),
+      appearance: _appearance?.call() ?? const QuickEntryAppearance(),
+    );
     final Process process;
     try {
       process = await _spawn();

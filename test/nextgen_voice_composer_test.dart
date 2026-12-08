@@ -160,10 +160,7 @@ void main() {
         find.byKey(VoiceComposerPausedIndicator.indicatorKey),
         findsOneWidget,
       );
-      expect(
-        find.text('Dictation paused — tap to continue'),
-        findsOneWidget,
-      );
+      expect(find.text('Dictation paused — tap to continue'), findsOneWidget);
       expect(native.count('recognizeOnce'), 1);
       expect(
         native.calls

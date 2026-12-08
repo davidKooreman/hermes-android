@@ -4,12 +4,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -89,8 +87,7 @@ class _Gateway extends NextGenGateway {
 }
 
 class _Routes {
-  _Routes(this.ng, this.tester);
-  final bool ng;
+  _Routes(this.tester);
   final WidgetTester tester;
   final conn = SavedConnection(
     id: 'drafts',
@@ -101,10 +98,8 @@ class _Routes {
   );
   final reads = _Reads();
   late final gateway = _Gateway(conn, reads);
-  final owner = GatewayTurnApplicationController();
   final chats = <NgChatController>[];
-  Finder get field =>
-      find.byKey(Key(ng ? 'ng-composer-field' : 'chat-message-composer'));
+  Finder get field => find.byKey(const Key('ng-composer-field'));
   String get text => tester.widget<TextField>(field).controller!.text;
   String currentKey = '';
   Future<void> frames() async {
@@ -115,65 +110,37 @@ class _Routes {
 
   Future<void> open(String id, {bool fresh = false}) async {
     currentKey = id;
-    late final Widget home;
-    if (ng) {
-      final chat = NgChatController(gateway, sessionId: fresh ? null : id);
-      if (!fresh) {
-        chat.items.addAll([
-          NgUserItem('1', 'first'),
-          NgAssistantItem('2')..text = 'not a prompt',
-          NgUserItem('3', 'second'),
-        ]);
-      }
-      currentKey = chat.draftKey;
-      chats.add(chat);
-      home = NgScope(
-        connManager: ConnectionManager(await SharedPreferences.getInstance()),
-        gateway: gateway,
-        connections: [conn],
-        switchTo: (_) async {},
-        addGateway: () async {},
-        signOut: (_) async {},
-        reload: () async {},
-        signInAgain: () async {},
-        child: NgChatView(
-          key: ObjectKey(chat),
-          chat: chat,
-          onOpenSidebar: () {},
-          onNewChat: () {},
-        ),
-      );
-    } else {
-      home = ChatScreen(
-        key: ValueKey(id),
-        connection: conn,
-        turnApplicationController: owner,
-        testApiClient: ApiClient(
-          baseUrl: conn.baseUrl,
-          apiKey: '',
-          httpClient: MockClient((req) async {
-            expectSync(req.method, 'GET');
-            return reads.answer(req.url.path);
-          }),
-        ),
-        session: Session(
-          id: id,
-          title: id,
-          model: 'fixture',
-          source: 'test',
-          messageCount: 0,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: fresh,
-        ),
-      );
+    final chat = NgChatController(gateway, sessionId: fresh ? null : id);
+    if (!fresh) {
+      chat.items.addAll([
+        NgUserItem('1', 'first'),
+        NgAssistantItem('2')..text = 'not a prompt',
+        NgUserItem('3', 'second'),
+      ]);
     }
+    currentKey = chat.draftKey;
+    chats.add(chat);
+    final home = NgScope(
+      connManager: ConnectionManager(await SharedPreferences.getInstance()),
+      gateway: gateway,
+      connections: [conn],
+      switchTo: (_) async {},
+      addGateway: () async {},
+      signOut: (_) async {},
+      reload: () async {},
+      signInAgain: () async {},
+      child: NgChatView(
+        key: ObjectKey(chat),
+        chat: chat,
+        onOpenSidebar: () {},
+        onNewChat: () {},
+      ),
+    );
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ng ? nextGenTheme(Brightness.light, NextGenLook.instance) : null,
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
         home: home,
       ),
     );
@@ -200,130 +167,126 @@ class _Routes {
     for (final chat in chats) {
       chat.dispose();
     }
-    if (ng) gateway.dispose();
-    await owner.close();
+    gateway.dispose();
   }
 }
 
 void main() {
   setUp(mockChatImageRecovery);
   setUp(() => SharedPreferences.setMockInitialValues({'verbose_mode': false}));
-  for (final ng in [false, true]) {
-    final shell = ng ? 'NextGen' : 'Classic';
-    testWidgets(
-      '$shell: Up/Down recalls only sent prompts and leaves editing alone',
-      (tester) async {
-        final r = _Routes(ng, tester);
-        await r.open('gone');
-        await tester.tap(r.field);
-        for (final entry in [
-          (LogicalKeyboardKey.arrowUp, 'second'),
-          (LogicalKeyboardKey.arrowUp, 'first'),
-          (LogicalKeyboardKey.arrowDown, 'second'),
-          (LogicalKeyboardKey.arrowDown, ''),
-        ]) {
-          await tester.sendKeyEvent(entry.$1);
-          await tester.pump();
-          expect(r.text, entry.$2);
-        }
-        await tester.enterText(r.field, 'new\ntext');
+  testWidgets(
+    'NextGen: Up/Down recalls only sent prompts and leaves editing alone',
+    (tester) async {
+      final r = _Routes(tester);
+      await r.open('gone');
+      await tester.tap(r.field);
+      for (final entry in [
+        (LogicalKeyboardKey.arrowUp, 'second'),
+        (LogicalKeyboardKey.arrowUp, 'first'),
+        (LogicalKeyboardKey.arrowDown, 'second'),
+        (LogicalKeyboardKey.arrowDown, ''),
+      ]) {
+        await tester.sendKeyEvent(entry.$1);
         await tester.pump();
-        expect(r.text, 'new\ntext');
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-        expect(r.text, 'new\ntext');
-        await r.close();
-      },
-    );
-    testWidgets(
-      '$shell: only exact terminal absence permits copying; Undo keeps source',
-      (tester) async {
-        final r = _Routes(ng, tester);
-        await r.seed();
-        for (final reply in [
-          http.Response('Not Found', 404),
-          http.Response(
-            '{"error":{"code":"proxy_failure","message":"session not found"}}',
-            404,
-          ),
-          http.Response('unavailable', 503),
-          http.Response('{"session":{"id":"gone"}}', 200),
-        ]) {
-          r.reads.pending = Completer()..complete(reply);
-          await r.pick();
-          expect(r.text, isEmpty);
-          expect(find.text('Undo'), findsNothing);
-        }
-        r.reads.pending = null;
+        expect(r.text, entry.$2);
+      }
+      await tester.enterText(r.field, 'new\ntext');
+      await tester.pump();
+      expect(r.text, 'new\ntext');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      expect(r.text, 'new\ntext');
+      await r.close();
+    },
+  );
+  testWidgets(
+    'NextGen: only exact terminal absence permits copying; Undo keeps source',
+    (tester) async {
+      final r = _Routes(tester);
+      await r.seed();
+      for (final reply in [
+        http.Response('Not Found', 404),
+        http.Response(
+          '{"error":{"code":"proxy_failure","message":"session not found"}}',
+          404,
+        ),
+        http.Response('unavailable', 503),
+        http.Response('{"session":{"id":"gone"}}', 200),
+      ]) {
+        r.reads.pending = Completer()..complete(reply);
         await r.pick();
-        expect(r.text, '  keep me\n');
-        expect(
-          await ComposerDraftStore.read(
-            connectionId: 'drafts',
-            sessionId: r.currentKey,
-          ),
-          '  keep me\n',
-        );
-        await tester.tap(find.text('Undo'));
+        expect(r.text, isEmpty);
+        expect(find.text('Undo'), findsNothing);
+      }
+      r.reads.pending = null;
+      await r.pick();
+      expect(r.text, '  keep me\n');
+      expect(
+        await ComposerDraftStore.read(
+          connectionId: 'drafts',
+          sessionId: r.currentKey,
+        ),
+        '  keep me\n',
+      );
+      await tester.tap(find.text('Undo'));
+      await r.frames();
+      expect(r.text, isEmpty);
+      expect(
+        await ComposerDraftStore.read(
+          connectionId: 'drafts',
+          sessionId: 'gone',
+        ),
+        '  keep me\n',
+      );
+      expect(
+        await ComposerDraftStore.read(
+          connectionId: 'drafts',
+          sessionId: r.currentKey,
+        ),
+        isNull,
+      );
+      await r.pick();
+      final staleUndo = tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Undo'))
+          .onPressed!;
+      await tester.enterText(r.field, 'new edit');
+      await tester.enterText(r.field, '  keep me\n');
+      staleUndo();
+      await r.frames();
+      expect(
+        r.text,
+        '  keep me\n',
+        reason: 'equal bytes are not the recovered revision',
+      );
+      expect(find.text('Undo'), findsNothing);
+      await r.close();
+    },
+  );
+  testWidgets(
+    'NextGen: typed-then-cleared, replacement and account ABA fence held proof',
+    (tester) async {
+      final r = _Routes(tester);
+      await r.seed();
+      for (final race in ['clear', 'replace', 'account']) {
+        final gate = r.reads.pending = Completer();
+        final before = r.reads.checks.length;
+        await r.pick();
+        expect(r.reads.checks.length, before + 1);
+        if (race == 'clear') {
+          await tester.enterText(r.field, 'intervening');
+          await tester.enterText(r.field, '');
+        } else if (race == 'replace') {
+          await r.open('replacement', fresh: true);
+        } else {
+          ConnectionMutationBarrier.begin([r.conn.id]).release();
+        }
+        gate.complete(r.reads.missing());
         await r.frames();
         expect(r.text, isEmpty);
-        expect(
-          await ComposerDraftStore.read(
-            connectionId: 'drafts',
-            sessionId: 'gone',
-          ),
-          '  keep me\n',
-        );
-        expect(
-          await ComposerDraftStore.read(
-            connectionId: 'drafts',
-            sessionId: r.currentKey,
-          ),
-          isNull,
-        );
-        await r.pick();
-        final staleUndo = tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Undo'))
-            .onPressed!;
-        await tester.enterText(r.field, 'new edit');
-        await tester.enterText(r.field, '  keep me\n');
-        staleUndo();
-        await r.frames();
-        expect(
-          r.text,
-          '  keep me\n',
-          reason: 'equal bytes are not the recovered revision',
-        );
         expect(find.text('Undo'), findsNothing);
-        await r.close();
-      },
-    );
-    testWidgets(
-      '$shell: typed-then-cleared, replacement and account ABA fence held proof',
-      (tester) async {
-        final r = _Routes(ng, tester);
-        await r.seed();
-        for (final race in ['clear', 'replace', 'account']) {
-          final gate = r.reads.pending = Completer();
-          final before = r.reads.checks.length;
-          await r.pick();
-          expect(r.reads.checks.length, before + 1);
-          if (race == 'clear') {
-            await tester.enterText(r.field, 'intervening');
-            await tester.enterText(r.field, '');
-          } else if (race == 'replace') {
-            await r.open('replacement', fresh: true);
-          } else {
-            ConnectionMutationBarrier.begin([r.conn.id]).release();
-          }
-          gate.complete(r.reads.missing());
-          await r.frames();
-          expect(r.text, isEmpty);
-          expect(find.text('Undo'), findsNothing);
-        }
-        await r.close();
-      },
-    );
-  }
+      }
+      await r.close();
+    },
+  );
   testWidgets(
     'NextGen cold restart: drafts left by a build without the new-chat carry keep their own local keys',
     (tester) async {
@@ -339,13 +302,13 @@ void main() {
         }
       }
 
-      final zero = _Routes(true, tester);
+      final zero = _Routes(tester);
       await zero.open('a', fresh: true);
       final a = zero.currentKey;
       await tester.enterText(zero.field, 'unsent A');
       await zero.close();
       await forgetNewest();
-      final first = _Routes(true, tester);
+      final first = _Routes(tester);
       await first.open('b', fresh: true);
       final b = first.currentKey;
       expect(b, isNot(a));
@@ -357,7 +320,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         for (final key in prefs.getKeys()) key: prefs.get(key)!,
       });
-      final second = _Routes(true, tester);
+      final second = _Routes(tester);
       await second.open('new', fresh: true);
       await tester.tap(find.text('Recover a text draft'));
       await second.frames();

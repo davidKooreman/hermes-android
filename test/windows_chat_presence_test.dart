@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/widgets/chat_presence.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
+import 'package:hermes_android/core/widgets/pane_visibility.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/presence_socket.dart';

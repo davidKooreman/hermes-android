@@ -22,17 +22,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/history/canonical_rewind.dart';
-import 'package:hermes_android/core/models/projects_tree_overview.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/remote_workspace.dart';
-import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -45,10 +37,8 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_authority_gateway.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
-const _localId = 'layout-classic';
 const _profile = 'field-work';
 
 /// The gateway's transcript as the REST history serves it.
@@ -99,7 +89,7 @@ MockClient _rest(FakeAuthorityGateway gateway, {required String rowsKey}) =>
       }
       return http.Response(
         jsonEncode({
-          'session': {'id': _localId, 'archived': false},
+          'session': {'id': gateway.sessionId, 'archived': false},
         }),
         200,
         headers: {'content-type': 'application/json'},
@@ -143,148 +133,6 @@ RemoteWorkspaceOwner _owner(
   connect: () async => socket,
   ownsSocket: (candidate) => identical(candidate, socket),
 );
-
-/// The Classic chat's gateway client, as DesktopGatewayClient is to its
-/// socket: a thin binding of the local session to the live one. Every
-/// request goes out on the real [WsClient].
-class _SocketDesktopClient implements DesktopGatewayClient {
-  _SocketDesktopClient(this.gateway, this.socket, this.workspace);
-
-  final FakeAuthorityGateway gateway;
-  final WsClient socket;
-
-  @override
-  final RemoteWorkspaceOwner workspace;
-
-  DesktopAsyncEventCallback? _sessionEvents;
-
-  @override
-  bool get sessionAuthority => socket.sessionAuthority;
-
-  @override
-  bool get slashCommandsSupported => false;
-
-  @override
-  void setSessionBoundListener(
-    GatewayTurnSessionBoundCallback? listener, {
-    GatewayTurnSessionBoundCallback? onCreated,
-  }) {}
-
-  @override
-  void setSessionEventListener(DesktopAsyncEventCallback? listener) {
-    _sessionEvents = listener;
-  }
-
-  @override
-  void setAsyncEventListener(
-    DesktopAsyncEventCallback? listener, {
-    DesktopAsyncEventSessionPredicate? acceptsSession,
-  }) {}
-
-  @override
-  void setConnectionListener(DesktopConnectionCallback? listener) {}
-
-  @override
-  void setReconnectAllowed(bool allowed) {}
-
-  @override
-  void bindStoredSession(String localSessionId, String storedSessionId) {}
-
-  @override
-  void close() {}
-
-  @override
-  String? storedSessionKeyFor(String mobileSessionId) => mobileSessionId;
-
-  @override
-  String? boundTerminalBackend(String storedSessionId) => null;
-
-  @override
-  bool hasLiveSession(String mobileSessionId) => true;
-
-  @override
-  Future<Map<String, dynamic>> requestSessionRpc(
-    String method,
-    Map<String, dynamic> params,
-  ) async {
-    final reply = await socket.send(method, {
-      ...params,
-      'session_id': gateway.sessionId,
-    });
-    final error = reply['error'];
-    if (error is Map) {
-      throw JsonRpcError.fromGateway(method, error, fallbackMessage: method);
-    }
-    final result = reply['result'];
-    return result is Map ? Map<String, dynamic>.from(result) : const {};
-  }
-
-  @override
-  Future<bool> interruptPrompt({required String sessionId}) async {
-    await socket.interruptSession(gateway.sessionId);
-    return true;
-  }
-
-  @override
-  Future<void> submitPrompt({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-    bool Function()? maySend,
-    Future<bool> Function()? beforeSend,
-    void Function()? onAccepted,
-    String? submissionId,
-    Future<void> Function()? beforeLegacy,
-    Future<void> Function(Object?, String)? onReceipt,
-    Map<String, Object?> extraParams = const {},
-  }) => socket.submitPrompt(
-    text,
-    sessionId: gateway.sessionId,
-    onEvent: (event) => _sessionEvents?.call(sessionId, event),
-    onSent: onSent,
-    onAccepted: onAccepted,
-    submissionId: submissionId,
-    beforeLegacy: beforeLegacy,
-    extraParams: extraParams,
-  );
-
-  @override
-  Future<void> ensureSession(
-    String sessionId, {
-    String? workingDirectory,
-  }) async {}
-
-  @override
-  bool ownsApprovalRequest(String sessionId, {String? requestId}) => false;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected DesktopGatewayClient.${invocation.memberName}',
-  );
-}
-
-class _OwnerController extends GatewayTurnApplicationController {
-  _OwnerController(this.normal);
-
-  final NormalGatewayApplicationSession normal;
-
-  @override
-  NormalGatewayApplicationSession normalSessionFor(
-    SavedConnection connection, {
-    NormalGatewayPromptSubmit? submit,
-    NormalGatewaySteer? steer,
-    NormalGatewayResume? resume,
-    NormalGatewayHistory? history,
-    TurnNotificationService? notifications,
-  }) => normal;
-
-  @override
-  Future<void> close() async {
-    await normal.close();
-    await super.close();
-  }
-}
 
 /// NextGen's gateway on the real socket: `call` is the production body
 /// (the live socket's `send`, the gateway's refusal as a [JsonRpcError]).
@@ -346,73 +194,6 @@ Future<void> _settle(WidgetTester tester, [int rounds = 30]) async {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   }
-}
-
-typedef _Classic = ({
-  FakeAuthorityGateway gateway,
-  _OwnerController controller,
-});
-
-Future<_Classic> _pumpClassic(
-  WidgetTester tester, {
-  required bool authority,
-}) async {
-  await tester.binding.setSurfaceSize(const Size(800, 1400));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  final gateway = FakeAuthorityGateway(authority: authority);
-  final socket = await gateway.connect();
-  final dashboard = _dashboard(gateway, 'data');
-  final owner = _owner(gateway, socket, dashboard);
-  addTearDown(owner.close);
-  final client = _SocketDesktopClient(gateway, socket, owner);
-  final connection = _connection();
-  final normal = NormalGatewayApplicationSession(
-    connection: connection,
-    scope: 'layout-classic-${authority ? 'authority' : 'legacy'}',
-    client: client,
-    resume: ({required localSessionId, required storedSessionId}) async =>
-        ResumedGatewaySession(runtimeSessionId: gateway.sessionId),
-    history: (_) async => _restRows(gateway),
-  );
-  final controller = _OwnerController(normal);
-  await normal.ready;
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: hermesTheme(Brightness.light),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: connection,
-        session: const Session(
-          id: _localId,
-          title: 'Layout probe',
-          model: 'fixture',
-          source: 'desktop',
-          messageCount: 4,
-          isActive: true,
-          preview: '',
-          startedAt: 1,
-          isLocalDraft: false,
-        ),
-        turnApplicationController: controller,
-        testProjectOverviewLoader: () async => ProjectsTreeOverview.empty,
-        testApiClient: ApiClient(
-          baseUrl: dashboard.baseUrl,
-          apiKey: '',
-          httpClient: _rest(gateway, rowsKey: 'data'),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    ),
-  );
-  await _settle(tester);
-  return (gateway: gateway, controller: controller);
-}
-
-Future<void> _closeClassic(WidgetTester tester, _Classic classic) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await classic.controller.close();
-  await tester.pump();
 }
 
 typedef _NextGen = ({FakeAuthorityGateway gateway, NgChatController chat});
@@ -507,20 +288,6 @@ void _expectLegacyTruncatingSubmit(
   expect(accepted.containsKey('truncate_before_user_ordinal'), isFalse);
 }
 
-Future<void> _classicEdit(WidgetTester tester, String turn) async {
-  await tester.longPress(find.text(turn, findRichText: true));
-  await _settle(tester);
-  await tester.tap(find.text('Edit and resend'));
-  await _settle(tester);
-  await tester.enterText(
-    find.byKey(const Key('edit-turn-field')),
-    'Edited probe',
-  );
-  await _settle(tester);
-  await tester.tap(find.byKey(const Key('edit-turn-send')));
-  await _settle(tester);
-}
-
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -532,109 +299,6 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.textInput, null);
-  });
-
-  group('Classic on a session authority', () {
-    testWidgets('history Edit of an older turn: confirm, rewind, one plain '
-        'submit, and the archived turn leaves the transcript', (tester) async {
-      final classic = await _pumpClassic(tester, authority: true);
-      await _classicEdit(tester, 'Keep this');
-      expect(
-        classic.gateway.calls('prompt.submit'),
-        isEmpty,
-        reason: 'the deep cut asks first',
-      );
-      expect(
-        find.text(
-          'This will archive later turns from the conversation. '
-          'Continue?',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('restore-turn-confirm')));
-      await _settle(tester, 80);
-
-      _expectRewindThenSubmit(classic.gateway, row: 7, text: 'Edited probe');
-      expect(
-        [for (final row in classic.gateway.rows) row['text']],
-        ['Edited probe', 'Fresh reply'],
-      );
-      expect(find.text('Another question', findRichText: true), findsNothing);
-      expect(find.text('Another answer', findRichText: true), findsNothing);
-      await _closeClassic(tester, classic);
-    });
-
-    testWidgets('history Restore of the newest turn: confirm, rewind, one '
-        'plain submit', (tester) async {
-      final classic = await _pumpClassic(tester, authority: true);
-      await tester.longPress(find.text('Another question', findRichText: true));
-      await _settle(tester);
-      await tester.tap(find.text('Restore & rerun'));
-      await _settle(tester);
-      await tester.tap(find.byKey(const Key('restore-turn-confirm')));
-      await _settle(tester, 80);
-
-      _expectRewindThenSubmit(
-        classic.gateway,
-        row: 9,
-        text: 'Another question',
-      );
-      expect(
-        [for (final row in classic.gateway.rows) row['text']],
-        ['Keep this', 'Noted', 'Another question', 'Fresh reply'],
-      );
-      await _closeClassic(tester, classic);
-    });
-
-    testWidgets('the bubble\'s Regenerate (the Retry and switch-then-retry '
-        'producer): rewind, one plain submit', (tester) async {
-      final classic = await _pumpClassic(tester, authority: true);
-      await tester.longPress(find.text('Another answer', findRichText: true));
-      await _settle(tester);
-      await tester.tap(find.text('Regenerate response'));
-      await _settle(tester, 80);
-
-      _expectRewindThenSubmit(
-        classic.gateway,
-        row: 9,
-        text: 'Another question',
-      );
-      expect(
-        [for (final row in classic.gateway.rows) row['text']],
-        ['Keep this', 'Noted', 'Another question', 'Fresh reply'],
-      );
-      await _closeClassic(tester, classic);
-    });
-  });
-
-  group('Classic on the legacy sidecar', () {
-    testWidgets('history Edit still sends the legacy truncation keys in one '
-        'prompt.submit', (tester) async {
-      final classic = await _pumpClassic(tester, authority: false);
-      await _classicEdit(tester, 'Keep this');
-      await tester.tap(find.byKey(const Key('restore-turn-confirm')));
-      await _settle(tester, 80);
-
-      _expectLegacyTruncatingSubmit(classic.gateway, row: 7, deep: true);
-      expect(
-        [for (final row in classic.gateway.rows) row['text']],
-        ['Edited probe', 'Fresh reply'],
-      );
-      await _closeClassic(tester, classic);
-    });
-
-    testWidgets('Regenerate still sends the legacy truncation keys', (
-      tester,
-    ) async {
-      final classic = await _pumpClassic(tester, authority: false);
-      await tester.longPress(find.text('Another answer', findRichText: true));
-      await _settle(tester);
-      await tester.tap(find.text('Regenerate response'));
-      await _settle(tester, 80);
-
-      _expectLegacyTruncatingSubmit(classic.gateway, row: 9, deep: false);
-      await _closeClassic(tester, classic);
-    });
   });
 
   group('NextGen on a session authority', () {
@@ -776,24 +440,6 @@ void main() {
   const unsaved =
       'This message is not saved yet. Wait for it to settle, then edit it '
       'again.';
-
-  testWidgets('Classic: a turn the saved transcript does not hold yet is '
-      'refused with the localised notice; nothing reaches the wire', (
-    tester,
-  ) async {
-    final classic = await _pumpClassic(tester, authority: true);
-    // The gateway's transcript no longer holds the turn on screen.
-    classic.gateway.rows
-      ..clear()
-      ..add({'row_id': 40, 'role': 'user', 'text': 'Something else'});
-    await _classicEdit(tester, 'Keep this');
-    await _settle(tester, 40);
-
-    expect(find.text(unsaved), findsOneWidget);
-    expect(classic.gateway.calls('session.mutate'), isEmpty);
-    expect(classic.gateway.calls('prompt.submit'), isEmpty);
-    await _closeClassic(tester, classic);
-  });
 
   testWidgets('NextGen: a turn the saved transcript does not hold yet is '
       'refused with the localised notice; nothing reaches the wire', (

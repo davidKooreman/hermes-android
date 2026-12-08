@@ -9,7 +9,6 @@ import '../l10n/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../nextgen/nextgen_preferences.dart';
 import '../screens/parallel_workspace_entry.dart';
 import '../services/completion_cue_player.dart';
 import '../services/connection_mutation_barrier.dart';
@@ -162,10 +161,7 @@ Future<void> openWorkspacePopout(
     final connection = owner.connection;
     final nonce = const Uuid().v4();
     final proof = popoutOwnerProof(nonce, connection);
-    bool current() =>
-        owner.current() &&
-        nextGenEnabled.value == nextGen &&
-        matchesPopoutOwner(target, connection);
+    bool current() => owner.current() && matchesPopoutOwner(target, connection);
     if (!current()) throw StateError('Owner changed');
     if (!_openTargets.add(target.key)) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -252,7 +248,6 @@ Future<void> _openNative(
     _openTargets.remove(target.key);
     ConnectionMutationBarrier.removeListener(check);
     HermesSignInVault.instance.removeListener(checkCredentials);
-    nextGenEnabled.removeListener(check);
   }
 
   Future<void> clean() async {
@@ -265,7 +260,6 @@ Future<void> _openNative(
 
   ConnectionMutationBarrier.addListener(check);
   HermesSignInVault.instance.addListener(checkCredentials);
-  nextGenEnabled.addListener(check);
   WidgetsBinding.instance.addPostFrameCallback(afterFrame);
   try {
     final cache = await getTemporaryDirectory();

@@ -35,7 +35,13 @@ Map<String, dynamic> _clarify(String id, String sid) => {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   test('a resume that no longer lists the question takes the card and the '
       'highlight down', () async {

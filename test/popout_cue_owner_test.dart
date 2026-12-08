@@ -1,13 +1,10 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/classic_parallel_chat_pane.dart';
 import 'package:hermes_android/core/services/completion_cue_player.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/widgets/chat_presence.dart';
@@ -19,8 +16,6 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/parallel_chat_pane.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/parallel_workspace_fixture.dart';
@@ -192,117 +187,6 @@ void main() {
       CompletionCuePlayer.instance.turnFinished(key);
       expect(cue.played, hasLength(1));
       await tester.pumpWidget(const SizedBox());
-    },
-  );
-
-  testWidgets(
-    'Classic main window: a chat also open in a pop-out plays its cue in one window',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({'verbose_mode': true});
-      await _setUp(tester);
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(900, 900);
-      addTearDown(tester.view.reset);
-      final f = ParallelFixture();
-      final roster = f.api();
-      addTearDown(roster.close);
-      final row = (await roster.getSessionsPage()).sessions.first;
-      StreamController<List<int>>? stream;
-      ApiClient paneApi() => ApiClient.forConnection(
-        f.connection,
-        httpClient: MockClient.streaming((req, body) async {
-          if (req.method == 'POST' && req.url.path == '/v1/chat/completions') {
-            stream = StreamController<List<int>>();
-            return http.StreamedResponse(
-              stream!.stream,
-              200,
-              headers: {'content-type': 'text/event-stream'},
-            );
-          }
-          return http.StreamedResponse(
-            Stream.value(utf8.encode('{"data":[]}')),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-      );
-      final owner = GatewayTurnApplicationController();
-      addTearDown(owner.close);
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ClassicParallelChatPane(
-            connection: f.connection,
-            session: row,
-            controller: owner,
-            testClientFactory: paneApi,
-            close: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
-      Future<void> reply(String prompt) async {
-        await tester.enterText(
-          find.byKey(const Key('chat-message-composer')),
-          prompt,
-        );
-        await tester.pump();
-        await tester.tap(find.byKey(const Key('chat-send-message')));
-        await tester.pump();
-        stream!
-          ..add(
-            utf8.encode(
-              'data: {"choices":[{"delta":{"content":"Reply"}}]}\n\n',
-            ),
-          )
-          ..add(utf8.encode('data: [DONE]\n\n'))
-          ..close();
-        for (var i = 0; owner.hasActiveTurn && i < 12; i++) {
-          await tester.pump();
-          await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        }
-        await tester.pump();
-      }
-
-      final lines = <String>[];
-      final link = linkPopoutCue(
-        PopoutTarget(
-          connectionId: f.connection.id,
-          sessionId: row.id,
-          profile: '',
-          nextGen: false,
-        ),
-        lines.add,
-      );
-      addTearDown(link.close);
-      final key = '${f.connection.id}|${row.id}';
-      final asked = spyOwnership();
-      // The main window shows the chat and nobody holds presence: main.
-      expect(lines, [workspacePopoutCueMain]);
-      // The user is in the pop-out (it holds presence); the main window is
-      // only covered, which counts as in front everywhere but Windows, and
-      // its copy of the chat finishes a turn: the pop-out plays it.
-      link.childPresence(true);
-      expect(lines.last, workspacePopoutCuePopout);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await tester.pump();
-      await reply('First');
-      expect(asked, [key], reason: 'the turn end reached the decision');
-      expect(lines.last, workspacePopoutCuePopout);
-      expect(cue.played, isEmpty, reason: 'the pop-out plays this one');
-      // Back in the main window, typing there takes presence; a tie goes to
-      // the main window.
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
-      expect(lines.last, workspacePopoutCuePopout, reason: 'no input yet');
-      await reply('Second');
-      expect(lines.last, workspacePopoutCueMain);
-      expect(cue.played, hasLength(1), reason: 'the main window plays it');
-      link.close();
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump();
     },
   );
 

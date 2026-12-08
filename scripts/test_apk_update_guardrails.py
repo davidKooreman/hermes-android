@@ -14,6 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 TOOLS_NODE = "{http://schemas.android.com/tools}node"
 INSTALL_PERMISSION = "android.permission.REQUEST_INSTALL_PACKAGES"
+# The desktop Local Hermes screen asks GitHub for the latest *Hermes Agent*
+# release so it can say "Update available" for Hermes. That is not an update
+# check for Ares, so this one address is allowed, in this one file only.
+ALLOWED_HERMES_AGENT_RELEASE_LOOKUP = {
+    "lib/core/services/desktop_local_runtime/hermes_install_paths.dart": (
+        "https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"
+    ),
+}
 REMOVED_SOURCES = (
     "lib/core/services/app_update_service.dart",
     "lib/core/services/apk_update_installer.dart",
@@ -63,8 +71,25 @@ class ApkUpdateGuardrailsTest(unittest.TestCase):
         self.assertTrue(sources)
         for source in sources:
             text = source.read_text(encoding="utf-8")
+            allowed = ALLOWED_HERMES_AGENT_RELEASE_LOOKUP.get(source.relative_to(ROOT).as_posix())
+            if allowed:
+                self.assertEqual(text.count(allowed), 1, source)
+                text = text.replace(allowed, "")
             for marker in ("api.github.com", "application/vnd.android.package-archive", "ACTION_INSTALL_PACKAGE", "PackageInstaller", "AppUpdateService", "ApkUpdateInstaller", "supportsApkSelfUpdate", "update_available_dialog", "checkForUpdate"):
                 self.assertNotIn(marker, text, f"{marker} in {source.relative_to(ROOT)}")
+
+    def test_the_hermes_agent_lookup_is_the_only_github_api_address(self):
+        hits = []
+        for path in (ROOT / "lib").rglob("*.dart"):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "api.github.com" in line:
+                    hits.append((path.relative_to(ROOT).as_posix(), line.strip().strip("';")))
+        self.assertEqual(hits, list(ALLOWED_HERMES_AGENT_RELEASE_LOOKUP.items()))
+        # Nothing in the app points at Ares's own releases.
+        for path in (ROOT / "lib").rglob("*.dart"):
+            text = path.read_text(encoding="utf-8")
+            for repo in ("rusty4444/ares/releases", "mordekai-lab/hermes-android/releases"):
+                self.assertNotIn(repo, text, path.relative_to(ROOT))
 
     def test_retired_update_strings_are_absent_in_every_locale(self):
         removed_keys = {

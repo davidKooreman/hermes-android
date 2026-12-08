@@ -1,0 +1,201 @@
+{
+  "fork_commit": "8f4fe1c4a6ab8ac95a46bb191355b0a98901aa2b",
+  "ares_apk_source_commit": "0e2e017f98b32499a9b87e95acd9eee50a6a812b",
+  "python": {
+    "exit": 0,
+    "run": 96,
+    "skipped": 0,
+    "failed": 0
+  },
+  "kotlin_runtime": {
+    "exit": 0,
+    "run": 51,
+    "failed": 0,
+    "skipped": 0
+  },
+  "kotlin_app_local": {
+    "exit": 0,
+    "run": 115,
+    "failed": 0,
+    "skipped": 0
+  },
+  "kotlin_app_remote": {
+    "exit": 0,
+    "run": 115,
+    "failed": 0,
+    "skipped": 0
+  },
+  "flutter_21_files_head": {
+    "terminal_done": {
+      "success": false,
+      "type": "done",
+      "time": 47461
+    },
+    "visible": 238,
+    "passed": 227,
+    "failed_names": [
+      "/btw on a new chat creates its session first and a replayed answer shows once",
+      "NextGen attachment chips retain keyboard-accessible reordering",
+      "NextGen discards stale breakdown on chat swap, queues turn-end refresh while in-flight, and suppresses -32601 until reconnect",
+      "NextGen live session.usage updates meter over stale breakdown and ignores billing-only usage",
+      "NextGen tiny IME viewport yields transcript space to controls",
+      "PROBE NG1 /btw: prompt.btw is sent and its btw.complete answer reaches the chat",
+      "PROBE NG2 /background: background.complete result reaches the chat",
+      "PROBE NG3 Retry on the failure card after the gateway accepted the turn does not submit the prompt a second time",
+      "Retry of an accepted turn regenerates it in place with its durable row",
+      "Retry without a durable row sends nothing and never replaces a newer draft",
+      "the status layout choice is kept across chats and the breakdown refreshes after each turn"
+    ],
+    "hidden": 25,
+    "skipped": 0,
+    "errors": 11,
+    "unfinished": 0
+  },
+  "flutter_14_files_base": {
+    "terminal_done": {
+      "success": false,
+      "type": "done",
+      "time": 42577
+    },
+    "visible": 175,
+    "passed": 164,
+    "failed_names": [
+      "/btw on a new chat creates its session first and a replayed answer shows once",
+      "NextGen attachment chips retain keyboard-accessible reordering",
+      "NextGen discards stale breakdown on chat swap, queues turn-end refresh while in-flight, and suppresses -32601 until reconnect",
+      "NextGen live session.usage updates meter over stale breakdown and ignores billing-only usage",
+      "NextGen tiny IME viewport yields transcript space to controls",
+      "PROBE NG1 /btw: prompt.btw is sent and its btw.complete answer reaches the chat",
+      "PROBE NG2 /background: background.complete result reaches the chat",
+      "PROBE NG3 Retry on the failure card after the gateway accepted the turn does not submit the prompt a second time",
+      "Retry of an accepted turn regenerates it in place with its durable row",
+      "Retry without a durable row sends nothing and never replaces a newer draft",
+      "the status layout choice is kept across chats and the breakdown refreshes after each turn"
+    ],
+    "hidden": 16,
+    "skipped": 0,
+    "errors": 11,
+    "unfinished": 0
+  },
+  "flutter_extra_6_files_head": {
+    "terminal_done": {
+      "success": false,
+      "type": "done",
+      "time": 189597
+    },
+    "visible": 233,
+    "passed": 230,
+    "failed_names": [
+      "actual info without base_url protects named endpoint",
+      "api_url and user-defined catalogue rows cannot be assigned in either scope",
+      "missing mTLS identity is safely retryable and disposable"
+    ],
+    "hidden": 6,
+    "skipped": 0,
+    "errors": 3,
+    "unfinished": 0
+  },
+  "flutter_extra_6_files_base": {
+    "terminal_done": {
+      "success": false,
+      "type": "done",
+      "time": 190083
+    },
+    "visible": 233,
+    "passed": 230,
+    "failed_names": [
+      "actual info without base_url protects named endpoint",
+      "api_url and user-defined catalogue rows cannot be assigned in either scope",
+      "missing mTLS identity is safely retryable and disposable"
+    ],
+    "hidden": 6,
+    "skipped": 0,
+    "errors": 3,
+    "unfinished": 0
+  },
+  "new_failed_names": [],
+  "analyze": {
+    "exit": 0,
+    "result": "No issues found"
+  },
+  "apk": {
+    "file": "build/apk-candidate/ares-0e2e017f-localdebug.apk",
+    "bytes": 181147052,
+    "sha256": "8334a45a785e7ac928ce746e13f9fdf3aed8265310f95b62d53281c93c03a6bd",
+    "installed_sha256_matches": true,
+    "signer": "Android Debug",
+    "elf_16kb": {
+      "objects": 88,
+      "below_16kb": 0
+    },
+    "zipalign_16kb_exit": 0,
+    "gguf_entries": 0
+  },
+  "e2e": {
+    "device": "emulator-5580 (shared AVD), API35",
+    "physical_phone": false,
+    "local_current_tps": [
+      0.2,
+      0.6,
+      1.0,
+      1.4,
+      1.7
+    ],
+    "local_last_tps": 2.2,
+    "terminal_output": "42 + Linux localhost ... aarch64 Toybox",
+    "terminal_exit": 0,
+    "python_output": "1024",
+    "python_exit": 0,
+    "phone_tools": [
+      "phone_status",
+      "phone_open_app Clock (approval once)",
+      "phone_screen_read Clock"
+    ],
+    "slow_cloud_turns_completed_background": 2,
+    "background_model_ready": false,
+    "foreground_model_ready_after_return": true,
+    "runtime_fgs_observed": true,
+    "notification_title": "Hermes is working",
+    "crashes_in_uid_logcat": 0,
+    "cleanup": "Ares force-stopped; phone-use master off; accessibility component disabled; adb forward/reverse removed; stub stopped"
+  },
+  "native_crypto_addendum": {
+    "date": "2026-12-05",
+    "document": "docs/ng-mobile-full-runtime.md#native-crypto--mcp-addendum--2026-12-05",
+    "locked_wheels": 84,
+    "python_tests": {"run": 36, "failed": 0, "skipped": 0},
+    "kotlin_runtime_tests": {"run": 52, "failed": 0, "skipped": 0},
+    "apk": {
+      "file": "build/app/outputs/flutter-apk/app-debug.apk",
+      "bytes": 188858321,
+      "sha256": "509f9f6416c3985661ea882c432ff026791951a07e72a8eff4551c59bb976003",
+      "installed_sha256_matches": true,
+      "elf_objects_16kb": 91,
+      "elf_below_16kb": 0
+    },
+    "device_selftest": {
+      "device": "emulator-5580",
+      "package": "com.hermesagent.ares.localdebug",
+      "ok": true,
+      "returncode": 0,
+      "parent_pid": 17793,
+      "rsa_pkcs8_load_sign_verify": true,
+      "fernet_roundtrip": true,
+      "google_service_account_jwt_assertion": true,
+      "vertex_adapter_google_auth": true,
+      "azure_identity_adapter_import": true,
+      "rpds_map_operation": true,
+      "network_requests": 0,
+      "evidence": "build/local-runtime/evidence/device-python-cli-selftest-final.json"
+    }
+  },
+  "open_limits": [
+    "Real Vertex/Azure accounts, OAuth/token refresh and provider network calls remain unproven; native imports and local crypto operations pass",
+    "Complete MCP extra/server integrations are not bundled or proven; native rpds-py imports and executes",
+    "Cron-specific background-work registration not wired (in-process cron exists, scheduling while OS-suspended is not proven)",
+    "Session-authority toolset fold-in absent (standalone embedded/remote dashboard path works)",
+    "E2E transcript duplicate/received match-unconfirmed and outcome-not-confirmed warnings despite durable successful tool results",
+    "Host stub HTTP 10.0.2.2 rejected by HTTPS policy; used adb reverse to phone 127.0.0.1 instead",
+    "No real cloud account/OAuth/provider network call, physical phone, Play policy, thermal/LMK proof"
+  ]
+}

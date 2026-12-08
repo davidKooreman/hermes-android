@@ -3,17 +3,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/l10n.dart';
 
-/// Opens web links only after an explicit tap. Gateway artifacts are handled by
-/// their owning message; local files, relative paths and app intents stay inert.
+/// Opens web, email and phone links only after an explicit tap. Gateway
+/// artifacts are handled by their owning message; local files, relative paths,
+/// app intents and every other scheme stay inert.
 Future<void> openMarkdownWebLink(BuildContext context, String? href) async {
   if (!context.mounted || href == null) return;
   final uri = Uri.tryParse(href);
-  if (uri == null ||
-      (uri.scheme != 'https' && uri.scheme != 'http') ||
-      uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty) {
-    return;
-  }
+  if (uri == null || !(_isWebLink(uri) || _isContactLink(uri))) return;
 
   final originatingRoute = ModalRoute.of(context);
   var opened = false;
@@ -38,3 +34,15 @@ Future<void> openMarkdownWebLink(BuildContext context, String? href) async {
     ),
   );
 }
+
+bool _isWebLink(Uri uri) =>
+    (uri.scheme == 'https' || uri.scheme == 'http') &&
+    uri.host.isNotEmpty &&
+    uri.userInfo.isEmpty;
+
+/// `mailto:someone@example.com` and `tel:+61...`: handed to the system's mail
+/// or phone app. An address or number is required, and no authority part.
+bool _isContactLink(Uri uri) =>
+    (uri.scheme == 'mailto' || uri.scheme == 'tel') &&
+    !uri.hasAuthority &&
+    uri.path.trim().isNotEmpty;

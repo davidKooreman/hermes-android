@@ -24,6 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>maps</string>
+		<string>music</string>
+		<string>shortcuts</string>
+		<string>mailto</string>
+		<string>sms</string>
+		<string>tel</string>
+		<string>facetime</string>
+		<string>calshow</string>
+		<string>x-apple-reminderkit</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>MinimumOSVersion</key>
@@ -35,8 +47,16 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Phone use lets Hermes read your calendar when you ask it to. You can turn this off in Settings → Phone use.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Phone use lets Hermes read your calendar when you ask it to. You can turn this off in Settings → Phone use.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ares uses the camera when you take a photo to attach to a chat message.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Phone use lets Hermes search your contacts when you ask it to. You can turn this off in Settings → Phone use.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Phone use lets Hermes use your location when you ask it to. You can turn this off in Settings → Phone use.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ares uses the microphone for voice dictation, recorded voice messages and live voice conversations with your agent.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

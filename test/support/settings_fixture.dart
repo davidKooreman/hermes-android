@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/settings/settings_browser.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
@@ -72,12 +70,10 @@ class SettingsFixture {
     );
   }
 
-  Widget app(
-    SettingsMode mode, {
+  Widget app({
     Brightness brightness = Brightness.light,
     Locale locale = const Locale('en'),
     double scale = 1,
-    bool realFonts = false,
     SettingsCategory? category,
     String? target,
   }) {
@@ -85,15 +81,7 @@ class SettingsFixture {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: mode == SettingsMode.nextgen
-          ? nextGenTheme(brightness, NextGenLook.instance)
-          : realFonts
-          ? hermesTheme(brightness).copyWith(
-              textTheme: hermesTheme(
-                brightness,
-              ).textTheme.apply(fontFamily: 'Roboto'),
-            )
-          : hermesTheme(brightness),
+      theme: nextGenTheme(brightness, NextGenLook.instance),
       builder: (context, child) => NgLocalizationScope(
         child: MediaQuery(
           data: MediaQuery.of(
@@ -113,15 +101,10 @@ class SettingsFixture {
         signInAgain: () async {},
         child: RepaintBoundary(
           key: settingsCaptureKey,
-          child: mode == SettingsMode.nextgen
-              ? NgSettingsPage(initialCategory: category, initialTarget: target)
-              : SettingsScreen(
-                  connection: connection,
-                  dashboardClient: client,
-                  connectionManager: ConnectionManager(prefs),
-                  initialCategory: category,
-                  initialTarget: target,
-                ),
+          child: NgSettingsPage(
+            initialCategory: category,
+            initialTarget: target,
+          ),
         ),
       ),
     );

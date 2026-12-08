@@ -5,13 +5,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
+import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/device_terminal.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/workspace/terminal_page.dart';
 import 'package:hermes_android/core/workspace/workspace_registry.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xterm/xterm.dart';
 
@@ -265,7 +266,11 @@ void main() {
       addTearDown(tester.view.reset);
       final home = await _home(tester, 'close-');
       _useHelper(home);
-      final fixture = ParallelFixture();
+      final fixture = ParallelFixture(profile: 'profile A', dashboard: true);
+      final manager = _Accounts(
+        await SharedPreferences.getInstance(),
+        ParallelFixtureGateway(fixture),
+      );
       final before = await _livePids(tester);
       addTearDown(() async {
         for (final pid in (await _livePids(tester)).difference(before)) {
@@ -274,15 +279,12 @@ void main() {
       });
       await tester.pumpWidget(
         MaterialApp(
-          theme: hermesTheme(Brightness.dark),
+          theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceScreen(
-            connection: fixture.connection,
-            sessionsLoader: () async => [],
-            testChatApiClientFactory: fixture.api,
-            testDashboardHttpClient: fixture.client(),
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
+          home: NextGenHome(
+            connManager: manager,
+            testGatewayFactory: (_) => manager.selected,
           ),
         ),
       );
@@ -383,4 +385,13 @@ void main() {
     expect(posix['PATH'], '/usr/bin:/bin:/usr/sbin:/sbin');
     expect(posix.containsKey('SystemRoot'), isFalse);
   });
+}
+
+class _Accounts extends ConnectionManager {
+  _Accounts(super.prefs, this.selected);
+  final ParallelFixtureGateway selected;
+  @override
+  Future<List<SavedConnection>> loadConnectionsWithSecrets() async => [
+    selected.connection,
+  ];
 }

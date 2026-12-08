@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/connection.dart';
@@ -15,6 +16,7 @@ import '../services/hermes_deeplink.dart';
 import '../services/locale_preference.dart';
 import '../services/notification_prefs.dart';
 import '../services/shortcuts_store.dart';
+import '../services/text_size_preference.dart';
 import '../services/turn_notification_service.dart' show notificationStrings;
 import '../widgets/desktop_shortcuts.dart';
 import 'desktop_os.dart';
@@ -33,6 +35,7 @@ class DesktopIntegration {
     this._deepLinks,
     List<QuickEntryChat> Function()? quickEntryChats,
     HermesLinkOwner? Function()? quickEntryOwner,
+    QuickEntryAppearance Function()? quickEntryAppearance,
     QuickEntrySpawn? quickEntrySpawn,
     this._connections,
     this._openOwner,
@@ -52,6 +55,20 @@ class DesktopIntegration {
           quickEntryOwner ??
           (quickEntryChats == null ? QuickEntryTargets.currentOwner : null),
       locale: () => strings().localeName,
+      appearance:
+          quickEntryAppearance ??
+          () {
+            final look = NextGenLook.instance;
+            return QuickEntryAppearance(
+              themeMode: look.themeMode.name,
+              accent: look.accent.name,
+              pureBlack: look.pureBlack,
+              glow: look.glow,
+              textSize: TextSizePreferenceStore(
+                preferences,
+              ).read().storageValue,
+            );
+          },
       onPrefill: _routePrefill,
       // Windows: the primary had the foreground right (hotkey press or
       // tray choice) and passes it to this one child pid, never to any

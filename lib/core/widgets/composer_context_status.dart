@@ -1,19 +1,225 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../presentation/space_fill.dart';
+import '../theme/hermes_theme.dart';
 import '../composer/context_status.dart';
+import 'generation_speed.dart';
 
-/// Customisable live status. Hidden items stay off until chosen. A visible
-/// item with no reported figure says so in the menu and stays off the bar.
+/// The context gauge: a pill-shaped track the height of the thinking-effort
+/// slider, filled to [value] with the same drifting starfield, in the
+/// meter's own colour. [label] sits inside it at the start and [percent] at
+/// the end.
+///
+/// The starfield moves only while usage is known and animations are allowed:
+/// an unknown reading is a still, empty track with no ticker running.
+class ContextUsageBar extends StatefulWidget {
+  const ContextUsageBar({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.backgroundColor,
+    required this.label,
+    required this.percent,
+    this.animate = true,
+  });
+
+  /// Twice the old 5 px line and the same as the thinking-effort slider.
+  static const double trackHeight = 24;
+
+  final double value;
+  final Color color;
+  final Color backgroundColor;
+  final String label;
+  final String percent;
+
+  /// False for an unknown reading.
+  final bool animate;
+
+  /// Space between the track's ends and its words.
+  static const double _inset = 10;
+
+  static TextStyle _style(BuildContext context) => DefaultTextStyle.of(
+    context,
+  ).style.copyWith(fontSize: 12, height: 1.2, fontWeight: FontWeight.w600);
+
+  /// The narrowest track that still shows [percent] whole: the label gives
+  /// way first, never the number.
+  static double minWidthFor(BuildContext context, String percent) {
+    final painter = TextPainter(
+      text: TextSpan(text: percent, style: _style(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width.ceilToDouble() + _inset * 2 + 8;
+    painter.dispose();
+    return width;
+  }
+
+  @override
+  State<ContextUsageBar> createState() => _ContextUsageBarState();
+}
+
+class _ContextUsageBarState extends State<ContextUsageBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _space = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
+  );
+
+  void _sync() {
+    final run = widget.animate && !MediaQuery.disableAnimationsOf(context);
+    if (run && !_space.isAnimating) {
+      _space.repeat();
+    } else if (!run && _space.isAnimating) {
+      _space.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant ContextUsageBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _space.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final value = widget.value.clamp(0.0, 1.0);
+    // Ink that reads on the fill: whichever of the theme's surface pair is
+    // on the far side of the fill colour.
+    final fillIsDark =
+        ThemeData.estimateBrightnessForColor(widget.color) == Brightness.dark;
+    final themeIsDark = scheme.brightness == Brightness.dark;
+    final onFill = fillIsDark == themeIsDark
+        ? scheme.onSurface
+        : scheme.surface;
+    // Stars are light on every fill, whatever ink the words need.
+    final light = themeIsDark ? scheme.onSurface : scheme.surface;
+    final style = ContextUsageBar._style(context);
+
+    return RepaintBoundary(
+      child: ConstrainedBox(
+        // Large text makes the pill taller; it never clips its words.
+        constraints: const BoxConstraints(
+          minHeight: ContextUsageBar.trackHeight,
+        ),
+        child: CustomPaint(
+          painter: _ContextBarPainter(
+            ratio: value,
+            phase: _space,
+            colors: SpaceFillColors(
+              track: widget.backgroundColor,
+              from: Color.lerp(widget.backgroundColor, widget.color, 0.55)!,
+              mid: widget.color,
+              to: Color.lerp(widget.color, light, 0.22)!,
+              star: light,
+              glow: Color.lerp(widget.color, light, 0.5)!,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ContextUsageBar._inset,
+              vertical: 4,
+            ),
+            // One line of words in two inks: the fill's ink over the filled
+            // width, the surface's ink over the rest of the track.
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) {
+                // The words are inset from the track, so place the split
+                // where the fill ends on the track, not on the words.
+                const inset = ContextUsageBar._inset;
+                final track = bounds.width + inset * 2;
+                final split = ((track * value - inset) / bounds.width).clamp(
+                  0.0,
+                  1.0,
+                );
+                return LinearGradient(
+                  colors: [onFill, onFill, scheme.onSurface, scheme.onSurface],
+                  stops: [0, split, split, 1],
+                ).createShader(bounds);
+              },
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.percent,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: style,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContextBarPainter extends CustomPainter {
+  _ContextBarPainter({
+    required this.ratio,
+    required this.phase,
+    required this.colors,
+  }) : super(repaint: phase);
+
+  final double ratio;
+  final Animation<double> phase;
+  final SpaceFillColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) => paintSpaceFill(
+    canvas,
+    size,
+    top: 0,
+    height: size.height,
+    ratio: ratio,
+    t: phase.value,
+    colors: colors,
+  );
+
+  @override
+  bool shouldRepaint(_ContextBarPainter old) =>
+      old.ratio != ratio || old.colors != colors;
+}
+
+/// Persistent live context meter and customisable status items. The context
+/// meter stays visible above the composer; optional diagnostic items stay off
+/// until chosen.
 ///
 /// It sits above the composer, so its height is bounded by [maxHeight]
 /// (the caller passes its keyboard-aware share) and it scrolls inside. With
 /// [showMenu] false the Status control lives in the composer's own menu
-/// ([showComposerStatusSheet]) and nothing shows until an item is on, so
-/// the composer is no taller by default. On a [compact] (narrow) pane the
-/// context breakdown starts folded.
+/// ([showComposerStatusSheet]). On a [compact] (narrow) pane the context
+/// breakdown starts folded.
 class ComposerContextStatus extends StatefulWidget {
   const ComposerContextStatus({
     super.key,
@@ -22,6 +228,7 @@ class ComposerContextStatus extends StatefulWidget {
     required this.onLayout,
     this.breakdown,
     this.breakdownLoading = false,
+    this.preferUsageContext = false,
     this.runningSinceMs,
     this.sessionSinceMs,
     this.nowMs,
@@ -34,6 +241,7 @@ class ComposerContextStatus extends StatefulWidget {
   final UsageReading usage;
   final ContextReading? breakdown;
   final bool breakdownLoading;
+  final bool preferUsageContext;
   final int? runningSinceMs;
   final int? sessionSinceMs;
   final int? nowMs;
@@ -191,7 +399,8 @@ List<_StatusItem> _statusItems(
     label: l10n.composer_status_context,
     reported:
         (breakdown != null && breakdown.usable) ||
-        contextSummary(usage).isNotEmpty,
+        contextSummary(usage).isNotEmpty ||
+        contextUsagePercent(usage) != null,
   ),
   (
     id: 'cache-hit-rate',
@@ -228,6 +437,10 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
   void didUpdateWidget(covariant ComposerContextStatus oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.nowMs != null) _now = widget.nowMs!;
+    if (oldWidget.layout.visible('context-usage') !=
+        widget.layout.visible('context-usage')) {
+      _expanded = null;
+    }
     _arm();
   }
 
@@ -258,23 +471,30 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.sharedL10n;
-    final reading = widget.breakdown != null && widget.breakdown!.usable
-        ? UsageReading(
-            cacheHitPct: widget.usage.cacheHitPct,
-            avgTps: widget.usage.avgTps,
-            contextUsed:
-                widget.breakdown!.contextUsed ?? widget.usage.contextUsed,
-            contextMax: widget.breakdown!.contextMax ?? widget.usage.contextMax,
-            contextPercent:
-                widget.breakdown!.contextPercent ?? widget.usage.contextPercent,
-            estimated: widget.breakdown!.estimated || widget.usage.estimated,
-            compressions: widget.usage.compressions,
-          )
-        : widget.usage;
+    final speed = GenerationSpeedScope.of(context);
+    final reading = resolveContextUsageReading(
+      usage: widget.usage,
+      breakdown: widget.breakdown,
+      preferUsageContext: widget.preferUsageContext,
+    );
+    final percent = contextUsagePercent(reading);
+    final warning = percent != null && percent >= 65;
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = HermesTokens.of(context);
+    // Quiet green below compression's 65% warning, amber at the threshold,
+    // and red near exhaustion. Unknown usage is deliberately neutral.
+    final meterColor = percent == null
+        ? colorScheme.onSurfaceVariant
+        : percent >= 90
+        ? tokens.danger
+        : warning
+        ? tokens.warning
+        : tokens.success;
+    final percentText = percent == null
+        ? '—'
+        : '${reading.estimated ? '~' : ''}$percent%';
+    final meterTooltip = '${l10n.composer_status_context} $percentText';
     final chips = <Widget>[
-      if (widget.layout.visible('context-usage') &&
-          contextSummary(reading).isNotEmpty)
-        _chip(l10n.composer_status_context, contextSummary(reading)),
       if (widget.layout.visible('cache-hit-rate') &&
           cacheHitLabel(reading.cacheHitPct).isNotEmpty)
         _chip(l10n.composer_status_cache, cacheHitLabel(reading.cacheHitPct)),
@@ -297,23 +517,96 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
           formatDuration(_now - widget.sessionSinceMs!),
         ),
     ];
-    final showBreakdown = widget.layout.visible('context-usage');
-    if (!widget.showMenu && chips.isEmpty && !showBreakdown) {
-      return const SizedBox.shrink();
-    }
-    final expanded = _expanded ?? !widget.compact;
-    final bar = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
+    const showBreakdown = true;
+    final expanded =
+        _expanded ??
+        (widget.layout.visible('context-usage') && !widget.compact);
+    final bar = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...chips,
-        if (widget.showMenu) _menu(l10n),
-        if (showBreakdown)
-          TextButton.icon(
-            key: const ValueKey('composer-context-breakdown-toggle'),
-            onPressed: () => setState(() => _expanded = !expanded),
-            icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
-            label: Text(l10n.composer_status_context),
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            expanded: expanded,
+            child: Tooltip(
+              message: meterTooltip,
+              excludeFromSemantics: true,
+              child: InkWell(
+                key: const ValueKey('composer-context-breakdown-toggle'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => _expanded = !expanded),
+                child: Container(
+                  key: const ValueKey('composer-context-meter'),
+                  color: Colors.transparent,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  // Context label + percentage + bar run from the start inset
+                  // up to the tok/s readout, which is end-aligned beside the
+                  // chevron. The readout always keeps its slot (even for
+                  // '— tok/s') and is capped so the bar keeps a usable width:
+                  // on narrow panes the label truncates first, then tok/s
+                  // ellipsizes.
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 12.0, chevronGap = 4.0, chevron = 16.0;
+                      // Keep a usable bar, and never squeeze the percentage:
+                      // the tok/s readout gives way first.
+                      final minContext = math.max(
+                        96.0,
+                        ContextUsageBar.minWidthFor(context, percentText),
+                      );
+                      final speedMax =
+                          (constraints.maxWidth -
+                                  minContext -
+                                  gap -
+                                  chevronGap -
+                                  chevron)
+                              .clamp(0.0, double.infinity);
+                      return Row(
+                        children: [
+                          Expanded(
+                            // The label and the percentage live inside the
+                            // bar now; the bar is the whole meter.
+                            child: ContextUsageBar(
+                              value: percent == null ? 0 : percent / 100,
+                              color: meterColor,
+                              backgroundColor:
+                                  colorScheme.surfaceContainerHighest,
+                              label: l10n.composer_status_context,
+                              percent: percentText,
+                              animate: percent != null,
+                            ),
+                          ),
+                          const SizedBox(width: gap),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: speedMax),
+                            child: GenerationSpeedLabel(speed: speed),
+                          ),
+                          const SizedBox(width: chevronGap),
+                          ExcludeSemantics(
+                            child: Icon(
+                              expanded ? Icons.expand_less : Icons.expand_more,
+                              size: chevron,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (chips.isNotEmpty || widget.showMenu)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [...chips, if (widget.showMenu) _menu(l10n)],
           ),
       ],
     );
@@ -324,7 +617,21 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [bar, if (showBreakdown && expanded) _breakdown(l10n)],
+          children: [
+            bar,
+            if (showBreakdown && expanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _breakdown(l10n),
+                    GenerationSpeedBreakdown(speed: speed),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );

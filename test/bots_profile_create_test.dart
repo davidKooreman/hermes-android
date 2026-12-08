@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/bots/pantheon.dart';
 import 'package:hermes_android/core/screens/bot_profile_forms.dart';
 import 'package:hermes_android/core/services/remote_workspace.dart'
     show botProfileIdPattern, botProfileIdentity, botProfileSlug;
@@ -108,11 +109,24 @@ void main() {
         expect(find.text('Profile id: research-buddy'), findsOneWidget);
         await _type(tester, 'bots-new-title', 'Scout');
         await _type(tester, 'bots-new-description', 'Finds papers');
-        await _tapKey(tester, 'bots-avatar-shape-hexagon');
-        await _tapKey(tester, 'bots-avatar-colour-2');
+        // "Finds papers" suggests Artemis (the hunt); pick Athena instead.
+        expect(
+          tester
+              .widget<PantheonMedallion>(
+                find.byKey(const ValueKey('pantheon-field-preview')),
+              )
+              .god
+              .id,
+          'artemis',
+        );
+        await _tapKey(tester, 'pantheon-god-athena');
+        await _tapKey(tester, 'pantheon-tone-mono');
         await _tapKey(tester, 'bots-avatar-upload');
         expect(find.byKey(const Key('bots-avatar-remove')), findsOneWidget);
+        // The face Hermes Desktop draws is under Advanced.
         await _tapKey(tester, 'bots-new-advanced');
+        await _tapKey(tester, 'bots-avatar-shape-hexagon');
+        await _tapKey(tester, 'bots-avatar-colour-2');
         await _tapKey(tester, 'bots-new-no-skills');
         await _tapKey(tester, 'bots-form-save');
         await botsStep(tester, 6);
@@ -130,9 +144,26 @@ void main() {
         expect(create['soul'], contains('(profile `research-buddy`)'));
         expect(create.containsKey('model'), isFalse);
 
-        final configure = gateway.named('profiles.configure').single.params;
+        final configures = gateway
+            .named('profiles.configure')
+            .map((c) => c.params)
+            .toList();
+        final configure = configures.singleWhere(
+          (c) => (c['ui_meta'] as Map).containsKey('hermes-bots'),
+        );
         expect(configure['name'], 'research-buddy');
         expect(configure['ui_meta_expected_revisions'], {'hermes-bots': 0});
+        // The picked god goes on the profile in Ares's own record. The agent
+        // has its own picture, so no god picture is published over it.
+        final ares = configures.singleWhere(
+          (c) => (c['ui_meta'] as Map).containsKey('ares'),
+        );
+        expect(ares['name'], 'research-buddy');
+        expect((ares['ui_meta'] as Map)['ares'], {
+          'avatar': 'pantheon:athena',
+          'tone': 'mono',
+        });
+        expect(gateway.named('profiles.set_asset'), hasLength(1));
         final look = (configure['ui_meta'] as Map)['hermes-bots'] as Map;
         expect(look['shape'], 'hexagon');
         expect(look['color'], 'hsl(60 68% 58%)');
@@ -266,8 +297,8 @@ void main() {
     });
   }
 
-  testWidgets('the roster draws each bot\'s face from its record and its '
-      'stored picture', (tester) async {
+  testWidgets('the roster draws each agent\'s god, or its stored '
+      'picture', (tester) async {
     _size(tester, const Size(900, 1200));
     final gateway = BotsReviewGateway()
       ..bumpRevision('researchbot', {
@@ -279,12 +310,12 @@ void main() {
     await tester.pumpWidget(botsReviewApp(owner));
     await botsShown(tester, find.text('WorkBot'));
     await botsStep(tester, 4);
-    final research = tester.widget<BotFace>(
+    // An agent without a picture is drawn as its god. The shape and colour
+    // in Desktop's record are Desktop's face, not what Ares draws.
+    final research = tester.widget<PantheonMedallion>(
       find.byKey(const Key('bots-face-researchbot')),
     );
-    expect(research.shape, 'drop');
-    expect(research.color, 'hsl(120 68% 58%)');
-    expect(research.image, isNull);
+    expect(research.tone, pantheonToneTheme);
     final work = tester.widget<BotFace>(
       find.byKey(const Key('bots-face-workbot')),
     );

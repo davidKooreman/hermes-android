@@ -28,6 +28,7 @@ import 'notification_prefs.dart';
 import 'turn_notification_service.dart';
 import 'completion_cue_player.dart';
 import 'notification_approval_authority.dart';
+import 'server_profile_switcher.dart';
 import 'connection_mutation_barrier.dart';
 import 'ws_client.dart';
 import 'system_sleep_gate.dart';
@@ -376,6 +377,7 @@ class NormalGatewayApplicationSession {
     unawaited(
       ComposerDraftStore.bind(
         connectionId: connection.id,
+        profile: connection.gatewayProfile,
         localSessionId: owner.localSessionId,
         storedSessionId: stored,
       ),
@@ -387,6 +389,7 @@ class NormalGatewayApplicationSession {
       unawaited(
         ComposerDraftStore.bind(
           connectionId: connection.id,
+          profile: connection.gatewayProfile,
           localSessionId: localAlias,
           storedSessionId: stored,
         ),
@@ -1257,28 +1260,29 @@ class NormalGatewayChatOwner {
     return pending.isEmpty ? null : pending.join(':');
   }
 
-  void _capturePersistedTurn(Map<String, dynamic> data) {
+  bool _capturePersistedTurn(Map<String, dynamic> data) {
     final id = turnId;
-    if (id == null) return;
+    if (id == null) return false;
     // A later invalid completion cannot retain an earlier claim for this turn.
     _persistedTurns.remove(id);
-    if (!isSuccessfulResponseReceipt(data)) return;
+    if (!isSuccessfulResponseReceipt(data)) return false;
     final receipt = NormalGatewayPersistedTurn.fromWire(data['persisted_turn']);
     if (receipt == null ||
         _display.where((row) => row['role'] == 'user').length > 1) {
-      return;
+      return false;
     }
     final scopes = _display
         .map((row) => row['_normal_projection_id'])
         .whereType<String>()
         .toSet();
-    if (scopes.isEmpty || scopes.length != _display.length) return;
+    if (scopes.isEmpty || scopes.length != _display.length) return false;
     _persistedTurns[id] = _ReceivedTurnPersistence(
       receipt: receipt,
       scopes: scopes,
       tools: _tools,
       afterObservation: _historyObservation,
     );
+    return true;
   }
 
   void _reconcilePersistedTurns() {
@@ -2461,30 +2465,40 @@ class NormalGatewayChatOwner {
         // Generation-scoped receipt for recovery: stock resume reports idle,
         // never a terminal status, so an owned successful completion is the
         // wire-side evidence that this turn finished. Reset in reserve() and
-        // revoked by later body activity or confirmed steering. An ID-less
-        // completion carries no in-band generation identity, so its receipt
+        // revoked by later body activity or confirmed steering. With neither
+        // wire identity nor a complete persisted receipt, an ID-less completion
         // only counts when its payload carries the exact, non-empty text this
         // turn already streamed — a consistency check, not an identity proof:
         // absent/empty payloads and foreign text are refused, while an
         // identical-text replay from another generation remains
         // indistinguishable in-band (documented residual ambiguity).
         // Wire-ID-matched completions are exempt: the server vouched for the
-        // turn identity.
+        // turn identity. With a complete persisted_turn, stock's trimming of
+        // streaming-only leading/trailing whitespace is also safe: the receipt
+        // addresses this scope's committed user/final rows and entire tool-round
+        // suffix, while the trimmed text still has to select this observed
+        // stream. An unrelated delayed receipt cannot settle another body.
+        // Byte equality remains the fallback for legacy completions without
+        // either stronger identity.
         // The gate compares the payload's streamed representation — 'text';
         // 'rendered' is display formatting of the same content and only
         // stands in when 'text' is absent.
+        final capturedPersistedTurn = _capturePersistedTurn(event.data);
         final completionText =
             event.data['text']?.toString() ??
             event.data['rendered']?.toString() ??
             '';
         final provenCompletion =
             wireTurn != null ||
-            (completionText.isNotEmpty && completionText == observedStream);
+            (completionText.isNotEmpty && completionText == observedStream) ||
+            (capturedPersistedTurn &&
+                completionText.isNotEmpty &&
+                completionText.trim() == observedStream.trim());
         _ownedSuccessfulCompletion =
             provenCompletion &&
             ownsResponse &&
             isSuccessfulResponseReceipt(event.data);
-        _capturePersistedTurn(event.data);
+
         // This is the admitted operation's live completion, not a history row.
         // Preserve explicit empty/hidden public delivery instead of borrowing
         // an older same-text assistant from a retained presentation.
@@ -2921,6 +2935,7 @@ class NormalGatewayChatOwner {
             ? _restoreDraft(handle, _draftToRestore!, canRestore)
             : ComposerDraftStore.save(
                 connectionId: _session.connection.id,
+                profile: _session.connection.gatewayProfile,
                 sessionId: localSessionId,
                 text: _draftToRestore!,
                 isCurrent: canRestore,
@@ -3035,6 +3050,7 @@ class NormalGatewayChatOwner {
               : null;
           if (conversation == null ||
               !await _session.notifications.showConversationReply(
+                origin: _session.connection,
                 title: settledTitle,
                 body: publicFinal!,
                 turnId: settledTurnId,
@@ -3056,6 +3072,11 @@ class NormalGatewayChatOwner {
                 'sessionId': settledSessionId,
                 'connectionId': _session.connection.id,
                 'turnId': settledTurnId,
+                'profile': normalizeServerProfile(
+                  _session.connection.gatewayProfile,
+                ),
+                'profileScoped': true,
+                ..._session._approvalOrigin,
               }),
             );
           }
@@ -3108,6 +3129,11 @@ class NormalGatewayChatOwner {
             payload: jsonEncode({
               'sessionId': storedSessionId ?? localSessionId,
               'connectionId': _session.connection.id,
+              'profile': normalizeServerProfile(
+                _session.connection.gatewayProfile,
+              ),
+              'profileScoped': true,
+              ..._session._approvalOrigin,
             }),
           )
           .catchError((Object _) => false),
@@ -3178,6 +3204,10 @@ class NormalGatewayChatOwner {
             'sessionId': sessionId,
             'connectionId': _session.connection.id,
             'requestId': requestId,
+            'profile': normalizeServerProfile(
+              _session.connection.gatewayProfile,
+            ),
+            'profileScoped': true,
             ..._session._approvalOrigin,
           }),
           onlyAlertOnce: identity != null,
@@ -3248,6 +3278,7 @@ class NormalGatewayChatOwner {
               eventId: posted.eventId,
               sessionId: posted.sessionId,
               connectionId: _session.connection.id,
+              profile: _session.connection.gatewayProfile,
             ),
           )
           .catchError((Object _) {}),

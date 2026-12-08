@@ -21,6 +21,9 @@ Map<String, String> _messages(AppLocalizations l10n) => {
   'projects_root_title': l10n.projects_root_title,
   'projects_root_more_subtitle': l10n.projects_root_more_subtitle,
   'projects_root_description': l10n.projects_root_description,
+  'projects_root_description_desktop': l10n.projects_root_description_desktop(
+    'sentinel-device',
+  ),
   'projects_root_label': l10n.projects_root_label,
   'projects_root_default_hint': l10n.projects_root_default_hint(_sentinelPath),
   'projects_root_locked_title': l10n.projects_root_locked_title,
@@ -73,6 +76,7 @@ void main() {
               .replaceAll('{path}', _sentinelPath)
               .replaceAll('{root}', _sentinelRoot)
               .replaceAll('{name}', _sentinelName)
+              .replaceAll('{device}', 'sentinel-device')
               .replaceAll('{error}', _sentinelError),
           reason: entry.key,
         );

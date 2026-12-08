@@ -73,6 +73,92 @@ void main() {
     );
   });
 
+  test('context meter uses reported percent or derives it from the window', () {
+    expect(
+      contextUsagePercent(
+        const UsageReading(contextPercent: 65, contextUsed: 10, contextMax: 10),
+      ),
+      65,
+    );
+    expect(
+      contextUsagePercent(
+        const UsageReading(contextUsed: 650, contextMax: 1000),
+      ),
+      65,
+    );
+    expect(
+      contextUsagePercent(
+        const UsageReading(contextPercent: 120, contextUsed: 1, contextMax: 2),
+      ),
+      100,
+    );
+    expect(contextUsagePercent(const UsageReading()), isNull);
+    expect(
+      contextUsagePercent(const UsageReading(contextUsed: 1, contextMax: 0)),
+      isNull,
+    );
+    // Negative sentinels and accumulated turn billing fields never produce a
+    // synthetic context percentage.
+    expect(
+      contextUsagePercent(
+        const UsageReading(contextUsed: -1, contextMax: 1000),
+      ),
+      isNull,
+    );
+    expect(contextUsagePercent(const UsageReading(contextPercent: -5)), isNull);
+    final billingOnly = parseUsageReading({
+      'input_tokens': 85000,
+      'output_tokens': 12000,
+      'reasoning_tokens': 4000,
+      'cache_read_tokens': 20000,
+    });
+    expect(contextUsagePercent(billingOnly), isNull);
+    expect(contextSummary(billingOnly), isEmpty);
+
+    // Coherent source selection: never splice one source's counts with another
+    // source's percent or estimated flag, and allow fresher live usage to win.
+    const staleBreakdown = ContextReading(
+      categories: [ContextCategory(id: 'sys', label: 'System', tokens: 1000)],
+      contextUsed: 10000,
+      contextMax: 100000,
+      contextPercent: 10,
+      estimated: false,
+      usable: true,
+    );
+    const liveUsage = UsageReading(
+      contextUsed: 72000,
+      contextMax: 100000,
+      estimated: true,
+      cacheHitPct: 80,
+    );
+    final fromBreakdown = resolveContextUsageReading(
+      usage: liveUsage,
+      breakdown: staleBreakdown,
+    );
+    expect(contextUsagePercent(fromBreakdown), 10);
+    expect(fromBreakdown.estimated, isFalse);
+    expect(fromBreakdown.cacheHitPct, 80);
+
+    final fromLiveUsage = resolveContextUsageReading(
+      usage: liveUsage,
+      breakdown: staleBreakdown,
+      preferUsageContext: true,
+    );
+    expect(contextUsagePercent(fromLiveUsage), 72);
+    expect(fromLiveUsage.estimated, isTrue);
+    expect(fromLiveUsage.cacheHitPct, 80);
+
+    const categoriesOnlyBreakdown = ContextReading(
+      categories: [ContextCategory(id: 'sys', label: 'System', tokens: 1000)],
+      usable: true,
+    );
+    final fallbackToUsage = resolveContextUsageReading(
+      usage: liveUsage,
+      breakdown: categoriesOnlyBreakdown,
+    );
+    expect(contextUsagePercent(fallbackToUsage), 72);
+  });
+
   test('failure actions follow the failure and drop account-only buttons', () {
     final now = DateTime.utc(2026, 1, 1).millisecondsSinceEpoch;
     final overflow = FailureSurface(

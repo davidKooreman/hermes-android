@@ -212,12 +212,14 @@ class NgPill extends StatelessWidget {
     super.key,
     this.tone = NgTone.neutral,
     this.icon,
+    this.leading,
     this.onTap,
   });
 
   final String text;
   final NgTone tone;
   final IconData? icon;
+  final Widget? leading;
   final VoidCallback? onTap;
 
   @override
@@ -241,8 +243,12 @@ class NgPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: fg),
+              if (icon != null || leading != null) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: leading ?? Icon(icon, size: 14, color: fg),
+                ),
                 const SizedBox(width: 5),
               ],
               Flexible(
@@ -264,6 +270,336 @@ class NgPill extends StatelessWidget {
 }
 
 enum NgTone { neutral, accent, success, warning, danger }
+
+/// The material of a raised key, shared by the model wheel's wedges and
+/// [NgRaisedKey] so every key catches the light the same way.
+class NgKeyLook {
+  NgKeyLook(NgColors c, {Color? face, double recede = 0, bool lit = false})
+    : dark = c.sheet.computeLuminance() < 0.5 {
+    var tone = face ?? c.surface2;
+    // Dark surfaces sit within a shade of the sheet: lift the key off it.
+    if (dark) tone = Color.lerp(tone, NgDepth.light, lit ? 0.1 : 0.06)!;
+    if (!dark && lit) tone = Color.lerp(tone, NgDepth.light, 0.5)!;
+    // Keys further from the light fall back towards the sheet.
+    base = Color.lerp(Color.alphaBlend(tone, c.sheet), c.sheet, recede)!;
+  }
+
+  final bool dark;
+  late final Color base;
+
+  Color get wall => Color.lerp(base, NgDepth.shade, dark ? 0.5 : 0.3)!;
+  Color get foot => Color.lerp(base, NgDepth.shade, dark ? 0.72 : 0.45)!;
+  Color get edge => Color.lerp(base, NgDepth.light, dark ? 0.42 : 0.9)!;
+  Color get faceTop => Color.lerp(base, NgDepth.light, dark ? 0.17 : 0.4)!;
+  Color get faceBottom => Color.lerp(base, NgDepth.shade, dark ? 0.08 : 0.06)!;
+  Color get castShadow => NgDepth.shade.withValues(alpha: dark ? 0.55 : 0.22);
+  Color get rimShadow => NgDepth.shade.withValues(alpha: dark ? 0.6 : 0.2);
+  Color get rimLight => NgDepth.light.withValues(alpha: dark ? 0.26 : 0.95);
+  Color get rimLine =>
+      Color.lerp(base, dark ? NgDepth.light : NgDepth.shade, 0.22)!;
+}
+
+/// A glass pill: a faint sheen of fill inside a hairline edge that is
+/// brighter at the top. Quiet on dark surfaces where a solid chip would
+/// glare.
+class NgGlassPill extends StatefulWidget {
+  const NgGlassPill({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+
+  @override
+  State<NgGlassPill> createState() => _NgGlassPillState();
+}
+
+class _NgGlassPillState extends State<NgGlassPill> {
+  bool _down = false;
+  bool _hover = false;
+  bool _focus = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: widget.onTap,
+        customBorder: const StadiumBorder(),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        onHighlightChanged: (value) => setState(() => _down = value),
+        onHover: (value) => setState(() => _hover = value),
+        onFocusChange: (value) => setState(() => _focus = value),
+        child: TweenAnimationBuilder<double>(
+          // The glass brightens under the pointer and more under a press.
+          tween: Tween(
+            end: _down
+                ? 1
+                : _hover
+                ? 0.4
+                : 0,
+          ),
+          duration: const Duration(milliseconds: 120),
+          builder: (context, glow, child) => CustomPaint(
+            painter: _GlassPillPainter(colors: c, glow: glow, focused: _focus),
+            child: child,
+          ),
+          child: Padding(padding: widget.padding, child: widget.child),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassPillPainter extends CustomPainter {
+  _GlassPillPainter({
+    required this.colors,
+    required this.glow,
+    required this.focused,
+  });
+
+  final NgColors colors;
+  final double glow;
+  final bool focused;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // White glass on dark surfaces, smoked glass on light ones.
+    final dark = colors.sheet.computeLuminance() < 0.5;
+    final tint = dark ? NgDepth.light : NgDepth.shade;
+    final strength = (dark ? 1.0 : 0.6) * (1 + glow * 0.9);
+    final shape = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.height / 2),
+    );
+    final down = Offset(0, size.height);
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            tint.withValues(alpha: 0.10 * strength),
+            tint.withValues(alpha: 0.03 * strength),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    if (focused) {
+      edge.color = colors.accentText;
+    } else {
+      edge.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          tint.withValues(alpha: 0.28 * strength),
+          tint.withValues(alpha: 0.05 * strength),
+        ],
+      ).createShader(Offset.zero & Size(size.width, down.dy));
+    }
+    canvas.drawRRect(shape.deflate(0.5), edge);
+  }
+
+  @override
+  bool shouldRepaint(_GlassPillPainter old) =>
+      old.colors != colors || old.glow != glow || old.focused != focused;
+}
+
+/// A raised key in the model wheel's style: side wall, cast shadow, lit top
+/// edge and an embossed rim. It sinks while pressed.
+class NgRaisedKey extends StatefulWidget {
+  const NgRaisedKey({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    this.radius = 12,
+    this.depth = 4,
+    this.accentRim = false,
+  });
+
+  /// Draw the embossed rim in the theme accent, softly lit.
+  final bool accentRim;
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  final double radius;
+
+  /// Height of the side wall; the key's box includes it.
+  final double depth;
+
+  @override
+  State<NgRaisedKey> createState() => _NgRaisedKeyState();
+}
+
+class _NgRaisedKeyState extends State<NgRaisedKey> {
+  bool _down = false;
+  bool _hover = false;
+  bool _focus = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    final travel = widget.depth - 1;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(widget.radius),
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: widget.onTap,
+        customBorder: shape,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        onHighlightChanged: (value) => setState(() => _down = value),
+        onHover: (value) => setState(() => _hover = value),
+        onFocusChange: (value) => setState(() => _focus = value),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _down ? 1 : 0),
+          duration: const Duration(milliseconds: 90),
+          curve: Curves.easeOut,
+          builder: (context, press, child) => CustomPaint(
+            painter: _RaisedKeyPainter(
+              colors: c,
+              radius: widget.radius,
+              depth: widget.depth,
+              press: press,
+              lit: _hover && widget.onTap != null,
+              focused: _focus,
+              accentRim: widget.accentRim,
+            ),
+            child: Padding(
+              padding: widget.padding.add(
+                EdgeInsets.only(
+                  top: press * travel,
+                  bottom: widget.depth - press * travel,
+                ),
+              ),
+              child: child,
+            ),
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _RaisedKeyPainter extends CustomPainter {
+  _RaisedKeyPainter({
+    required this.colors,
+    required this.radius,
+    required this.depth,
+    required this.press,
+    required this.lit,
+    required this.focused,
+    required this.accentRim,
+  });
+
+  final bool accentRim;
+  final NgColors colors;
+  final double radius;
+  final double depth;
+  final double press;
+  final bool lit;
+  final bool focused;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final look = NgKeyLook(colors, lit: lit);
+    final top = press * (depth - 1);
+    final r = Radius.circular(radius);
+    final face = RRect.fromLTRBR(
+      0,
+      top,
+      size.width,
+      size.height - depth + top,
+      r,
+    );
+    final body = RRect.fromLTRBR(0, top, size.width, size.height, r);
+
+    // Cast shadow shortens as the key sinks towards the surface.
+    final lift = 1 - press;
+    canvas.drawRRect(
+      body.shift(Offset(0, 1 + 2 * lift)),
+      Paint()
+        ..color = look.castShadow
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + 3 * lift),
+    );
+    canvas.drawRRect(body, Paint()..color = look.foot);
+    canvas.drawRRect(
+      RRect.fromLTRBR(0, top, size.width, size.height - 1, r),
+      Paint()..color = look.wall,
+    );
+
+    // Top edge catching the light, then the face one pixel lower.
+    canvas.drawRRect(face, Paint()..color = look.edge);
+    final plate = RRect.fromLTRBR(0, face.top + 1, size.width, face.bottom, r);
+    canvas.drawRRect(
+      plate,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [look.faceTop, look.faceBottom],
+        ).createShader(plate.outerRect),
+    );
+
+    // Raised rim: shadow below-right, highlight above-left, then the line.
+    const inset = 3.0;
+    final rim = plate.deflate(inset);
+    Paint line(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..color = color;
+    canvas.drawRRect(
+      rim.shift(const Offset(0.6, 1)),
+      line(look.rimShadow, 1.6),
+    );
+    canvas.drawRRect(
+      rim.shift(const Offset(-0.4, -0.8)),
+      line(look.rimLight, 1.1),
+    );
+    if (focused || accentRim) {
+      canvas.drawRRect(
+        rim,
+        line(colors.accentText.withValues(alpha: focused ? 0.7 : 0.4), 3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+    }
+    canvas.drawRRect(
+      rim,
+      line(
+        focused
+            ? colors.accentText
+            : accentRim
+            ? colors.accentText.withValues(alpha: 0.85)
+            : look.rimLine,
+        1.3,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RaisedKeyPainter old) =>
+      old.colors != colors ||
+      old.radius != radius ||
+      old.depth != depth ||
+      old.press != press ||
+      old.lit != lit ||
+      old.focused != focused ||
+      old.accentRim != accentRim;
+}
 
 /// Primary full-width button.
 class NgPrimaryButton extends StatelessWidget {

@@ -17,7 +17,6 @@ import 'package:hermes_android/core/presentation/inline_embeds.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
 import 'package:hermes_android/core/presentation/presentation_settings.dart';
 import 'package:hermes_android/core/presentation/reading_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
@@ -27,11 +26,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -242,22 +237,6 @@ Map<String, Object> _reading(
   }),
 };
 
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
-
 const _imgA = 'https://img-a.example.org/a.png';
 const _imgB = 'https://img-b.example.org/b.png';
 const _imgHttp = 'http://img-c.example.org/c.png';
@@ -291,7 +270,6 @@ const _replyGood =
 
 Future<void> _pumpChat(
   WidgetTester tester,
-  String layout,
   SharedPreferences prefs,
   String reply, {
   Brightness brightness = Brightness.dark,
@@ -300,100 +278,56 @@ Future<void> _pumpChat(
   tester.view.physicalSize = const Size(1000, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (layout == 'nextgen') {
-    final gateway = NextGenGateway(
-      SavedConnection(
-        id: 'c1',
-        label: 'Home',
-        host: '10.0.0.5',
-        port: 9119,
-        apiKey: 'k',
-        desktopGatewayUrl: 'http://10.0.0.5:9119',
-        singleLogin: true,
-        signInMethod: 'none',
-      ),
-    );
-    final chat = NgChatController(gateway, sessionId: 's')
-      ..runtimeId = 'runtime-s'
-      ..debugApplyHistory([
-        {'role': 'user', 'content': user},
-        {'role': 'assistant', 'content': reply},
-      ]);
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: nextGenTheme(brightness, NextGenLook.instance),
-        builder: (context, child) =>
-            PresentationRoot(preferences: prefs, child: child!),
-        home: NgScope(
-          connManager: ConnectionManager(prefs),
-          gateway: gateway,
-          connections: [gateway.connection],
-          switchTo: (_) async {},
-          addGateway: () async {},
-          signOut: (_) async {},
-          reload: () async {},
-          signInAgain: () async {},
-          child: Scaffold(
-            body: NgChatView(
-              key: ObjectKey(chat),
-              chat: chat,
-              onOpenSidebar: () {},
-              onNewChat: () {},
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    return;
-  }
-  mockChatImageRecovery();
-  final rows = [
-    {'id': '1', 'role': 'user', 'content': user},
-    {'id': '2', 'role': 'assistant', 'content': reply, 'completed': true},
-  ];
+  final gateway = NextGenGateway(
+    SavedConnection(
+      id: 'c1',
+      label: 'Home',
+      host: '10.0.0.5',
+      port: 9119,
+      apiKey: 'k',
+      desktopGatewayUrl: 'http://10.0.0.5:9119',
+      singleLogin: true,
+      signInMethod: 'none',
+    ),
+  );
+  final chat = NgChatController(gateway, sessionId: 's')
+    ..runtimeId = 'runtime-s'
+    ..debugApplyHistory([
+      {'role': 'user', 'content': user},
+      {'role': 'assistant', 'content': reply},
+    ]);
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
+  });
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: preferredSupportedLocales(),
-      localeListResolutionCallback: resolvePreferredLocale,
-      theme: hermesTheme(brightness),
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(brightness, NextGenLook.instance),
       builder: (context, child) =>
           PresentationRoot(preferences: prefs, child: child!),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'home',
-          label: 'Fixture',
-          host: 'embeds.fixture',
-          port: 8642,
-          apiKey: 'k',
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: Scaffold(
+          body: NgChatView(
+            key: ObjectKey(chat),
+            chat: chat,
+            onOpenSidebar: () {},
+            onNewChat: () {},
+          ),
         ),
-        session: Session(
-          id: 'embeds',
-          title: 'Fixture',
-          model: 'fixture-model',
-          source: 'api_server',
-          messageCount: rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://embeds.fixture',
-          apiKey: 'k',
-          httpClient: _History(rows),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
       ),
     ),
   );
-  await pumpChatUpdates(tester);
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -536,234 +470,232 @@ void main() {
     },
   );
 
-  for (final layout in ['nextgen', 'classic']) {
-    testWidgets('E3 $layout Ask: nothing until Load/Always, per service', (
-      tester,
-    ) async {
-      final opened = _launches();
-      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
-      final prefs = await SharedPreferences.getInstance();
-      final net = _record();
-      await _pumpChat(tester, layout, prefs, _replyMain);
-      await _settle(tester);
-      final steps = <String, Object?>{};
-      steps['initial'] = net.requests.map((u) => '$u').toList();
-      steps['placeholders'] = {
-        for (final k in [
-          'embed-placeholder-image:img-a.example.org',
-          'embed-placeholder-image:img-b.example.org',
-          'embed-placeholder-image:img-c.example.org',
-          'embed-placeholder-youtube',
-          'embed-placeholder-twitter',
-        ])
-          k: _k(k).evaluate().length,
-      };
-      steps['httpImageLink'] = _k('embed-link-$_imgHttp').evaluate().length;
-      expect(net.requests, isEmpty, reason: 'Ask fetched before a choice');
-
-      // Load image A only.
-      await tester.tap(_k('embed-load-image:img-a.example.org'));
-      await _settle(tester);
-      steps['afterLoadA'] = net.requests.map((u) => '$u').toList();
-      expect(net.requests.map((u) => '$u'), [_imgA]);
-
-      // Always allow img-b.
-      await tester.tap(_k('embed-allow-image:img-b.example.org'));
-      await _settle(tester);
-      steps['afterAllowB'] = net.requests.map((u) => '$u').toList();
-      steps['allowedAfterB'] = _controls(tester).allowedEmbeds.toList();
-      expect(net.hosts, {'img-a.example.org', 'img-b.example.org'});
-
-      // Load the first YouTube only.
-      final ytLoads = _k('embed-load-youtube');
-      steps['ytLoadButtons'] = ytLoads.evaluate().length;
-      await tester.tap(ytLoads.first);
-      await _settle(tester);
-      steps['afterLoadYt1'] = net.requests.map((u) => '$u').toList();
-      steps['ytPlaceholdersLeft'] = _k(
+  testWidgets('E3 nextgen Ask: nothing until Load/Always, per service', (
+    tester,
+  ) async {
+    final opened = _launches();
+    SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
+    final prefs = await SharedPreferences.getInstance();
+    final net = _record();
+    await _pumpChat(tester, prefs, _replyMain);
+    await _settle(tester);
+    final steps = <String, Object?>{};
+    steps['initial'] = net.requests.map((u) => '$u').toList();
+    steps['placeholders'] = {
+      for (final k in [
+        'embed-placeholder-image:img-a.example.org',
+        'embed-placeholder-image:img-b.example.org',
+        'embed-placeholder-image:img-c.example.org',
         'embed-placeholder-youtube',
-      ).evaluate().length;
-      expect(net.hosts.contains('publish.twitter.com'), isFalse);
-
-      // Always allow YouTube: the second loads, X still waits.
-      await tester.tap(_k('embed-allow-youtube').first);
-      await _settle(tester);
-      steps['afterAllowYt'] = net.requests.map((u) => '$u').toList();
-      steps['allowed'] = _controls(tester).allowedEmbeds.toList();
-      steps['twitterPlaceholder'] = _k(
         'embed-placeholder-twitter',
-      ).evaluate().length;
-      expect(net.hosts.contains('publish.twitter.com'), isFalse);
-      expect(
-        net.hosts.difference({
-          'img-a.example.org',
-          'img-b.example.org',
-          'www.youtube.com',
-          'i.ytimg.com',
-        }),
-        isEmpty,
-      );
-      expect(net.requests.every((u) => u.scheme == 'https'), isTrue);
+      ])
+        k: _k(k).evaluate().length,
+    };
+    steps['httpImageLink'] = _k('embed-link-$_imgHttp').evaluate().length;
+    expect(net.requests, isEmpty, reason: 'Ask fetched before a choice');
 
-      // Links stay tappable: the X placeholder's host link and prose links.
-      final xLink = find.descendant(
-        of: _k('embed-placeholder-twitter'),
-        matching: find.text('x.com'),
-      );
-      steps['xHostLink'] = xLink.evaluate().length;
-      if (xLink.evaluate().isNotEmpty) {
-        await tester.tap(xLink);
+    // Load image A only.
+    await tester.tap(_k('embed-load-image:img-a.example.org'));
+    await _settle(tester);
+    steps['afterLoadA'] = net.requests.map((u) => '$u').toList();
+    expect(net.requests.map((u) => '$u'), [_imgA]);
+
+    // Always allow img-b.
+    await tester.tap(_k('embed-allow-image:img-b.example.org'));
+    await _settle(tester);
+    steps['afterAllowB'] = net.requests.map((u) => '$u').toList();
+    steps['allowedAfterB'] = _controls(tester).allowedEmbeds.toList();
+    expect(net.hosts, {'img-a.example.org', 'img-b.example.org'});
+
+    // Load the first YouTube only.
+    final ytLoads = _k('embed-load-youtube');
+    steps['ytLoadButtons'] = ytLoads.evaluate().length;
+    await tester.tap(ytLoads.first);
+    await _settle(tester);
+    steps['afterLoadYt1'] = net.requests.map((u) => '$u').toList();
+    steps['ytPlaceholdersLeft'] = _k(
+      'embed-placeholder-youtube',
+    ).evaluate().length;
+    expect(net.hosts.contains('publish.twitter.com'), isFalse);
+
+    // Always allow YouTube: the second loads, X still waits.
+    await tester.tap(_k('embed-allow-youtube').first);
+    await _settle(tester);
+    steps['afterAllowYt'] = net.requests.map((u) => '$u').toList();
+    steps['allowed'] = _controls(tester).allowedEmbeds.toList();
+    steps['twitterPlaceholder'] = _k(
+      'embed-placeholder-twitter',
+    ).evaluate().length;
+    expect(net.hosts.contains('publish.twitter.com'), isFalse);
+    expect(
+      net.hosts.difference({
+        'img-a.example.org',
+        'img-b.example.org',
+        'www.youtube.com',
+        'i.ytimg.com',
+      }),
+      isEmpty,
+    );
+    expect(net.requests.every((u) => u.scheme == 'https'), isTrue);
+
+    // Links stay tappable: the X placeholder's host link and prose links.
+    final xLink = find.descendant(
+      of: _k('embed-placeholder-twitter'),
+      matching: find.text('x.com'),
+    );
+    steps['xHostLink'] = xLink.evaluate().length;
+    if (xLink.evaluate().isNotEmpty) {
+      await tester.tap(xLink);
+      await tester.pump();
+    }
+    steps['proseX'] = _tapProse('x.com/someone');
+    steps['proseYt'] = _tapProse('youtu.be/dQw4w9WgXcQ');
+    await tester.pump();
+    steps['launched'] = List.of(opened);
+    steps['headerWrites'] = net.headerWrites.toSet().toList();
+    steps['clientSettings'] = net.clientSettings.toList();
+    steps['unexpected'] = net.log;
+    expect(opened, containsAll([_x, _yt1]), reason: jsonEncode(steps));
+    expect(net.log, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('E4 nextgen Always: only allowed https hosts', (tester) async {
+    final opened = _launches();
+    SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.always));
+    final prefs = await SharedPreferences.getInstance();
+    final net = _record();
+    await _pumpChat(tester, prefs, _replyMain);
+    await _settle(tester);
+    final hosts = net.hosts;
+    final out = <String, Object?>{
+      'requests': net.requests.map((u) => '$u').toList(),
+      'nonHttps': net.requests
+          .where((u) => u.scheme != 'https')
+          .map((u) => '$u')
+          .toList(),
+      'headerWrites': net.headerWrites.toSet().toList(),
+      'clientSettings': net.clientSettings.toList(),
+      'proseYt': _tapProse('youtu.be/dQw4w9WgXcQ'),
+    };
+    await tester.pump();
+    out['launched'] = opened;
+    expect(
+      hosts.difference({
+        'img-a.example.org',
+        'img-b.example.org',
+        'www.youtube.com',
+        'i.ytimg.com',
+        'publish.twitter.com',
+      }),
+      isEmpty,
+      reason: jsonEncode(out),
+    );
+    expect(hosts.contains('img-c.example.org'), isFalse);
+    expect(hosts.contains('tracker.example'), isFalse);
+    expect(opened, [_yt1]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('E5 nextgen Off: nothing fetched, links tappable', (
+    tester,
+  ) async {
+    final opened = _launches();
+    SharedPreferences.setMockInitialValues(
+      _reading(
+        InlineEmbedMode.off,
+        allowed: {'youtube', 'image:img-a.example.org'},
+      ),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    final net = _record();
+    await _pumpChat(tester, prefs, _replyMain);
+    await _settle(tester);
+    final out = <String, Object?>{
+      'requests': net.requests.map((u) => '$u').toList(),
+      'placeholders': find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                ((w.key! as ValueKey<String>).value.startsWith(
+                      'embed-placeholder',
+                    ) ||
+                    (w.key! as ValueKey<String>).value.startsWith(
+                      'embed-card',
+                    )),
+          )
+          .evaluate()
+          .length,
+    };
+    for (final img in [_imgA, _imgB, _imgHttp]) {
+      final link = _k('embed-link-$img');
+      out['link $img'] = link.evaluate().length;
+      if (link.evaluate().isNotEmpty) {
+        await tester.ensureVisible(link);
+        await tester.tap(link);
         await tester.pump();
       }
-      steps['proseX'] = _tapProse('x.com/someone');
-      steps['proseYt'] = _tapProse('youtu.be/dQw4w9WgXcQ');
-      await tester.pump();
-      steps['launched'] = List.of(opened);
-      steps['headerWrites'] = net.headerWrites.toSet().toList();
-      steps['clientSettings'] = net.clientSettings.toList();
-      steps['unexpected'] = net.log;
-      expect(opened, containsAll([_x, _yt1]), reason: jsonEncode(steps));
-      expect(net.log, isEmpty);
-      await tester.pumpWidget(const SizedBox());
-    });
+    }
+    out['proseYt'] = _tapProse('youtu.be/dQw4w9WgXcQ');
+    out['proseX'] = _tapProse('x.com/someone');
+    await tester.pump();
+    out['launched'] = opened;
+    expect(net.requests, isEmpty, reason: jsonEncode(out));
+    expect(out['placeholders'], 0);
+    expect(opened, containsAll([_imgA, _imgB, _imgHttp, _yt1, _x]));
+    await tester.pumpWidget(const SizedBox());
+  });
 
-    testWidgets('E4 $layout Always: only allowed https hosts', (tester) async {
-      final opened = _launches();
-      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.always));
-      final prefs = await SharedPreferences.getInstance();
-      final net = _record();
-      await _pumpChat(tester, layout, prefs, _replyMain);
-      await _settle(tester);
-      final hosts = net.hosts;
-      final out = <String, Object?>{
-        'requests': net.requests.map((u) => '$u').toList(),
-        'nonHttps': net.requests
-            .where((u) => u.scheme != 'https')
-            .map((u) => '$u')
-            .toList(),
-        'headerWrites': net.headerWrites.toSet().toList(),
-        'clientSettings': net.clientSettings.toList(),
-        'proseYt': _tapProse('youtu.be/dQw4w9WgXcQ'),
-      };
-      await tester.pump();
-      out['launched'] = opened;
-      expect(
-        hosts.difference({
-          'img-a.example.org',
-          'img-b.example.org',
-          'www.youtube.com',
-          'i.ytimg.com',
-          'publish.twitter.com',
-        }),
-        isEmpty,
-        reason: jsonEncode(out),
-      );
-      expect(hosts.contains('img-c.example.org'), isFalse);
-      expect(hosts.contains('tracker.example'), isFalse);
-      expect(opened, [_yt1]);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('E5 $layout Off: nothing fetched, links tappable', (
+  for (final mode in InlineEmbedMode.values) {
+    testWidgets('E6 nextgen ${mode.name}: hostile hosts never fetched', (
       tester,
     ) async {
       final opened = _launches();
-      SharedPreferences.setMockInitialValues(
-        _reading(
-          InlineEmbedMode.off,
-          allowed: {'youtube', 'image:img-a.example.org'},
-        ),
-      );
+      SharedPreferences.setMockInitialValues(_reading(mode));
       final prefs = await SharedPreferences.getInstance();
       final net = _record();
-      await _pumpChat(tester, layout, prefs, _replyMain);
+      await _pumpChat(tester, prefs, '$_replyHostile\n$_replyGood');
       await _settle(tester);
-      final out = <String, Object?>{
-        'requests': net.requests.map((u) => '$u').toList(),
-        'placeholders': find
-            .byWidgetPredicate(
-              (w) =>
-                  w.key is ValueKey<String> &&
-                  ((w.key! as ValueKey<String>).value.startsWith(
-                        'embed-placeholder',
-                      ) ||
-                      (w.key! as ValueKey<String>).value.startsWith(
-                        'embed-card',
-                      )),
-            )
-            .evaluate()
-            .length,
+      final cards = find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('embed-'),
+          )
+          .evaluate()
+          .map((e) => (e.widget.key! as ValueKey<String>).value)
+          .toSet()
+          .toList();
+      final tapped = <String, bool>{
+        for (final u in _hostile) u: _tapProse(Uri.parse(u).host),
       };
-      for (final img in [_imgA, _imgB, _imgHttp]) {
-        final link = _k('embed-link-$img');
-        out['link $img'] = link.evaluate().length;
-        if (link.evaluate().isNotEmpty) {
-          await tester.ensureVisible(link);
-          await tester.tap(link);
-          await tester.pump();
-        }
-      }
-      out['proseYt'] = _tapProse('youtu.be/dQw4w9WgXcQ');
-      out['proseX'] = _tapProse('x.com/someone');
       await tester.pump();
-      out['launched'] = opened;
-      expect(net.requests, isEmpty, reason: jsonEncode(out));
-      expect(out['placeholders'], 0);
-      expect(opened, containsAll([_imgA, _imgB, _imgHttp, _yt1, _x]));
+      final seen = jsonEncode({
+        'hosts': net.hosts.toList(),
+        'embedKeys': cards,
+        'hostileTapped': tapped,
+        'launched': opened,
+      });
+      for (final u in _hostile) {
+        expect(net.hosts.contains(Uri.parse(u).host), isFalse, reason: seen);
+        expect(cards.any((k) => k.contains(Uri.parse(u).host)), isFalse);
+      }
+      expect(tapped.values.every((v) => v), isTrue);
+      if (mode != InlineEmbedMode.always) {
+        expect(net.requests, isEmpty);
+      } else {
+        expect(
+          net.hosts.difference({
+            'www.tiktok.com',
+            'p16.tiktokcdn.com',
+            'open.spotify.com',
+            'i.scdn.co',
+          }),
+          isEmpty,
+        );
+      }
       await tester.pumpWidget(const SizedBox());
     });
-
-    for (final mode in InlineEmbedMode.values) {
-      testWidgets('E6 $layout ${mode.name}: hostile hosts never fetched', (
-        tester,
-      ) async {
-        final opened = _launches();
-        SharedPreferences.setMockInitialValues(_reading(mode));
-        final prefs = await SharedPreferences.getInstance();
-        final net = _record();
-        await _pumpChat(tester, layout, prefs, '$_replyHostile\n$_replyGood');
-        await _settle(tester);
-        final cards = find
-            .byWidgetPredicate(
-              (w) =>
-                  w.key is ValueKey<String> &&
-                  (w.key! as ValueKey<String>).value.startsWith('embed-'),
-            )
-            .evaluate()
-            .map((e) => (e.widget.key! as ValueKey<String>).value)
-            .toSet()
-            .toList();
-        final tapped = <String, bool>{
-          for (final u in _hostile) u: _tapProse(Uri.parse(u).host),
-        };
-        await tester.pump();
-        final seen = jsonEncode({
-          'hosts': net.hosts.toList(),
-          'embedKeys': cards,
-          'hostileTapped': tapped,
-          'launched': opened,
-        });
-        for (final u in _hostile) {
-          expect(net.hosts.contains(Uri.parse(u).host), isFalse, reason: seen);
-          expect(cards.any((k) => k.contains(Uri.parse(u).host)), isFalse);
-        }
-        expect(tapped.values.every((v) => v), isTrue);
-        if (mode != InlineEmbedMode.always) {
-          expect(net.requests, isEmpty);
-        } else {
-          expect(
-            net.hosts.difference({
-              'www.tiktok.com',
-              'p16.tiktokcdn.com',
-              'open.spotify.com',
-              'i.scdn.co',
-            }),
-            isEmpty,
-          );
-        }
-        await tester.pumpWidget(const SizedBox());
-      });
-    }
   }
 
   // E7: an allowed image host that redirects. Redirects are followed only
@@ -773,89 +705,80 @@ void main() {
   group('E7 image redirects', () {
     const tracker = 'https://tracker.example/pixel.png';
     const moved = 'https://img-a.example.org/moved.png';
-    for (final layout in ['nextgen', 'classic']) {
-      testWidgets('$layout: Always allow for a host does not reach another', (
-        tester,
-      ) async {
-        SharedPreferences.setMockInitialValues(
-          _reading(InlineEmbedMode.ask, allowed: {'image:img-a.example.org'}),
-        );
-        final prefs = await SharedPreferences.getInstance();
-        final net = _record();
-        net.redirects[_imgA] = tracker;
-        await _pumpChat(tester, layout, prefs, '![first]($_imgA)\n');
-        await _settle(tester);
-        expect(net.requests.map((u) => '$u'), [_imgA]);
-        expect(net.hosts.contains('tracker.example'), isFalse);
-        expect(
-          find.descendant(
-            of: _k('embed-link-$_imgA'),
-            matching: find.textContaining("Couldn't load the image"),
-          ),
-          findsOneWidget,
-        );
-        await tester.pumpWidget(const SizedBox());
-      });
+    testWidgets('nextgen: Always allow for a host does not reach another', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(
+        _reading(InlineEmbedMode.ask, allowed: {'image:img-a.example.org'}),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final net = _record();
+      net.redirects[_imgA] = tracker;
+      await _pumpChat(tester, prefs, '![first]($_imgA)\n');
+      await _settle(tester);
+      expect(net.requests.map((u) => '$u'), [_imgA]);
+      expect(net.hosts.contains('tracker.example'), isFalse);
+      expect(
+        find.descendant(
+          of: _k('embed-link-$_imgA'),
+          matching: find.textContaining("Couldn't load the image"),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
 
-      testWidgets('$layout: Load once does not follow to another host', (
-        tester,
-      ) async {
-        SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
-        final prefs = await SharedPreferences.getInstance();
-        final net = _record();
-        net.redirects[_imgA] = tracker;
-        await _pumpChat(tester, layout, prefs, '![first]($_imgA)\n');
-        await _settle(tester);
-        expect(net.requests, isEmpty);
-        await tester.tap(_k('embed-load-image:img-a.example.org'));
-        await _settle(tester);
-        expect(net.requests.map((u) => '$u'), [_imgA]);
-        await tester.pumpWidget(const SizedBox());
-      });
+    testWidgets('nextgen: Load once does not follow to another host', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
+      final prefs = await SharedPreferences.getInstance();
+      final net = _record();
+      net.redirects[_imgA] = tracker;
+      await _pumpChat(tester, prefs, '![first]($_imgA)\n');
+      await _settle(tester);
+      expect(net.requests, isEmpty);
+      await tester.tap(_k('embed-load-image:img-a.example.org'));
+      await _settle(tester);
+      expect(net.requests.map((u) => '$u'), [_imgA]);
+      await tester.pumpWidget(const SizedBox());
+    });
 
-      testWidgets('$layout: the same host, or another allowed host, is '
-          'followed', (tester) async {
-        SharedPreferences.setMockInitialValues(
-          _reading(
-            InlineEmbedMode.ask,
-            allowed: {'image:img-a.example.org', 'image:img-b.example.org'},
-          ),
-        );
-        final prefs = await SharedPreferences.getInstance();
-        final net = _record();
-        net.redirects[_imgA] = moved;
-        net.redirects[moved] = _imgB;
-        await _pumpChat(tester, layout, prefs, '![first]($_imgA)\n');
-        await _settle(tester);
-        expect(net.requests.map((u) => '$u'), [_imgA, moved, _imgB]);
-        expect(_k('embed-remote-image-$_imgA'), findsOneWidget);
-        expect(_k('embed-link-$_imgA'), findsNothing);
-        await tester.pumpWidget(const SizedBox());
-      });
+    testWidgets('nextgen: the same host, or another allowed host, is '
+        'followed', (tester) async {
+      SharedPreferences.setMockInitialValues(
+        _reading(
+          InlineEmbedMode.ask,
+          allowed: {'image:img-a.example.org', 'image:img-b.example.org'},
+        ),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final net = _record();
+      net.redirects[_imgA] = moved;
+      net.redirects[moved] = _imgB;
+      await _pumpChat(tester, prefs, '![first]($_imgA)\n');
+      await _settle(tester);
+      expect(net.requests.map((u) => '$u'), [_imgA, moved, _imgB]);
+      expect(_k('embed-remote-image-$_imgA'), findsOneWidget);
+      expect(_k('embed-link-$_imgA'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
 
-      testWidgets('$layout: Always follows https only', (tester) async {
-        SharedPreferences.setMockInitialValues(
-          _reading(InlineEmbedMode.always),
-        );
-        final prefs = await SharedPreferences.getInstance();
-        final net = _record();
-        net.redirects[_imgA] = tracker;
-        net.redirects[_imgB] = 'http://img-b.example.org/b.png';
-        await _pumpChat(
-          tester,
-          layout,
-          prefs,
-          '![first]($_imgA)\n\n![second]($_imgB)\n',
-        );
-        await _settle(tester);
-        // Always allows every https image host, the redirect's included.
-        expect(net.requests.map((u) => '$u'), containsAll([_imgA, tracker]));
-        // Plain http is never requested, even as a redirect.
-        expect(net.requests.where((u) => u.scheme != 'https'), isEmpty);
-        expect(net.requests.map((u) => '$u'), contains(_imgB));
-        await tester.pumpWidget(const SizedBox());
-      });
-    }
+    testWidgets('nextgen: Always follows https only', (tester) async {
+      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.always));
+      final prefs = await SharedPreferences.getInstance();
+      final net = _record();
+      net.redirects[_imgA] = tracker;
+      net.redirects[_imgB] = 'http://img-b.example.org/b.png';
+      await _pumpChat(tester, prefs, '![first]($_imgA)\n\n![second]($_imgB)\n');
+      await _settle(tester);
+      // Always allows every https image host, the redirect's included.
+      expect(net.requests.map((u) => '$u'), containsAll([_imgA, tracker]));
+      // Plain http is never requested, even as a redirect.
+      expect(net.requests.where((u) => u.scheme != 'https'), isEmpty);
+      expect(net.requests.map((u) => '$u'), contains(_imgB));
+      await tester.pumpWidget(const SizedBox());
+    });
 
     test('gives up after three hops', () async {
       final net = _record();
@@ -961,95 +884,54 @@ void main() {
     // shows the "Couldn't load" link.
     const missing = 'https://img-a.example.org/missing';
     const reply = 'See [the docs]($doc).\n\n![chart]($missing)\n';
-    for (final layout in ['nextgen', 'classic']) {
-      for (final app in Brightness.values) {
-        for (final mode in InlineEmbedMode.values) {
-          testWidgets('$layout ${app.name} ${mode.name}', (tester) async {
-            SharedPreferences.setMockInitialValues(_reading(mode));
-            final prefs = await SharedPreferences.getInstance();
-            final net = _record();
-            await _pumpChat(tester, layout, prefs, reply, brightness: app);
-            await _settle(tester);
-            final prose = _inkOf('the docs');
-            expect(prose, hasLength(1));
-            final context = tester.element(find.byType(Scaffold).first);
-            final theme = Theme.of(context);
-            final layoutLink = layout == 'nextgen'
-                ? NgColors.of(context).accentText
-                : HermesTokens.of(context).accent;
-            // Assistant prose links are the layout's link colour.
-            expect(_hex(prose.single), _hex(layoutLink));
-            final link = _k('embed-link-$missing');
-            expect(link, findsOneWidget, reason: '${net.requests}');
-            final String label;
-            switch (mode) {
-              case InlineEmbedMode.off:
-                label = 'chart';
-              case InlineEmbedMode.ask:
-                label = 'img-a.example.org';
-                expect(
-                  find.ancestor(
-                    of: link,
-                    matching: _k('embed-placeholder-image:img-a.example.org'),
-                  ),
-                  findsOneWidget,
-                );
-              case InlineEmbedMode.always:
-                label = "Couldn't load the image";
-                expect(net.hosts, {'img-a.example.org'});
-            }
-            final ink = _inkOf(label, within: link);
-            expect(ink, hasLength(1), reason: label);
-            expect(_hex(ink.single), _hex(prose.single), reason: label);
-            if (mode == InlineEmbedMode.ask) {
-              final fill = Color.alphaBlend(
-                theme.colorScheme.surfaceContainerLow,
-                theme.scaffoldBackgroundColor,
-              );
-              expect(
-                _ratio(ink.single, fill),
-                greaterThanOrEqualTo(4.5),
-                reason: '${_hex(ink.single)} on ${_hex(fill)}',
-              );
-            }
-            await tester.pumpWidget(const SizedBox());
-          });
-        }
-      }
-    }
-
-    // Classic renders the reader's own messages as Markdown too: an image
-    // link in a user bubble is drawn in the bubble's link colour, not the
-    // accent the bubble is filled with.
     for (final app in Brightness.values) {
-      for (final mode in [InlineEmbedMode.off, InlineEmbedMode.always]) {
-        testWidgets('classic user bubble ${app.name} ${mode.name}', (
-          tester,
-        ) async {
+      for (final mode in InlineEmbedMode.values) {
+        testWidgets('nextgen ${app.name} ${mode.name}', (tester) async {
           SharedPreferences.setMockInitialValues(_reading(mode));
           final prefs = await SharedPreferences.getInstance();
-          _record();
-          await _pumpChat(
-            tester,
-            'classic',
-            prefs,
-            'Noted.',
-            brightness: app,
-            user: 'Mine: [my ref]($doc)\n\n![pic]($missing)\n',
-          );
+          final net = _record();
+          await _pumpChat(tester, prefs, reply, brightness: app);
           await _settle(tester);
-          final prose = _inkOf('my ref');
+          final prose = _inkOf('the docs');
           expect(prose, hasLength(1));
           final context = tester.element(find.byType(Scaffold).first);
-          expect(_hex(prose.single), _hex(HermesTokens.of(context).onAccent));
+          final theme = Theme.of(context);
+          final layoutLink = NgColors.of(context).accentText;
+          // Assistant prose links are the layout's link colour.
+          expect(_hex(prose.single), _hex(layoutLink));
           final link = _k('embed-link-$missing');
-          expect(link, findsOneWidget);
-          final label = mode == InlineEmbedMode.off
-              ? 'pic'
-              : "Couldn't load the image";
+          expect(link, findsOneWidget, reason: '${net.requests}');
+          final String label;
+          switch (mode) {
+            case InlineEmbedMode.off:
+              label = 'chart';
+            case InlineEmbedMode.ask:
+              label = 'img-a.example.org';
+              expect(
+                find.ancestor(
+                  of: link,
+                  matching: _k('embed-placeholder-image:img-a.example.org'),
+                ),
+                findsOneWidget,
+              );
+            case InlineEmbedMode.always:
+              label = "Couldn't load the image";
+              expect(net.hosts, {'img-a.example.org'});
+          }
           final ink = _inkOf(label, within: link);
           expect(ink, hasLength(1), reason: label);
           expect(_hex(ink.single), _hex(prose.single), reason: label);
+          if (mode == InlineEmbedMode.ask) {
+            final fill = Color.alphaBlend(
+              theme.colorScheme.surfaceContainerLow,
+              theme.scaffoldBackgroundColor,
+            );
+            expect(
+              _ratio(ink.single, fill),
+              greaterThanOrEqualTo(4.5),
+              reason: '${_hex(ink.single)} on ${_hex(fill)}',
+            );
+          }
           await tester.pumpWidget(const SizedBox());
         });
       }

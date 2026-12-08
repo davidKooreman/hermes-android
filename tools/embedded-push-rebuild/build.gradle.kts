@@ -43,7 +43,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
     compileOnly("androidx.annotation:annotation-jvm:1.11.0")
 }

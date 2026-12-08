@@ -217,6 +217,8 @@ void main() {
       await botsShown(tester, find.text('WorkBot'));
       await tester.tap(find.byKey(const Key('bots-new-bot')));
       await botsStep(tester);
+      await tester.ensureVisible(find.byKey(const Key('bots-new-advanced')));
+      await botsStep(tester, 2);
       await tester.tap(find.byKey(const Key('bots-new-advanced')));
       await botsStep(tester);
       final en = lookupAppLocalizations(const Locale('en'));

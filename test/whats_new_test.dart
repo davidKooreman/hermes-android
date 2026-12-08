@@ -76,18 +76,61 @@ void main() {
     });
     expect(
       _versions(pendingReleaseNotes(seen500, platform: TargetPlatform.android)),
-      ['5.0.3', '5.0.2', '5.0.1'],
+      [
+        '5.2.0',
+        '5.1.2',
+        '5.1.1',
+        '5.1.0',
+        '5.0.6',
+        '5.0.5',
+        '5.0.4',
+        '5.0.3',
+        '5.0.2',
+        '5.0.1',
+      ],
     );
     final seen501 = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: '5.0.1',
     });
-    expect(_versions(pendingReleaseNotes(seen501)), ['5.0.3', '5.0.2']);
+    expect(
+      _versions(pendingReleaseNotes(seen501, platform: TargetPlatform.android)),
+      [
+        '5.2.0',
+        '5.1.2',
+        '5.1.1',
+        '5.1.0',
+        '5.0.6',
+        '5.0.5',
+        '5.0.4',
+        '5.0.3',
+        '5.0.2',
+      ],
+    );
     final seen502 = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: '5.0.2',
     });
-    expect(_versions(pendingReleaseNotes(seen502)), ['5.0.3']);
+    expect(
+      _versions(pendingReleaseNotes(seen502, platform: TargetPlatform.android)),
+      ['5.2.0', '5.1.2', '5.1.1', '5.1.0', '5.0.6', '5.0.5', '5.0.4', '5.0.3'],
+    );
+    final seen503 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.3',
+    });
+    expect(
+      _versions(pendingReleaseNotes(seen503, platform: TargetPlatform.android)),
+      ['5.2.0', '5.1.2', '5.1.1', '5.1.0', '5.0.6', '5.0.5', '5.0.4'],
+    );
+    final seen504 = await _prefs({
+      ..._upgraded,
+      whatsNewSeenVersionKey: '5.0.4',
+    });
+    expect(
+      _versions(pendingReleaseNotes(seen504, platform: TargetPlatform.android)),
+      ['5.2.0', '5.1.2', '5.1.1', '5.1.0', '5.0.6', '5.0.5'],
+    );
     final current = await _prefs({
       ..._upgraded,
       whatsNewSeenVersionKey: releaseNotes.first.version,
@@ -99,6 +142,42 @@ void main() {
     });
     expect(pendingReleaseNotes(newer), isEmpty);
   });
+
+  test(
+    '5.0.6 packaging notes apply only to Android; 5.1.0 phone use splits Android and iOS notes',
+    () async {
+      final prefs = await _prefs({
+        ..._upgraded,
+        whatsNewSeenVersionKey: '5.0.5',
+      });
+      final en = lookupAppLocalizations(const Locale('en'));
+      for (final platform in TargetPlatform.values) {
+        final pending = pendingReleaseNotes(prefs, platform: platform);
+        expect(
+          _versions(pending),
+          platform == TargetPlatform.android
+              ? ['5.2.0', '5.1.2', '5.1.1', '5.1.0', '5.0.6']
+              : ['5.2.0', '5.1.2', '5.1.1', '5.1.0'],
+        );
+        final note510 = pending.singleWhere((n) => n.version == '5.1.0');
+        final texts = [for (final item in note510.items) item.text(en)];
+        final isAndroid = platform == TargetPlatform.android;
+        final isIos = platform == TargetPlatform.iOS;
+        final isMobile = isAndroid || isIos;
+        expect(note510.items, hasLength(isMobile ? 5 : 4), reason: '$platform');
+        expect(
+          texts.contains(en.whats_new_510_phone_use),
+          isAndroid,
+          reason: '$platform',
+        );
+        expect(
+          texts.contains(en.whats_new_510_phone_use_ios),
+          isIos,
+          reason: '$platform',
+        );
+      }
+    },
+  );
 
   test('platform-specific items are left out elsewhere', () async {
     final prefs = await _prefs(_upgraded);

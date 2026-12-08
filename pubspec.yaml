@@ -1,7 +1,7 @@
 name: hermes_android
 description: "Hermes Agent — chat with your Hermes Gateway API Server over LAN. SSE streaming, Bearer auth, session management."
 publish_to: 'none'
-version: 5.0.3+3070040
+version: 5.2.0+3070050
 
 environment:
   sdk: ^3.12.0
@@ -18,9 +18,9 @@ dependencies:
   flutter_markdown: ^0.7.6
   markdown: ^7.3.0
   html: 0.15.7 # Already locked; MIT. Inert preview DOM, not a script engine.
-  video_player: 2.11.1
+  video_player: 2.14.1
   video_player_win: ^3.2.2
-  pdfx: ^2.9.2
+  pdfx: ^2.11.1
 
   # Offline, bounded Office document previews (also used transitively by image).
   archive: ^4.7.1
@@ -29,13 +29,13 @@ dependencies:
 
   # Unicode NFC/NFKD for the New Bot profile id (Desktop's
   # slugifyProfileName). MIT, no dependencies; see NOTICE.md.
-  unorm_dart: 0.3.3
+  unorm_dart: 0.3.4
 
   # State management
   flutter_riverpod: ^3.5.0
 
   # Navigation
-  go_router: ^18.1.4
+  go_router: ^18.1.5
 
   # Network
   http: ^1.2.0
@@ -45,9 +45,9 @@ dependencies:
   shared_preferences: ^2.5.6
   shared_preferences_platform_interface: ^2.4.2
   path_provider_platform_interface: 2.1.3
-  flutter_secure_storage: 10.3.1
+  flutter_secure_storage: 10.3.4
   path_provider: ^2.1.6
-  image: 4.11.0
+  image: 4.13.1
   image_picker: ^1.2.4
   file_picker: 11.0.3
   # Composer intake: files dropped from the OS and images pasted from the
@@ -58,8 +58,9 @@ dependencies:
 
   # Data models
   json_annotation: ^4.9.0
-  uuid: ^4.5.1
+  uuid: ^4.6.0
   crypto: ^3.0.8
+  ffi: 2.2.0
   pkcs12_parser: ^1.1.0
 
   # Misc
@@ -80,6 +81,8 @@ dependencies:
   cryptography: ^2.7.0
   xterm: 4.0.0
   dartssh2: 4.1.0
+  webview_flutter: ^4.14.1
+  webview_windows: ^0.4.0
 
 dev_dependencies:
   flutter_test:
@@ -114,11 +117,14 @@ flutter:
           weight: 500
   assets:
     - assets/
+    - assets/providers/
     - assets/icon/ares_mark_black.png
+    - assets/icon/ares_mark_white.png
     - LICENSE
     - assets/fonts/OFL.txt
     - assets/fonts/geist/OFL.txt
     - third_party/embedded-push-notice.md
+    - docs/phone-use-remote-setup.md
     - third_party/embedded-push-relink.md
     - third_party/licenses/embedded-fcm-distributor-LGPL-2.1.txt
     - third_party/NOTICE.md
@@ -135,6 +141,7 @@ flutter:
     - third_party/licenses/audioswitch-Apache-2.0.txt
     - third_party/licenses/flutter_webrtc-NOTICE.txt
     - third_party/licenses/unorm_dart-MIT.txt
+    - third_party/licenses/tailscale-BSD-3-Clause.txt
     - third_party/licenses/Unicode-3.0.txt
 
 # MSIX package for sideloading and the Microsoft Store (built on Windows).
@@ -152,7 +159,7 @@ msix_config:
   publisher_display_name: Sam Russell
   identity_name: com.hermesagent.ares
   publisher: CN=Sam Russell
-  msix_version: 5.0.3.0
+  msix_version: 5.2.0.0
   logo_path: assets/icon/icon.png
   # Toast tickets, and hermes:// links (routed by the runner to the primary
   # window only, like the toast tickets).

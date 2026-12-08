@@ -21,6 +21,16 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A150A11A0000000000000002 /* ares_mail.wav in Resources */ = {isa = PBXBuildFile; fileRef = A150A11A0000000000000001 /* ares_mail.wav */; };
 		A150BEE00000000000000002 /* ares_reminder.wav in Resources */ = {isa = PBXBuildFile; fileRef = A150BEE00000000000000001 /* ares_reminder.wav */; };
+		A51000010000000000000002 /* PhoneUseCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51000010000000000000001 /* PhoneUseCore.swift */; };
+		A51000020000000000000002 /* IOSPhoneDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51000020000000000000001 /* IOSPhoneDevice.swift */; };
+		A51000030000000000000002 /* PhoneUsePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51000030000000000000001 /* PhoneUsePlugin.swift */; };
+		A51000040000000000000002 /* PhoneUseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51000040000000000000001 /* PhoneUseTests.swift */; };
+		B10000010000000000000002 /* AresLocalRuntimeContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* AresLocalRuntimeContract.swift */; };
+		B10000020000000000000002 /* AresLocalModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* AresLocalModelDownloader.swift */; };
+		B10000030000000000000002 /* AresLocalRuntimeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* AresLocalRuntimeBridge.swift */; };
+		B10000040000000000000002 /* AresLocalRuntimeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* AresLocalRuntimeHost.swift */; };
+		B10000060000000000000002 /* AresPythonHost.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000001 /* AresPythonHost.c */; };
+		B10000070000000000000002 /* AresLocalRuntimeContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* AresLocalRuntimeContractTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,14 +57,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		02299F30075F09156DE217EA /* Pods-RunnerTests.release-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release-localruntime.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release-localruntime.xcconfig"; sourceTree = "<group>"; };
+		029E881981D5BB9564FE4EA7 /* Pods-RunnerTests.debug-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug-localruntime.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug-localruntime.xcconfig"; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1810C4F5C24C474F5B9CBF9C /* Pods-Runner.release-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release-localruntime.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release-localruntime.xcconfig"; sourceTree = "<group>"; };
 		2A8C14EF97C146EA00A1B2C3 /* AresApple.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AresApple.swift; path = ../../apple/AresApple.swift; sourceTree = "<group>"; };
 		2EDECAD75EBE0C86C27BAC15 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A985B0B87B48565AF60807A /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		3E93E42896AB6387D316F1A5 /* Pods-Runner.profile-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile-localruntime.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile-localruntime.xcconfig"; sourceTree = "<group>"; };
 		6E0125D91711E7AE2044AA56 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		721768E353838A6C9210543D /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -70,10 +84,27 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9F56CA347054254E3FFC8117 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		A150A11A0000000000000001 /* ares_mail.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ares_mail.wav; sourceTree = "<group>"; };
 		A150BEE00000000000000001 /* ares_reminder.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ares_reminder.wav; sourceTree = "<group>"; };
-		9F56CA347054254E3FFC8117 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		A1D00F480C83B90521D3C15F /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A51000010000000000000001 /* PhoneUseCore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhoneUseCore.swift; sourceTree = "<group>"; };
+		A51000020000000000000001 /* IOSPhoneDevice.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IOSPhoneDevice.swift; sourceTree = "<group>"; };
+		A51000030000000000000001 /* PhoneUsePlugin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhoneUsePlugin.swift; sourceTree = "<group>"; };
+		A51000040000000000000001 /* PhoneUseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhoneUseTests.swift; sourceTree = "<group>"; };
+		B10000010000000000000001 /* AresLocalRuntimeContract.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AresLocalRuntimeContract.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* AresLocalModelDownloader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AresLocalModelDownloader.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* AresLocalRuntimeBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AresLocalRuntimeBridge.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* AresLocalRuntimeHost.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AresLocalRuntimeHost.swift; sourceTree = "<group>"; };
+		B10000050000000000000001 /* AresPythonHost.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AresPythonHost.h; sourceTree = "<group>"; };
+		B10000060000000000000001 /* AresPythonHost.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = AresPythonHost.c; sourceTree = "<group>"; };
+		B10000070000000000000001 /* AresLocalRuntimeContractTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AresLocalRuntimeContractTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000001 /* LocalRuntime-Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "LocalRuntime-Debug.xcconfig"; path = "Flutter/LocalRuntime-Debug.xcconfig"; sourceTree = "<group>"; };
+		B10000110000000000000001 /* LocalRuntime-Release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "LocalRuntime-Release.xcconfig"; path = "Flutter/LocalRuntime-Release.xcconfig"; sourceTree = "<group>"; };
+		B10000120000000000000001 /* LocalRuntime-Profile.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "LocalRuntime-Profile.xcconfig"; path = "Flutter/LocalRuntime-Profile.xcconfig"; sourceTree = "<group>"; };
+		B10000130000000000000001 /* LocalRuntime-Common.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = "LocalRuntime-Common.xcconfig"; path = "Flutter/LocalRuntime-Common.xcconfig"; sourceTree = "<group>"; };
+		B2082E52AABE8A020C795200 /* Pods-RunnerTests.profile-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile-localruntime.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile-localruntime.xcconfig"; sourceTree = "<group>"; };
+		B3D5F5BFA77684FF3F07B021 /* Pods-Runner.debug-localruntime.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug-localruntime.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug-localruntime.xcconfig"; sourceTree = "<group>"; };
 		CDE7B5D3A354A73FD8ADA857 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -116,6 +147,12 @@
 				9F56CA347054254E3FFC8117 /* Pods-RunnerTests.debug.xcconfig */,
 				7E9EB21BAC0F273DEB0682B1 /* Pods-RunnerTests.release.xcconfig */,
 				CDE7B5D3A354A73FD8ADA857 /* Pods-RunnerTests.profile.xcconfig */,
+				B3D5F5BFA77684FF3F07B021 /* Pods-Runner.debug-localruntime.xcconfig */,
+				1810C4F5C24C474F5B9CBF9C /* Pods-Runner.release-localruntime.xcconfig */,
+				3E93E42896AB6387D316F1A5 /* Pods-Runner.profile-localruntime.xcconfig */,
+				029E881981D5BB9564FE4EA7 /* Pods-RunnerTests.debug-localruntime.xcconfig */,
+				02299F30075F09156DE217EA /* Pods-RunnerTests.release-localruntime.xcconfig */,
+				B2082E52AABE8A020C795200 /* Pods-RunnerTests.profile-localruntime.xcconfig */,
 			);
 			name = Pods;
 			path = Pods;
@@ -125,6 +162,8 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				A51000040000000000000001 /* PhoneUseTests.swift */,
+				B10000070000000000000001 /* AresLocalRuntimeContractTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -137,6 +176,10 @@
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
+				B10000100000000000000001 /* LocalRuntime-Debug.xcconfig */,
+				B10000110000000000000001 /* LocalRuntime-Release.xcconfig */,
+				B10000120000000000000001 /* LocalRuntime-Profile.xcconfig */,
+				B10000130000000000000001 /* LocalRuntime-Common.xcconfig */,
 			);
 			name = Flutter;
 			sourceTree = "<group>";
@@ -173,12 +216,37 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				A51000000000000000000010 /* PhoneUse */,
+				B10000000000000000000010 /* LocalRuntime */,
 				2A8C14EF97C146EA00A1B2C3 /* AresApple.swift */,
 				A150A11A0000000000000001 /* ares_mail.wav */,
 				A150BEE00000000000000001 /* ares_reminder.wav */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		A51000000000000000000010 /* PhoneUse */ = {
+			isa = PBXGroup;
+			children = (
+				A51000010000000000000001 /* PhoneUseCore.swift */,
+				A51000020000000000000001 /* IOSPhoneDevice.swift */,
+				A51000030000000000000001 /* PhoneUsePlugin.swift */,
+			);
+			path = PhoneUse;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000010 /* LocalRuntime */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* AresLocalRuntimeContract.swift */,
+				B10000020000000000000001 /* AresLocalModelDownloader.swift */,
+				B10000030000000000000001 /* AresLocalRuntimeBridge.swift */,
+				B10000040000000000000001 /* AresLocalRuntimeHost.swift */,
+				B10000050000000000000001 /* AresPythonHost.h */,
+				B10000060000000000000001 /* AresPythonHost.c */,
+			);
+			path = LocalRuntime;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -215,6 +283,7 @@
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				1D637525CD5E5CA0F6573564 /* [CP] Embed Pods Frameworks */,
+				B10000200000000000000001 /* Embed Local Runtime */,
 			);
 			buildRules = (
 			);
@@ -364,6 +433,21 @@
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
 		};
+		B10000200000000000000001 /* Embed Local Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Local Runtime";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "/bin/bash \"${SRCROOT}/../tools/local_runtime/ios/xcode_embed_local_runtime.sh\"\n";
+		};
 		CB54C069A0792A9C0BA3654A /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -394,6 +478,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				A51000040000000000000002 /* PhoneUseTests.swift in Sources */,
+				B10000070000000000000002 /* AresLocalRuntimeContractTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -405,6 +491,14 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				2A8C14F097C146EA00A1B2C3 /* AresApple.swift in Sources */,
+				A51000010000000000000002 /* PhoneUseCore.swift in Sources */,
+				A51000020000000000000002 /* IOSPhoneDevice.swift in Sources */,
+				A51000030000000000000002 /* PhoneUsePlugin.swift in Sources */,
+				B10000010000000000000002 /* AresLocalRuntimeContract.swift in Sources */,
+				B10000020000000000000002 /* AresLocalModelDownloader.swift in Sources */,
+				B10000030000000000000002 /* AresLocalRuntimeBridge.swift in Sources */,
+				B10000040000000000000002 /* AresLocalRuntimeHost.swift in Sources */,
+				B10000060000000000000002 /* AresPythonHost.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -498,6 +592,13 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					AresLocalRuntimeContract.swift,
+					AresLocalModelDownloader.swift,
+					AresLocalRuntimeBridge.swift,
+					AresLocalRuntimeHost.swift,
+					AresPythonHost.c,
+				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -680,6 +781,13 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					AresLocalRuntimeContract.swift,
+					AresLocalModelDownloader.swift,
+					AresLocalRuntimeBridge.swift,
+					AresLocalRuntimeHost.swift,
+					AresPythonHost.c,
+				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -702,6 +810,13 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = (
+					AresLocalRuntimeContract.swift,
+					AresLocalModelDownloader.swift,
+					AresLocalRuntimeBridge.swift,
+					AresLocalRuntimeHost.swift,
+					AresPythonHost.c,
+				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -715,6 +830,285 @@
 			};
 			name = Release;
 		};
+		B10000300000000000000001 /* Debug-localruntime */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = "Debug-localruntime";
+		};
+		B10000310000000000000001 /* Release-localruntime */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Release-localruntime";
+		};
+		B10000320000000000000001 /* Profile-localruntime */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Profile-localruntime";
+		};
+		B10000400000000000000001 /* Debug-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10000100000000000000001 /* LocalRuntime-Debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = "Debug-localruntime";
+		};
+		B10000410000000000000001 /* Release-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10000110000000000000001 /* LocalRuntime-Release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = "Release-localruntime";
+		};
+		B10000420000000000000001 /* Profile-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B10000120000000000000001 /* LocalRuntime-Profile.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_BITCODE = NO;
+				INFOPLIST_FILE = Runner/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = "Profile-localruntime";
+		};
+		B10000500000000000000001 /* Debug-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 029E881981D5BB9564FE4EA7 /* Pods-RunnerTests.debug-localruntime.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug.RunnerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG ARES_LOCAL_RUNTIME";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = "Debug-localruntime";
+		};
+		B10000510000000000000001 /* Release-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 02299F30075F09156DE217EA /* Pods-RunnerTests.release-localruntime.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug.RunnerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = ARES_LOCAL_RUNTIME;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = "Release-localruntime";
+		};
+		B10000520000000000000001 /* Profile-localruntime */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B2082E52AABE8A020C795200 /* Pods-RunnerTests.profile-localruntime.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hermesagent.ares.localdebug.RunnerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = ARES_LOCAL_RUNTIME;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+			};
+			name = "Profile-localruntime";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -724,6 +1118,9 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+				B10000500000000000000001 /* Debug-localruntime */,
+				B10000510000000000000001 /* Release-localruntime */,
+				B10000520000000000000001 /* Profile-localruntime */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -734,6 +1131,9 @@
 				97C147031CF9000F007C117D /* Debug */,
 				97C147041CF9000F007C117D /* Release */,
 				249021D3217E4FDB00AE95B9 /* Profile */,
+				B10000300000000000000001 /* Debug-localruntime */,
+				B10000310000000000000001 /* Release-localruntime */,
+				B10000320000000000000001 /* Profile-localruntime */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -744,6 +1144,9 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+				B10000400000000000000001 /* Debug-localruntime */,
+				B10000410000000000000001 /* Release-localruntime */,
+				B10000420000000000000001 /* Profile-localruntime */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -8,20 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/assets_screen.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_assets_client.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
 import 'package:hermes_android/core/widgets/attachment_document_preview.dart';
 import 'package:hermes_android/core/widgets/attachment_preview_dialog.dart';
 import 'package:hermes_android/core/widgets/attachment_video_preview.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/markdown_file_fixture.dart';
 
 const _session = Session(
@@ -121,56 +116,17 @@ class _Picker extends FilePickerPlatform {
   }
 }
 
-Future<void> _open(
-  WidgetTester tester,
-  String surface,
-  String path,
-  _Files files,
-) async {
-  final controller = GatewayTurnApplicationController();
-  addTearDown(controller.close);
-  final connection = SavedConnection(
-    id: 'preview-connection',
-    label: 'Fixture',
-    host: 'fixture.invalid',
-    port: 8642,
-    apiKey: 'fixture',
-  );
+Future<void> _open(WidgetTester tester, String path, _Files files) async {
   await tester.pumpWidget(
     MaterialApp(
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: surface == 'Assets'
-          ? AssetsScreen(
-              source: _Assets(path),
-              filesClient: (_) => files,
-              onOpenSession: (_) {},
-            )
-          : ChatScreen(
-              connection: connection,
-              session: _session,
-              turnApplicationController: controller,
-              testApiClient: ApiClient(
-                baseUrl: connection.baseUrl,
-                apiKey: 'fixture',
-                httpClient: MockClient(
-                  (_) async => http.Response(
-                    jsonEncode({'data': _history(path)}),
-                    200,
-                    headers: {
-                      'content-type': 'application/json; charset=utf-8',
-                    },
-                  ),
-                ),
-              ),
-              testStoredSessionKey: (_) => _session.id,
-              testMediaFilesClient: (sessionId) {
-                expect(sessionId, _session.id);
-                return files;
-              },
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
+      home: AssetsScreen(
+        source: _Assets(path),
+        filesClient: (_) => files,
+        onOpenSession: (_) {},
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -216,103 +172,95 @@ void main() {
         );
   });
 
-  for (final surface in ['Chat', 'Assets']) {
-    testWidgets(
-      '$surface opens Markdown, toggles original source and saves original bytes',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = markdownViewport;
-        addTearDown(tester.view.reset);
-        const path = '/gateway/field report.MaRkDoWn';
-        final files = _Files(utf8.encode(markdownFixture));
-        await _open(tester, surface, path, files);
-        expect(files.paths, isEmpty);
-        await tester.ensureVisible(find.text('field report.MaRkDoWn'));
-        await tester.tap(find.text('field report.MaRkDoWn'));
-        await tester.pumpAndSettle();
-        await verifyMarkdownPreview(tester);
-        await tester.tap(find.byKey(const Key('attachment-preview-save')));
-        await tester.pumpAndSettle();
-        expect(picker.names, ['field report.MaRkDoWn']);
-        expect(
-          picker.payloads.single,
-          orderedEquals(utf8.encode(markdownFixture)),
-        );
-        expect(files.paths, [path]);
-        await tester.tap(find.byKey(const Key('attachment-preview-close')));
-        await tester.pumpAndSettle();
-        await tester.pumpWidget(const SizedBox.shrink());
-      },
-      variant: markdownPlatforms,
-    );
-    for (final extension in ['docx', 'mp4']) {
-      testWidgets(
-        '$surface routes $extension to its viewer, saves original bytes '
-        'and reopens from history without eager fetching',
-        (tester) async {
-          await tester.binding.setSurfaceSize(const Size(1000, 1600));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final path = '/gateway/report.$extension';
-          final original = extension == 'docx'
-              ? _document()
-              : Uint8List.fromList([1, 2, 3]);
-          final files = _Files(original);
-          await _open(tester, surface, path, files);
-          expect(find.text('report.$extension').hitTestable(), findsOneWidget);
-          expect(files.paths, isEmpty);
-
-          await tester.tap(find.text('report.$extension'));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
-          expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
-          if (extension == 'docx') {
-            expect(find.byType(AttachmentDocumentPreview), findsOneWidget);
-            await _waitForDocument(tester);
-            expect(
-              tester
-                  .widget<SelectableText>(
-                    find.byKey(const Key('attachment-document-preview')),
-                  )
-                  .data,
-              contains('Offline document preview'),
-            );
-            expect(find.textContaining('Text preview.'), findsOneWidget);
-          } else {
-            // The widget tests do not have a native media player; its failure is
-            // contained by the video viewer and must not remove file actions.
-            expect(find.byType(AttachmentVideoPreview), findsOneWidget);
-          }
-          expect(files.paths, [path]);
-          await tester.tap(find.byKey(const Key('attachment-preview-save')));
-          await tester.pump();
-          expect(picker.names, ['report.$extension']);
-          expect(picker.payloads.single, orderedEquals(original));
-          expect(
-            find.byKey(const Key('attachment-preview-share')),
-            findsOneWidget,
-          );
-          expect(files.paths, [path]);
-
-          await tester.tap(find.byKey(const Key('attachment-preview-close')));
-          await tester.pumpAndSettle();
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pump();
-          await _open(tester, surface, path, files);
-          expect(find.text('report.$extension').hitTestable(), findsOneWidget);
-          expect(files.paths, [path], reason: 'History reopen must not fetch.');
-          await tester.tap(find.text('report.$extension'));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
-          if (extension == 'docx') await _waitForDocument(tester);
-          expect(files.paths, [path, path]);
-          expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
-          await tester.tap(find.byKey(const Key('attachment-preview-close')));
-          await tester.pumpAndSettle();
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-        },
+  testWidgets(
+    'Assets opens Markdown, toggles original source and saves original bytes',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = markdownViewport;
+      addTearDown(tester.view.reset);
+      const path = '/gateway/field report.MaRkDoWn';
+      final files = _Files(utf8.encode(markdownFixture));
+      await _open(tester, path, files);
+      expect(files.paths, isEmpty);
+      await tester.ensureVisible(find.text('field report.MaRkDoWn'));
+      await tester.tap(find.text('field report.MaRkDoWn'));
+      await tester.pumpAndSettle();
+      await verifyMarkdownPreview(tester);
+      await tester.tap(find.byKey(const Key('attachment-preview-save')));
+      await tester.pumpAndSettle();
+      expect(picker.names, ['field report.MaRkDoWn']);
+      expect(
+        picker.payloads.single,
+        orderedEquals(utf8.encode(markdownFixture)),
       );
-    }
+      expect(files.paths, [path]);
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: markdownPlatforms,
+  );
+  for (final extension in ['docx', 'mp4']) {
+    testWidgets('Assets routes $extension to its viewer, saves original bytes '
+        'and reopens from history without eager fetching', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1000, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final path = '/gateway/report.$extension';
+      final original = extension == 'docx'
+          ? _document()
+          : Uint8List.fromList([1, 2, 3]);
+      final files = _Files(original);
+      await _open(tester, path, files);
+      expect(find.text('report.$extension').hitTestable(), findsOneWidget);
+      expect(files.paths, isEmpty);
+
+      await tester.tap(find.text('report.$extension'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
+      if (extension == 'docx') {
+        expect(find.byType(AttachmentDocumentPreview), findsOneWidget);
+        await _waitForDocument(tester);
+        expect(
+          tester
+              .widget<SelectableText>(
+                find.byKey(const Key('attachment-document-preview')),
+              )
+              .data,
+          contains('Offline document preview'),
+        );
+        expect(find.textContaining('Text preview.'), findsOneWidget);
+      } else {
+        // The widget tests do not have a native media player; its failure is
+        // contained by the video viewer and must not remove file actions.
+        expect(find.byType(AttachmentVideoPreview), findsOneWidget);
+      }
+      expect(files.paths, [path]);
+      await tester.tap(find.byKey(const Key('attachment-preview-save')));
+      await tester.pump();
+      expect(picker.names, ['report.$extension']);
+      expect(picker.payloads.single, orderedEquals(original));
+      expect(find.byKey(const Key('attachment-preview-share')), findsOneWidget);
+      expect(files.paths, [path]);
+
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await _open(tester, path, files);
+      expect(find.text('report.$extension').hitTestable(), findsOneWidget);
+      expect(files.paths, [path], reason: 'History reopen must not fetch.');
+      await tester.tap(find.text('report.$extension'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      if (extension == 'docx') await _waitForDocument(tester);
+      expect(files.paths, [path, path]);
+      expect(find.byType(AttachmentPreviewDialog), findsOneWidget);
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
   }
 }

@@ -29,7 +29,8 @@ Map<String, dynamic> _projectJson({
   'name': name,
   'archived': archived,
   'created_at': 1750000000,
-  'folders': folders ??
+  'folders':
+      folders ??
       [
         {
           'path': '/home/test/${name.toLowerCase().replaceAll(' ', '-')}',

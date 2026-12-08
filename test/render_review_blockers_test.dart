@@ -11,7 +11,6 @@ import 'package:hermes_android/core/render/artifact_library.dart';
 import 'package:hermes_android/core/render/plugin_slots.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -325,48 +324,6 @@ void main() {
       expect(copied.single, contains('FINAL PART'));
       await tester.pumpWidget(const SizedBox());
     });
-
-    // Classic draws a fence once it closes, so its stale copy shows when the
-    // shown reply is replaced (the streamed text by the stored reply) and
-    // when a later revision of the same artefact arrives in the reply.
-    testWidgets('Classic copies and renders the final part', (tester) async {
-      final copied = _captureClipboard(tester);
-      await tester.pumpWidget(
-        _classicApp(
-          const MessageBubble(content: '$_partialDash\n```\n', isUser: false),
-        ),
-      );
-      expect(find.text('Dash'), findsWidgets);
-      await tester.pumpWidget(
-        _classicApp(const MessageBubble(content: _finalDash, isUser: false)),
-      );
-      final copy = find.textContaining('Copy Dash');
-      await tester.ensureVisible(copy.first);
-      await tester.tap(copy.first);
-      await tester.pump();
-      expect(find.textContaining('FINAL PART'), findsWidgets);
-      expect(copied.single, contains('FINAL PART'));
-    });
-
-    testWidgets('Classic revision counts follow a growing reply', (
-      tester,
-    ) async {
-      const first = '$_partialDash</p></body></html>\n```\n';
-      await tester.pumpWidget(
-        _classicApp(const MessageBubble(content: first, isUser: false)),
-      );
-      expect(find.text('Revision 1 of 1'), findsOneWidget);
-      await tester.pumpWidget(
-        _classicApp(
-          const MessageBubble(
-            content: '$first\nRevised:\n\n$_finalDash',
-            isUser: false,
-          ),
-        ),
-      );
-      expect(find.text('Revision 1 of 2'), findsOneWidget);
-      expect(find.text('Revision 2 of 2'), findsOneWidget);
-    });
   });
 
   group('B3 one widget intent per second, none while one is in flight', () {
@@ -388,36 +345,6 @@ void main() {
                 await gate.future;
               },
             ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Load widget'));
-      await tester.pump();
-      await tester.pump();
-      await tester.tap(find.text('Go'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Go'));
-      await tester.pump(const Duration(milliseconds: 100));
-      gate.complete();
-      await tester.pump();
-      expect(sent, ['run report']);
-    });
-
-    testWidgets('R2 Classic reply widget delivers one prompt', (tester) async {
-      final sent = <String>[];
-      final gate = Completer<void>();
-      await tester.pumpWidget(
-        _classicApp(
-          MessageBubble(
-            content: 'Widget:\n\n::preview{file="w.html"}\n',
-            isUser: false,
-            readWidgetHtml: (_) async => WidgetHtmlSource(
-              '<p>Widget</p><button data-hermes-send="run report">Go</button>',
-            ),
-            onWidgetIntent: (prompt) async {
-              sent.add(prompt);
-              await gate.future;
-            },
           ),
         ),
       );

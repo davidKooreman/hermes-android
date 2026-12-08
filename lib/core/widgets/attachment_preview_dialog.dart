@@ -1,3 +1,4 @@
+import '../desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -10,6 +11,8 @@ import '../render/render_scope.dart';
 import '../parked_automotive.dart';
 import '../services/attachment_controller.dart';
 import '../services/attachment_pdf_service.dart';
+import '../services/attachment_video_service.dart'
+    show attachmentVideoPreviewSupported;
 import '../utils/attachment_types.dart';
 import 'attachment_document_preview.dart';
 import 'attachment_video_preview.dart';
@@ -86,7 +89,9 @@ String? attachmentFeedbackText(
   AttachmentFeedback? feedback,
 ) => switch (feedback) {
   AttachmentFeedback.downloadedTooLarge =>
-    context.l10n.attachment_preview_too_large,
+    (isDesktopOs
+        ? context.l10n.attachment_preview_too_large_desktop(desktopDeviceName)
+        : context.l10n.attachment_preview_too_large),
   AttachmentFeedback.overPhoneLimit => context.l10n.attachment_over_phone_limit,
   AttachmentFeedback.downloadFailed => context.l10n.attachment_download_failed,
   AttachmentFeedback.saved => context.l10n.attachment_saved,
@@ -319,7 +324,9 @@ class AttachmentPreviewDialog extends StatelessWidget {
         ),
       );
     }
-    if (!isParkedAutomotive && attachmentIsVideo(extension)) {
+    if (!isParkedAutomotive &&
+        attachmentIsVideo(extension) &&
+        attachmentVideoPreviewSupported()) {
       return AttachmentVideoPreview(
         key: ObjectKey(controller),
         bytes: bytes,

@@ -1,13 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/services/lan_discovery_service.dart';
-import 'package:hermes_android/main.dart';
 import 'package:http/http.dart' as http;
 
 class SilentClient extends http.BaseClient {
@@ -22,34 +19,6 @@ class SilentClient extends http.BaseClient {
 }
 
 void main() {
-  testWidgets('sheet disposal cancels work and ignores late completion', (
-    tester,
-  ) async {
-    final clients = <SilentClient>[];
-    final service = LanDiscoveryService(
-      resolveAddresses: () async => [InternetAddress('192.168.1.5')],
-      concurrency: 2,
-      clientFactory: () {
-        final client = SilentClient();
-        clients.add(client);
-        return client;
-      },
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: LanDiscoverySheet(service: service)),
-      ),
-    );
-    await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(clients, hasLength(2));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump();
-    expect(clients.every((c) => c.closed), isTrue);
-    expect(clients, hasLength(2));
-    expect(tester.takeException(), isNull);
-  });
-
   test(
     'selected HTTPS IPv6 endpoint remains valid through saved transports',
     () {

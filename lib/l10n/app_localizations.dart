@@ -1583,6 +1583,14 @@ abstract class AppLocalizations {
   /// **'Chats from this gateway are not grouped yet. Grouping stays on this phone until the gateway can host projects.'**
   String get chats_from_this_gateway_are_not_grouped_yet_grouping_stays;
 
+  /// No description provided for @chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats from this gateway are not grouped yet. Grouping stays on this {device} until the gateway can host projects.'**
+  String chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop(
+    String device,
+  );
+
   /// No description provided for @chats_in_this_project_will_show_their_state_and_last.
   ///
   /// In en, this message translates to:
@@ -4581,6 +4589,14 @@ abstract class AppLocalizations {
   /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from your phone.'**
   String get this_hermes_gateway_does_not_support_opening_a_project_yet;
 
+  /// No description provided for @this_hermes_gateway_does_not_support_opening_a_project_yet_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from this {device}.'**
+  String this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+    String device,
+  );
+
   /// No description provided for @this_hermes_gateway_is_older_than_server_side_projects_so.
   ///
   /// In en, this message translates to:
@@ -5631,6 +5647,144 @@ abstract class AppLocalizations {
   /// **'Client certificate (mTLS)'**
   String get client_certificate_mtls;
 
+  /// No description provided for @tailnet_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded Tailscale'**
+  String get tailnet_title;
+
+  /// No description provided for @tailnet_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Route only this saved Hermes host and port through an in-process node. No Android VPN is used.'**
+  String get tailnet_subtitle;
+
+  /// No description provided for @tailnet_enable.
+  ///
+  /// In en, this message translates to:
+  /// **'Use embedded Tailscale for this connection'**
+  String get tailnet_enable;
+
+  /// No description provided for @tailnet_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Native Tailscale support is not present in this build. The connection remains unchanged.'**
+  String get tailnet_unavailable;
+
+  /// No description provided for @tailnet_auth_key.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale auth key'**
+  String get tailnet_auth_key;
+
+  /// No description provided for @tailnet_auth_key_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for first registration; cleared after success'**
+  String get tailnet_auth_key_hint;
+
+  /// No description provided for @tailnet_auth_key_masked.
+  ///
+  /// In en, this message translates to:
+  /// **'Auth key stored securely: '**
+  String get tailnet_auth_key_masked;
+
+  /// No description provided for @tailnet_control_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Control URL (optional, for Headscale)'**
+  String get tailnet_control_url;
+
+  /// No description provided for @tailnet_control_url_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://headscale.example'**
+  String get tailnet_control_url_hint;
+
+  /// No description provided for @tailnet_hostname.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailnet hostname'**
+  String get tailnet_hostname;
+
+  /// No description provided for @tailnet_ephemeral.
+  ///
+  /// In en, this message translates to:
+  /// **'Ephemeral node'**
+  String get tailnet_ephemeral;
+
+  /// No description provided for @tailnet_ephemeral_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this node automatically after it goes offline.'**
+  String get tailnet_ephemeral_hint;
+
+  /// No description provided for @tailnet_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Node status'**
+  String get tailnet_status;
+
+  /// No description provided for @tailnet_retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry start'**
+  String get tailnet_retry;
+
+  /// No description provided for @tailnet_forget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget node'**
+  String get tailnet_forget;
+
+  /// No description provided for @tailnet_forget_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this Tailscale node?'**
+  String get tailnet_forget_title;
+
+  /// No description provided for @tailnet_forget_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.'**
+  String get tailnet_forget_body;
+
+  /// No description provided for @tailnet_forget_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget node'**
+  String get tailnet_forget_confirm;
+
+  /// No description provided for @tailnet_cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get tailnet_cancel;
+
+  /// No description provided for @tailnet_acl_guidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.'**
+  String get tailnet_acl_guidance;
+
+  /// No description provided for @tailnet_validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.'**
+  String get tailnet_validation;
+
+  /// No description provided for @tailnet_save_first.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this connection before configuring embedded Tailscale.'**
+  String get tailnet_save_first;
+
+  /// No description provided for @tailnet_operation_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Tailscale settings could not be changed. No direct-network fallback was enabled.'**
+  String get tailnet_operation_failed;
+
   /// No description provided for @client_certificate_mtls_description.
   ///
   /// In en, this message translates to:
@@ -6279,6 +6433,78 @@ abstract class AppLocalizations {
   /// **'Sign in with your provider in an external browser. Tokens are stored only on your Hermes host, not this device. Signing in does not select a chat model in this app.'**
   String get provider_oauth_intro;
 
+  /// No description provided for @provider_oauth_browser_instruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize {provider} in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.'**
+  String provider_oauth_browser_instruction(String provider);
+
+  /// No description provided for @provider_oauth_anthropic_instruction.
+  ///
+  /// In en, this message translates to:
+  /// **'After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.'**
+  String get provider_oauth_anthropic_instruction;
+
+  /// No description provided for @provider_oauth_paste_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect URL or authorization code'**
+  String get provider_oauth_paste_label;
+
+  /// No description provided for @provider_oauth_submit_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete sign-in'**
+  String get provider_oauth_submit_code;
+
+  /// No description provided for @provider_oauth_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected. Model list refreshed.'**
+  String get provider_oauth_connected;
+
+  /// No description provided for @provider_oauth_model_refresh_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but the model list could not be refreshed. Retry.'**
+  String get provider_oauth_model_refresh_failed;
+
+  /// No description provided for @provider_oauth_code_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the redirect URL or authorization code first.'**
+  String get provider_oauth_code_required;
+
+  /// No description provided for @provider_oauth_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get provider_oauth_done;
+
+  /// No description provided for @provider_oauth_computer_required.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider requires its CLI on a computer: {command}'**
+  String provider_oauth_computer_required(String command);
+
+  /// No description provided for @provider_oauth_qwen_discontinued.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
+  String get provider_oauth_qwen_discontinued;
+
+  /// No description provided for @provider_oauth_qwen_discontinued_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen legacy CLI OAuth login is discontinued. On this {device}, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.'**
+  String provider_oauth_qwen_discontinued_desktop(String device);
+
+  /// No description provided for @provider_oauth_claude_code_required.
+  ///
+  /// In en, this message translates to:
+  /// **'This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.'**
+  String get provider_oauth_claude_code_required;
+
   /// No description provided for @provider_oauth_defaults_notice.
   ///
   /// In en, this message translates to:
@@ -6584,6 +6810,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Projects you create on this phone get their folder here. Point it at the folder Hermes itself uses so the phone and the server share the same Projects.'**
   String get projects_root_description;
+
+  /// No description provided for @projects_root_description_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects you create on this {device} get their folder here. Point it at the folder Hermes itself uses so this {device} and the server share the same Projects.'**
+  String projects_root_description_desktop(String device);
 
   /// No description provided for @projects_root_label.
   ///
@@ -7382,6 +7614,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check that Tailscale is on, on this phone and on the server.'**
   String get ng_check_that_tailscale_is_on_on;
+
+  /// No description provided for @ng_check_that_tailscale_is_on_on_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that Tailscale is on, on this {device} and on the server.'**
+  String ng_check_that_tailscale_is_on_on_desktop(String device);
 
   /// No description provided for @ng_check_the_address_and_that_the.
   ///
@@ -8529,6 +8767,12 @@ abstract class AppLocalizations {
   /// **'Stored encrypted on this phone, and sent only to this address.'**
   String get ng_stored_encrypted_on_this_phone_and;
 
+  /// No description provided for @ng_stored_encrypted_on_this_phone_and_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted on this {device}, and sent only to this address.'**
+  String ng_stored_encrypted_on_this_phone_and_desktop(String device);
+
   /// No description provided for @ng_hermes_is_reachable.
   ///
   /// In en, this message translates to:
@@ -8769,6 +9013,12 @@ abstract class AppLocalizations {
   /// **'Turn on Tailscale on this phone and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
   String get ng_turn_on_tailscale_on_this_phone;
 
+  /// No description provided for @ng_turn_on_tailscale_on_this_phone_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Tailscale on this {device} and use the server\'s Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.'**
+  String ng_turn_on_tailscale_on_this_phone_desktop(String device);
+
   /// No description provided for @ng_use_your_https_address_when_the.
   ///
   /// In en, this message translates to:
@@ -8960,6 +9210,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thinking'**
   String get ng_thinking_2;
+
+  /// No description provided for @ng_wheel_providers_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways · Tap a provider'**
+  String get ng_wheel_providers_hint;
+
+  /// No description provided for @ng_wheel_models_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways · Tap a model to select'**
+  String get ng_wheel_models_hint;
+
+  /// No description provided for @ng_wheel_model_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel model picker'**
+  String get ng_wheel_model_picker;
+
+  /// No description provided for @ng_wheel_model_picker_summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin through connected providers and their models. Turn off for the classic list.'**
+  String get ng_wheel_model_picker_summary;
 
   /// No description provided for @ng_search_models.
   ///
@@ -9687,6 +9961,12 @@ abstract class AppLocalizations {
   /// **'This gateway and its saved sign-in are removed from this phone, in both interfaces. Your chats stay on the gateway.'**
   String get ng_this_gateway_and_its_saved_sign;
 
+  /// No description provided for @ng_this_gateway_and_its_saved_sign_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This gateway and its saved sign-in are removed from this {device}, in both interfaces. Your chats stay on the gateway.'**
+  String ng_this_gateway_and_its_saved_sign_desktop(String device);
+
   /// No description provided for @ng_password_or_browser.
   ///
   /// In en, this message translates to:
@@ -9740,6 +10020,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too large to preview here. Save or Share downloads it to your phone (up to 1 GB).'**
   String get attachment_preview_too_large;
+
+  /// No description provided for @attachment_preview_too_large_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large to preview here. Save or Share downloads it to this {device} (up to 1 GB).'**
+  String attachment_preview_too_large_desktop(String device);
 
   /// No description provided for @attachment_over_phone_limit.
   ///
@@ -11678,6 +11964,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Load widget'**
   String get render_load_widget;
+
+  /// No description provided for @render_widget_open_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get render_widget_open_browser;
+
+  /// No description provided for @render_widget_browser_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get render_widget_browser_failed;
 
   /// No description provided for @render_not_html_widget.
   ///
@@ -14240,6 +14538,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Boards, task dependencies, worker assignment and logs'**
   String get ng_more_kanban_subtitle;
+
+  /// No description provided for @ng_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents'**
+  String get ng_agents;
+
+  /// No description provided for @ng_agents_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents · {connection}'**
+  String ng_agents_title(String connection);
+
+  /// No description provided for @ng_pantheon_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change avatar'**
+  String get ng_pantheon_change;
+
+  /// No description provided for @ng_pantheon_tone_theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Your theme'**
+  String get ng_pantheon_tone_theme;
+
+  /// No description provided for @ng_pantheon_tone_mono.
+  ///
+  /// In en, this message translates to:
+  /// **'Mono'**
+  String get ng_pantheon_tone_mono;
+
+  /// No description provided for @ng_pantheon_suggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get ng_pantheon_suggested;
+
+  /// No description provided for @ng_pantheon_publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Also save as a picture for other apps'**
+  String get ng_pantheon_publish;
+
+  /// No description provided for @ng_pantheon_saved_local.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device only. This gateway cannot store avatars.'**
+  String get ng_pantheon_saved_local;
+
+  /// No description provided for @ng_pantheon_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the avatar.'**
+  String get ng_pantheon_save_failed;
+
+  /// No description provided for @ng_agents_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 agent} other{{count} agents}}'**
+  String ng_agents_count(int count);
+
+  /// No description provided for @ng_agents_pick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an agent to open its chat.'**
+  String get ng_agents_pick;
+
+  /// No description provided for @ng_agents_details.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent details'**
+  String get ng_agents_details;
 
   /// No description provided for @ng_more_bots.
   ///
@@ -25716,6 +26086,120 @@ abstract class AppLocalizations {
   /// **'After each update, Ares now shows you what changed.'**
   String get whats_new_501_popup;
 
+  /// No description provided for @whats_new_520_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.'**
+  String get whats_new_520_picker;
+
+  /// No description provided for @whats_new_520_widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets in replies now run live in the chat instead of showing as plain text.'**
+  String get whats_new_520_widgets;
+
+  /// No description provided for @whats_new_520_widgets_browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Widgets in replies can now be opened, running, in your browser.'**
+  String get whats_new_520_widgets_browser;
+
+  /// No description provided for @whats_new_520_context.
+  ///
+  /// In en, this message translates to:
+  /// **'The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.'**
+  String get whats_new_520_context;
+
+  /// No description provided for @whats_new_520_local_hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.'**
+  String get whats_new_520_local_hermes;
+
+  /// No description provided for @whats_new_520_install_game.
+  ///
+  /// In en, this message translates to:
+  /// **'Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.'**
+  String get whats_new_520_install_game;
+
+  /// No description provided for @whats_new_520_agents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.'**
+  String get whats_new_520_agents;
+
+  /// No description provided for @whats_new_520_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate, a one-button skateboard game, is under More.'**
+  String get whats_new_520_skate;
+
+  /// No description provided for @whats_new_512_slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.'**
+  String get whats_new_512_slider;
+
+  /// No description provided for @whats_new_511_links.
+  ///
+  /// In en, this message translates to:
+  /// **'File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.'**
+  String get whats_new_511_links;
+
+  /// No description provided for @whats_new_510_nextgen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares now uses the NextGen interface everywhere. Classic mode has been removed.'**
+  String get whats_new_510_nextgen;
+
+  /// No description provided for @whats_new_510_picker.
+  ///
+  /// In en, this message translates to:
+  /// **'New model picker wheel: spin to a provider, tap it, then pick a model. Back returns to the providers.'**
+  String get whats_new_510_picker;
+
+  /// No description provided for @whats_new_510_slider.
+  ///
+  /// In en, this message translates to:
+  /// **'The thinking-effort slider is taller, with an animated starfield that speeds up as effort rises.'**
+  String get whats_new_510_slider;
+
+  /// No description provided for @whats_new_510_notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.'**
+  String get whats_new_510_notifications;
+
+  /// No description provided for @whats_new_510_phone_use.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use: with your permission, Hermes can read the screen, tap and type, check your calendar and contacts and draft messages, with approvals for every sensitive action.'**
+  String get whats_new_510_phone_use;
+
+  /// No description provided for @whats_new_510_phone_use_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use: with your permission, Hermes can check your calendar and contacts, use your location, open links and apps and draft messages and calls, with approvals for every sensitive action.'**
+  String get whats_new_510_phone_use_ios;
+
+  /// No description provided for @whats_new_506_play_packaging.
+  ///
+  /// In en, this message translates to:
+  /// **'The Play phone build no longer includes Android Auto support.'**
+  String get whats_new_506_play_packaging;
+
+  /// No description provided for @whats_new_505_context_meter.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on live context meter near the composer in Classic and NextGen. Shows live context-window usage as a percentage (green, amber, or red as the window fills, ~ for estimates, and — when unavailable) with a tap-to-open category breakdown.'**
+  String get whats_new_505_context_meter;
+
+  /// No description provided for @whats_new_504_profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch server profiles directly in Classic and NextGen from one login on Dashboard-backed hosts that list profiles. Drafts, pins, projects, unread state and turn recovery stay separate per profile, and running turns and notification origins are preserved.'**
+  String get whats_new_504_profiles;
+
   /// No description provided for @whats_new_503_dictation.
   ///
   /// In en, this message translates to:
@@ -25781,6 +26265,1866 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dictation paused — tap to continue'**
   String get dictation_paused_tap_to_continue;
+
+  /// No description provided for @server_profile_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Server profile'**
+  String get server_profile_label;
+
+  /// No description provided for @server_profile_switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch server profile'**
+  String get server_profile_switch;
+
+  /// No description provided for @server_profile_sheet_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Server profiles'**
+  String get server_profile_sheet_title;
+
+  /// Subtitle for the server-default profile option showing the server's active launch profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the server\'s default profile ({profile})'**
+  String server_profile_server_default_subtitle(String profile);
+
+  /// No description provided for @server_profile_server_default_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the server\'s default profile'**
+  String get server_profile_server_default_hint;
+
+  /// No description provided for @server_profile_unavailable_current.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected profile is no longer listed on this server'**
+  String get server_profile_unavailable_current;
+
+  /// No description provided for @server_profile_load_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load server profiles'**
+  String get server_profile_load_failed;
+
+  /// No description provided for @server_profile_unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t support profile switching. Your current connection stays active.'**
+  String get server_profile_unsupported;
+
+  /// No description provided for @server_profile_auth_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication was rejected while loading server profiles. Your current connection stays active.'**
+  String get server_profile_auth_failed;
+
+  /// No description provided for @server_profile_malformed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned an unexpected profile list. Your current connection stays active.'**
+  String get server_profile_malformed;
+
+  /// No description provided for @server_profile_network_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server to load profiles. Your current connection stays active.'**
+  String get server_profile_network_failed;
+
+  /// No description provided for @server_profile_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the selected server profile.'**
+  String get server_profile_save_failed;
+
+  /// No description provided for @server_profile_switch_connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch connection'**
+  String get server_profile_switch_connection;
+
+  /// No description provided for @server_profile_saved_connections.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved connections'**
+  String get server_profile_saved_connections;
+
+  /// No description provided for @ng_local_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Hermes'**
+  String get ng_local_title;
+
+  /// No description provided for @ng_local_run_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this device'**
+  String get ng_local_run_on_device;
+
+  /// No description provided for @ng_local_run_on_device_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental offline basic chat using an on-device model. No cloud fallback.'**
+  String get ng_local_run_on_device_subtitle;
+
+  /// No description provided for @ng_local_experimental_badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental · Basic chat'**
+  String get ng_local_experimental_badge;
+
+  /// No description provided for @ng_local_experimental_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental text-only local chat without agent tools or thinking mode. Runs only while Ares is in the foreground and never falls back to cloud or remote models.'**
+  String get ng_local_experimental_notice;
+
+  /// No description provided for @ng_local_single_model_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'This experimental build supports a single pinned model only (no model catalogue or search). No Hugging Face sign-in is required.'**
+  String get ng_local_single_model_notice;
+
+  /// No description provided for @ng_local_runtime_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime & provenance'**
+  String get ng_local_runtime_section;
+
+  /// No description provided for @ng_local_fork_commit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes fork'**
+  String get ng_local_fork_commit;
+
+  /// No description provided for @ng_local_upstream_base.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream base'**
+  String get ng_local_upstream_base;
+
+  /// No description provided for @ng_local_context_window.
+  ///
+  /// In en, this message translates to:
+  /// **'Context window'**
+  String get ng_local_context_window;
+
+  /// No description provided for @ng_local_model_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned model'**
+  String get ng_local_model_section;
+
+  /// No description provided for @ng_local_model_size_ram_note.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size is ~639 MB, but running inference requires significantly more RAM (typically ~1.5–1.8 GiB in memory for model weights, KV cache, and Python runtime).'**
+  String get ng_local_model_size_ram_note;
+
+  /// No description provided for @ng_local_device_preflight.
+  ///
+  /// In en, this message translates to:
+  /// **'Device check'**
+  String get ng_local_device_preflight;
+
+  /// Observed device available and total RAM.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} available of {total} RAM'**
+  String ng_local_ram_summary(String available, String total);
+
+  /// Observed free internal storage.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} free storage'**
+  String ng_local_storage_summary(String free);
+
+  /// No description provided for @ng_local_storage_insufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free storage to download and verify the model.'**
+  String get ng_local_storage_insufficient;
+
+  /// No description provided for @ng_local_memory_low.
+  ///
+  /// In en, this message translates to:
+  /// **'Device memory is low; inference may be slow or unloaded by Android.'**
+  String get ng_local_memory_low;
+
+  /// No description provided for @ng_local_download_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Download model (~639 MB)'**
+  String get ng_local_download_model;
+
+  /// No description provided for @ng_local_start_without_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without a local model'**
+  String get ng_local_start_without_model;
+
+  /// No description provided for @ng_connector_pair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this phone'**
+  String get ng_connector_pair;
+
+  /// No description provided for @ng_connector_unpair.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair'**
+  String get ng_connector_unpair;
+
+  /// No description provided for @ng_connector_pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing…'**
+  String get ng_connector_pairing;
+
+  /// No description provided for @ng_connector_relay_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay offline'**
+  String get ng_connector_relay_missing;
+
+  /// No description provided for @ng_connector_relay_missing_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'The Ares push relay is not running on the server. Install it with {command}'**
+  String ng_connector_relay_missing_hint(String command);
+
+  /// No description provided for @ng_connector_this_phone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone receives server push. {received} received, {shown} shown.'**
+  String ng_connector_this_phone(int received, int shown);
+
+  /// No description provided for @ng_notify_section_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get ng_notify_section_device;
+
+  /// No description provided for @ng_notify_section_server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server push'**
+  String get ng_notify_section_server;
+
+  /// No description provided for @ng_connector_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes Mobile connector'**
+  String get ng_connector_title;
+
+  /// No description provided for @ng_connector_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.'**
+  String get ng_connector_hint;
+
+  /// No description provided for @ng_connector_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get ng_connector_checking;
+
+  /// No description provided for @ng_connector_paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired'**
+  String get ng_connector_paired;
+
+  /// No description provided for @ng_connector_not_paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paired'**
+  String get ng_connector_not_paired;
+
+  /// No description provided for @ng_connector_not_paired_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this phone to get notifications from the server, even when Ares is closed.'**
+  String get ng_connector_not_paired_hint;
+
+  /// No description provided for @ng_connector_missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get ng_connector_missing;
+
+  /// No description provided for @ng_connector_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get ng_connector_unavailable;
+
+  /// No description provided for @ng_connector_plugin_page.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin page'**
+  String get ng_connector_plugin_page;
+
+  /// No description provided for @ng_connector_announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get ng_connector_announcement;
+
+  /// No description provided for @ng_connector_refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get ng_connector_refresh;
+
+  /// No description provided for @ng_connector_relay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay {relay} ({source})'**
+  String ng_connector_relay(String relay, String source);
+
+  /// No description provided for @ng_connector_missing_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install it on the server: {command}'**
+  String ng_connector_missing_hint(String command);
+
+  /// No description provided for @ng_local_download_offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for offline use ~{size}'**
+  String ng_local_download_offline(String size);
+
+  /// No description provided for @ng_local_no_model_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'No on-device model installed'**
+  String get ng_local_no_model_installed;
+
+  /// No description provided for @ng_local_import_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GGUF'**
+  String get ng_local_import_model;
+
+  /// No description provided for @ng_local_load_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Load on-device model'**
+  String get ng_local_load_model;
+
+  /// No description provided for @ng_local_resume_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume download'**
+  String get ng_local_resume_download;
+
+  /// No description provided for @ng_local_pause_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get ng_local_pause_download;
+
+  /// No description provided for @ng_local_cancel_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ng_local_cancel_download;
+
+  /// No description provided for @ng_local_retry_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry download'**
+  String get ng_local_retry_download;
+
+  /// No description provided for @ng_local_delete_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove model'**
+  String get ng_local_delete_model;
+
+  /// No description provided for @ng_local_verifying_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying SHA-256 checksum…'**
+  String get ng_local_verifying_model;
+
+  /// No description provided for @ng_local_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get ng_local_downloading;
+
+  /// No description provided for @ng_skate_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to skate while you wait'**
+  String get ng_skate_start;
+
+  /// No description provided for @ng_skate_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Tap to go again'**
+  String get ng_skate_again;
+
+  /// No description provided for @ng_skate_start_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to skate while you wait'**
+  String get ng_skate_start_desktop;
+
+  /// No description provided for @ng_skate_again_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiped out. Click or press Space to go again'**
+  String get ng_skate_again_desktop;
+
+  /// No description provided for @ng_skate_play.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play'**
+  String get ng_skate_play;
+
+  /// No description provided for @ng_skate_play_desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Click or press Space to play'**
+  String get ng_skate_play_desktop;
+
+  /// No description provided for @ng_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate'**
+  String get ng_skate;
+
+  /// No description provided for @ng_skate_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-button skateboard game'**
+  String get ng_skate_subtitle;
+
+  /// No description provided for @ng_skate_semantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Skateboard game. Tap to jump over obstacles.'**
+  String get ng_skate_semantics;
+
+  /// No description provided for @ng_local_model_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Model verified on device'**
+  String get ng_local_model_ready;
+
+  /// No description provided for @ng_local_model_not_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get ng_local_model_not_downloaded;
+
+  /// No description provided for @ng_local_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Local Hermes'**
+  String get ng_local_start;
+
+  /// No description provided for @ng_local_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Local Hermes'**
+  String get ng_local_stop;
+
+  /// No description provided for @ng_local_use_this_device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this device'**
+  String get ng_local_use_this_device;
+
+  /// No description provided for @ng_local_starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes…'**
+  String get ng_local_starting;
+
+  /// No description provided for @ng_local_stopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get ng_local_stopping;
+
+  /// No description provided for @ng_local_running_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Running on device (private loopback)'**
+  String get ng_local_running_status;
+
+  /// No description provided for @ng_local_stopped_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get ng_local_stopped_status;
+
+  /// No description provided for @ng_local_device_account_label.
+  ///
+  /// In en, this message translates to:
+  /// **'This device (Local Hermes)'**
+  String get ng_local_device_account_label;
+
+  /// No description provided for @ng_local_on_device_loopback.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device (private loopback)'**
+  String get ng_local_on_device_loopback;
+
+  /// No description provided for @ng_local_resuming_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes on this device'**
+  String get ng_local_resuming_title;
+
+  /// No description provided for @ng_local_resuming_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the private on-device runtime and verified model to become ready. No cloud fallback will be used.'**
+  String get ng_local_resuming_body;
+
+  /// No description provided for @ng_local_open_setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Local Hermes settings'**
+  String get ng_local_open_setup;
+
+  /// No description provided for @ng_local_switch_gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch gateway'**
+  String get ng_local_switch_gateway;
+
+  /// No description provided for @ng_local_unsupported_message.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Local Hermes is unavailable on this build or device.'**
+  String get ng_local_unsupported_message;
+
+  /// No description provided for @ng_local_badge_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On device'**
+  String get ng_local_badge_on_device;
+
+  /// No description provided for @ng_local_full_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this phone. Chat offline with the on-device model, or connect a cloud provider for tools.'**
+  String get ng_local_full_subtitle;
+
+  /// No description provided for @ng_local_full_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes runs on this device with its tools. The on-device model is text only and works only while Ares is open; cloud models can use tools and keep working in the background.'**
+  String get ng_local_full_notice;
+
+  /// No description provided for @ng_local_greeting_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is running on this device.'**
+  String get ng_local_greeting_checking;
+
+  /// No description provided for @ng_local_greeting_provider_required.
+  ///
+  /// In en, this message translates to:
+  /// **'No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.'**
+  String get ng_local_greeting_provider_required;
+
+  /// No description provided for @ng_local_greeting_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat uses the on-device model: text only, no tools, and it works only while Ares is open. Pick a cloud model to use tools.'**
+  String get ng_local_greeting_on_device;
+
+  /// Empty-chat greeting on the on-device Hermes account. model is a model id; toolsets is a comma-separated list of enabled tool set names from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} can use tools here: {toolsets}.'**
+  String ng_local_greeting_tools(String model, String toolsets);
+
+  /// Empty-chat greeting when the server reports no enabled tool sets for the current model.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} has no tools turned on here, so it answers in text only.'**
+  String ng_local_greeting_no_tools(String model);
+
+  /// No description provided for @ng_local_context_tokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens'**
+  String ng_local_context_tokens(String tokens);
+
+  /// No description provided for @ng_model_badge_on_device.
+  ///
+  /// In en, this message translates to:
+  /// **'On device · text only · foreground only'**
+  String get ng_model_badge_on_device;
+
+  /// Model picker badge listing enabled tool set names for a cloud model.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools: {toolsets}'**
+  String ng_model_badge_tools(String toolsets);
+
+  /// No description provided for @ng_model_badge_no_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'No tools'**
+  String get ng_model_badge_no_tools;
+
+  /// No description provided for @ng_cloud_providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud providers'**
+  String get ng_cloud_providers;
+
+  /// No description provided for @ng_cloud_providers_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys and provider sign-in for Hermes on this device'**
+  String get ng_cloud_providers_subtitle;
+
+  /// No description provided for @ng_cloud_providers_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a key or sign in so Hermes on this device can use cloud models. What you type goes straight to Hermes on this device; Ares doesn\'t keep a copy.'**
+  String get ng_cloud_providers_intro;
+
+  /// No description provided for @ng_cloud_api_keys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get ng_cloud_api_keys;
+
+  /// No description provided for @ng_cloud_key_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get ng_cloud_key_saved;
+
+  /// No description provided for @ng_cloud_key_not_set.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get ng_cloud_key_not_set;
+
+  /// No description provided for @ng_cloud_key_title.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} API key'**
+  String ng_cloud_key_title(String provider);
+
+  /// No description provided for @ng_cloud_key_field.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get ng_cloud_key_field;
+
+  /// No description provided for @ng_cloud_key_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Check and save'**
+  String get ng_cloud_key_save;
+
+  /// No description provided for @ng_cloud_key_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get ng_cloud_key_remove;
+
+  /// No description provided for @ng_cloud_key_saved_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} key saved'**
+  String ng_cloud_key_saved_toast(String provider);
+
+  /// No description provided for @ng_cloud_key_removed_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} key removed'**
+  String ng_cloud_key_removed_toast(String provider);
+
+  /// No description provided for @ng_cloud_key_rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'That key was rejected. Check it and try again.'**
+  String get ng_cloud_key_rejected;
+
+  /// No description provided for @ng_cloud_key_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the key. Nothing was changed.'**
+  String get ng_cloud_key_save_failed;
+
+  /// No description provided for @ng_cloud_keys_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load provider keys from Hermes on this device.'**
+  String get ng_cloud_keys_unavailable;
+
+  /// No description provided for @ng_cloud_no_keys.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes doesn\'t list any provider keys.'**
+  String get ng_cloud_no_keys;
+
+  /// No description provided for @ng_cloud_more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get ng_cloud_more;
+
+  /// No description provided for @ng_cloud_default_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get ng_cloud_default_model;
+
+  /// No description provided for @ng_cloud_default_model_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the model new chats use, local or cloud'**
+  String get ng_cloud_default_model_subtitle;
+
+  /// No description provided for @ng_onboarding_cloud_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a cloud provider (optional)'**
+  String get ng_onboarding_cloud_title;
+
+  /// No description provided for @ng_onboarding_cloud_body.
+  ///
+  /// In en, this message translates to:
+  /// **'The on-device model chats offline, text only. Connect a cloud provider to let Hermes use tools and keep working in the background. You can do this later in Settings → Local Hermes.'**
+  String get ng_onboarding_cloud_body;
+
+  /// No description provided for @ng_onboarding_cloud_connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a cloud provider'**
+  String get ng_onboarding_cloud_connect;
+
+  /// No description provided for @ng_onboarding_cloud_skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get ng_onboarding_cloud_skip;
+
+  /// No description provided for @ng_local_background_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep working in background for cloud models'**
+  String get ng_local_background_title;
+
+  /// No description provided for @ng_local_background_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud-model chats keep running with a notification after you leave Ares. The on-device model only runs while Ares is open.'**
+  String get ng_local_background_subtitle;
+
+  /// No description provided for @ng_local_background_permission_denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Ares to keep working in the background.'**
+  String get ng_local_background_permission_denied;
+
+  /// No description provided for @ng_local_background_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This build can\'t keep Hermes running in the background yet.'**
+  String get ng_local_background_unavailable;
+
+  /// No description provided for @ng_local_background_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change background operation. Try again.'**
+  String get ng_local_background_failed;
+
+  /// No description provided for @ng_phone_use_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use'**
+  String get ng_phone_use_title;
+
+  /// No description provided for @ng_phone_use_settings_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Hermes (on this phone or a remote server) use this phone'**
+  String get ng_phone_use_settings_subtitle;
+
+  /// No description provided for @ng_phone_use_search_terms.
+  ///
+  /// In en, this message translates to:
+  /// **'phone use accessibility screen tap type calendar contacts remote server'**
+  String get ng_phone_use_search_terms;
+
+  /// No description provided for @ng_phone_use_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone use is not available on this device or in this Ares build.'**
+  String get ng_phone_use_unavailable;
+
+  /// No description provided for @ng_phone_use_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save phone use settings.'**
+  String get ng_phone_use_save_failed;
+
+  /// No description provided for @ng_phone_use_intro_heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Hermes use this phone'**
+  String get ng_phone_use_intro_heading;
+
+  /// No description provided for @ng_phone_use_intro_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.'**
+  String get ng_phone_use_intro_body;
+
+  /// No description provided for @ng_phone_use_intro_body_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.'**
+  String get ng_phone_use_intro_body_ios;
+
+  /// No description provided for @ng_phone_use_intro_servers.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.'**
+  String get ng_phone_use_intro_servers;
+
+  /// No description provided for @ng_phone_use_intro_servers_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.'**
+  String get ng_phone_use_intro_servers_ios;
+
+  /// No description provided for @ng_phone_use_remote_guide_link.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set up phone use on a remote Hermes server'**
+  String get ng_phone_use_remote_guide_link;
+
+  /// No description provided for @ng_phone_use_master_on.
+  ///
+  /// In en, this message translates to:
+  /// **'On. New chats can use the categories below.'**
+  String get ng_phone_use_master_on;
+
+  /// No description provided for @ng_phone_use_master_off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Hermes cannot use this phone.'**
+  String get ng_phone_use_master_off;
+
+  /// No description provided for @ng_phone_use_section_android_access.
+  ///
+  /// In en, this message translates to:
+  /// **'Android access'**
+  String get ng_phone_use_section_android_access;
+
+  /// No description provided for @ng_phone_use_section_permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get ng_phone_use_section_permissions;
+
+  /// No description provided for @ng_phone_use_reset_disclosures.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset disclosures'**
+  String get ng_phone_use_reset_disclosures;
+
+  /// No description provided for @ng_phone_use_section_categories.
+  ///
+  /// In en, this message translates to:
+  /// **'What Hermes may use'**
+  String get ng_phone_use_section_categories;
+
+  /// No description provided for @ng_phone_use_section_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get ng_phone_use_section_activity;
+
+  /// No description provided for @ng_phone_use_clear_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get ng_phone_use_clear_activity;
+
+  /// No description provided for @ng_phone_use_no_activity.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone actions yet.'**
+  String get ng_phone_use_no_activity;
+
+  /// No description provided for @ng_phone_use_allow_without_asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow without asking'**
+  String get ng_phone_use_allow_without_asking;
+
+  /// No description provided for @ng_phone_use_access_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get ng_phone_use_access_open;
+
+  /// No description provided for @ng_phone_use_status_on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get ng_phone_use_status_on;
+
+  /// No description provided for @ng_phone_use_status_granted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get ng_phone_use_status_granted;
+
+  /// No description provided for @ng_phone_use_access_a11y_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility service'**
+  String get ng_phone_use_access_a11y_title;
+
+  /// No description provided for @ng_phone_use_access_a11y_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to read and control the screen. Turn on \"Ares phone use\".'**
+  String get ng_phone_use_access_a11y_fix;
+
+  /// No description provided for @ng_phone_use_access_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access'**
+  String get ng_phone_use_access_notifications_title;
+
+  /// No description provided for @ng_phone_use_access_notifications_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed only to read notifications.'**
+  String get ng_phone_use_access_notifications_fix;
+
+  /// No description provided for @ng_phone_use_access_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar permission'**
+  String get ng_phone_use_access_calendar_title;
+
+  /// No description provided for @ng_phone_use_access_calendar_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed to read events.'**
+  String get ng_phone_use_access_calendar_fix;
+
+  /// No description provided for @ng_phone_use_access_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts permission'**
+  String get ng_phone_use_access_contacts_title;
+
+  /// No description provided for @ng_phone_use_access_contacts_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed to search contacts.'**
+  String get ng_phone_use_access_contacts_fix;
+
+  /// No description provided for @ng_phone_use_access_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission'**
+  String get ng_phone_use_access_location_title;
+
+  /// No description provided for @ng_phone_use_access_location_fix.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: needed for location.'**
+  String get ng_phone_use_access_location_fix;
+
+  /// No description provided for @ng_phone_use_location_precise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get ng_phone_use_location_precise;
+
+  /// No description provided for @ng_phone_use_location_approximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate'**
+  String get ng_phone_use_location_approximate;
+
+  /// No description provided for @ng_phone_use_cat_screen_read_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the screen'**
+  String get ng_phone_use_cat_screen_read_title;
+
+  /// No description provided for @ng_phone_use_cat_screen_read_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on screen and screenshots (needs the accessibility service)'**
+  String get ng_phone_use_cat_screen_read_desc;
+
+  /// No description provided for @ng_phone_use_cat_screen_control_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Control the screen'**
+  String get ng_phone_use_cat_screen_control_title;
+
+  /// No description provided for @ng_phone_use_cat_screen_control_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap, type, swipe, scroll, back/home'**
+  String get ng_phone_use_cat_screen_control_desc;
+
+  /// No description provided for @ng_phone_use_cat_apps_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open apps and links'**
+  String get ng_phone_use_cat_apps_title;
+
+  /// No description provided for @ng_phone_use_cat_apps_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch apps by name, open web links'**
+  String get ng_phone_use_cat_apps_desc;
+
+  /// No description provided for @ng_phone_use_cat_apps_desc_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'Open apps by URL scheme, open web links'**
+  String get ng_phone_use_cat_apps_desc_ios;
+
+  /// No description provided for @ng_phone_use_cat_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get ng_phone_use_cat_calendar_title;
+
+  /// No description provided for @ng_phone_use_cat_calendar_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read events; new events open in your calendar to save'**
+  String get ng_phone_use_cat_calendar_desc;
+
+  /// No description provided for @ng_phone_use_cat_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get ng_phone_use_cat_contacts_title;
+
+  /// No description provided for @ng_phone_use_cat_contacts_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Search names, numbers and emails'**
+  String get ng_phone_use_cat_contacts_desc;
+
+  /// No description provided for @ng_phone_use_cat_messaging_title.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS and call drafts'**
+  String get ng_phone_use_cat_messaging_title;
+
+  /// No description provided for @ng_phone_use_cat_messaging_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a draft or the dialer; you press Send/Call'**
+  String get ng_phone_use_cat_messaging_desc;
+
+  /// No description provided for @ng_phone_use_cat_alarms_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarms and timers'**
+  String get ng_phone_use_cat_alarms_title;
+
+  /// No description provided for @ng_phone_use_cat_alarms_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Clock app with the alarm or timer'**
+  String get ng_phone_use_cat_alarms_desc;
+
+  /// No description provided for @ng_phone_use_cat_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get ng_phone_use_cat_location_title;
+
+  /// No description provided for @ng_phone_use_cat_location_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Last known location (no GPS is switched on)'**
+  String get ng_phone_use_cat_location_desc;
+
+  /// No description provided for @ng_phone_use_cat_location_desc_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'One-shot location while in use (no background tracking)'**
+  String get ng_phone_use_cat_location_desc_ios;
+
+  /// No description provided for @ng_phone_use_cat_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get ng_phone_use_cat_notifications_title;
+
+  /// No description provided for @ng_phone_use_cat_notifications_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read current notifications (needs notification access)'**
+  String get ng_phone_use_cat_notifications_desc;
+
+  /// No description provided for @ng_phone_use_cat_clipboard_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard'**
+  String get ng_phone_use_cat_clipboard_title;
+
+  /// No description provided for @ng_phone_use_cat_clipboard_desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and copy text'**
+  String get ng_phone_use_cat_clipboard_desc;
+
+  /// No description provided for @ng_phone_use_disclosure_accessibility_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility access disclosure'**
+  String get ng_phone_use_disclosure_accessibility_title;
+
+  /// No description provided for @ng_phone_use_disclosure_accessibility_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to read or control your screen, Ares uses Android Accessibility to read on-screen text, interactive elements, the foreground app name, and (if requested) screenshots, and to perform taps, typing, swipes, scrolls, and navigation on your behalf. Password fields and Ares\'s own screens are always blocked.'**
+  String get ng_phone_use_disclosure_accessibility_body;
+
+  /// No description provided for @ng_phone_use_disclosure_notifications_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access disclosure'**
+  String get ng_phone_use_disclosure_notifications_title;
+
+  /// No description provided for @ng_phone_use_disclosure_notifications_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to check your notifications, Ares reads your currently active notifications. Notifications are never buffered or collected in the background.'**
+  String get ng_phone_use_disclosure_notifications_body;
+
+  /// No description provided for @ng_phone_use_disclosure_calendar_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar access disclosure'**
+  String get ng_phone_use_disclosure_calendar_title;
+
+  /// No description provided for @ng_phone_use_disclosure_calendar_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to check your schedule, Ares reads events from your device calendar (read-only; creating an event opens your calendar app for you to save).'**
+  String get ng_phone_use_disclosure_calendar_body;
+
+  /// No description provided for @ng_phone_use_disclosure_contacts_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts access disclosure'**
+  String get ng_phone_use_disclosure_contacts_title;
+
+  /// No description provided for @ng_phone_use_disclosure_contacts_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes to find a contact, Ares searches contact names, phone numbers, and email addresses on your device.'**
+  String get ng_phone_use_disclosure_contacts_body;
+
+  /// No description provided for @ng_phone_use_disclosure_location_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access disclosure'**
+  String get ng_phone_use_disclosure_location_title;
+
+  /// No description provided for @ng_phone_use_disclosure_location_body.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes for your location, Ares reads your device\'s last known location (without turning on continuous GPS tracking).'**
+  String get ng_phone_use_disclosure_location_body;
+
+  /// No description provided for @ng_phone_use_disclosure_location_body_ios.
+  ///
+  /// In en, this message translates to:
+  /// **'When you ask Hermes for your location, Ares requests a one-shot location fix while the app is in use (without continuous or background tracking).'**
+  String get ng_phone_use_disclosure_location_body_ios;
+
+  /// No description provided for @ng_phone_use_disclosure_usage_note.
+  ///
+  /// In en, this message translates to:
+  /// **'How this data is used: it is accessed only while Phone use and its category are switched on, and only when needed to carry out your request. It is sent only to the Hermes server you connected (or processed on-device by your local Hermes) and is not shared with third parties by Ares.'**
+  String get ng_phone_use_disclosure_usage_note;
+
+  /// No description provided for @ng_phone_use_disclosure_not_now.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get ng_phone_use_disclosure_not_now;
+
+  /// No description provided for @ng_phone_use_disclosure_agree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree & continue'**
+  String get ng_phone_use_disclosure_agree;
+
+  /// No description provided for @ng_phone_use_remote_guide_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote server setup'**
+  String get ng_phone_use_remote_guide_title;
+
+  /// No description provided for @ng_phone_use_remote_guide_open_github.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on GitHub'**
+  String get ng_phone_use_remote_guide_open_github;
+
+  /// No description provided for @ng_phone_use_remote_guide_browser_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser.'**
+  String get ng_phone_use_remote_guide_browser_error;
+
+  /// No description provided for @ng_phone_use_remote_guide_load_error.
+  ///
+  /// In en, this message translates to:
+  /// **'The setup guide could not be loaded.'**
+  String get ng_phone_use_remote_guide_load_error;
+
+  /// No description provided for @ng_phone_use_approval_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this phone action?'**
+  String get ng_phone_use_approval_title;
+
+  /// No description provided for @ng_phone_use_desc_tap_element.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap element {elementId}'**
+  String ng_phone_use_desc_tap_element(String elementId);
+
+  /// No description provided for @ng_phone_use_desc_long_press_element.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press element {elementId}'**
+  String ng_phone_use_desc_long_press_element(String elementId);
+
+  /// No description provided for @ng_phone_use_desc_tap_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap at ({x}, {y})'**
+  String ng_phone_use_desc_tap_at(String x, String y);
+
+  /// No description provided for @ng_phone_use_desc_long_press_at.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press at ({x}, {y})'**
+  String ng_phone_use_desc_long_press_at(String x, String y);
+
+  /// No description provided for @ng_phone_use_desc_type.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Type {count} character: “{text}”} other{Type {count} characters: “{text}”}}'**
+  String ng_phone_use_desc_type(int count, String text);
+
+  /// No description provided for @ng_phone_use_desc_swipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe from ({x1}, {y1}) to ({x2}, {y2})'**
+  String ng_phone_use_desc_swipe(String x1, String y1, String x2, String y2);
+
+  /// No description provided for @ng_phone_use_desc_scroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll {direction}'**
+  String ng_phone_use_desc_scroll(String direction);
+
+  /// No description provided for @ng_phone_use_desc_navigate.
+  ///
+  /// In en, this message translates to:
+  /// **'Press {action}'**
+  String ng_phone_use_desc_navigate(String action);
+
+  /// No description provided for @ng_phone_use_desc_open_app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app “{app}”'**
+  String ng_phone_use_desc_open_app(String app);
+
+  /// No description provided for @ng_phone_use_desc_open_url.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {url}'**
+  String ng_phone_use_desc_open_url(String url);
+
+  /// No description provided for @ng_phone_use_desc_calendar_create.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Calendar with “{title}” (you still tap Save)'**
+  String ng_phone_use_desc_calendar_create(String title);
+
+  /// No description provided for @ng_phone_use_desc_sms_draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an SMS draft to {recipient} (you still press Send)'**
+  String ng_phone_use_desc_sms_draft(String recipient);
+
+  /// No description provided for @ng_phone_use_desc_call_draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the dialer with {number} (you still press Call)'**
+  String ng_phone_use_desc_call_draft(String number);
+
+  /// No description provided for @ng_phone_use_desc_timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a {seconds} s timer'**
+  String ng_phone_use_desc_timer(String seconds);
+
+  /// No description provided for @ng_phone_use_desc_show_alarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Show alarms'**
+  String get ng_phone_use_desc_show_alarms;
+
+  /// No description provided for @ng_phone_use_desc_set_alarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an alarm for {time}'**
+  String ng_phone_use_desc_set_alarm(String time);
+
+  /// No description provided for @ng_phone_use_desc_clipboard_write.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Copy {count} character to the clipboard} other{Copy {count} characters to the clipboard}}'**
+  String ng_phone_use_desc_clipboard_write(int count);
+
+  /// No description provided for @ng_phone_use_desc_generic.
+  ///
+  /// In en, this message translates to:
+  /// **'Run {tool}'**
+  String ng_phone_use_desc_generic(String tool);
+
+  /// No description provided for @ng_desktop_local_error_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is not installed on this computer yet.'**
+  String get ng_desktop_local_error_not_installed;
+
+  /// No description provided for @ng_desktop_local_error_exited.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes exited during startup (exit code {code}).'**
+  String ng_desktop_local_error_exited(String code);
+
+  /// No description provided for @ng_desktop_local_error_crashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes stopped unexpectedly (exit code {code}).'**
+  String ng_desktop_local_error_crashed(String code);
+
+  /// No description provided for @ng_desktop_local_error_health_timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes took too long to become ready.'**
+  String get ng_desktop_local_error_health_timeout;
+
+  /// No description provided for @ng_desktop_local_error_spawn_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start Hermes on this computer.'**
+  String get ng_desktop_local_error_spawn_failed;
+
+  /// No description provided for @ng_desktop_local_account_label.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer (Local Hermes)'**
+  String get ng_desktop_local_account_label;
+
+  /// No description provided for @ng_desktop_local_run_on_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes on this computer'**
+  String get ng_desktop_local_run_on_computer;
+
+  /// No description provided for @ng_desktop_local_run_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and run Hermes locally with local models or cloud providers.'**
+  String get ng_desktop_local_run_subtitle;
+
+  /// No description provided for @ng_desktop_local_badge_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get ng_desktop_local_badge_computer;
+
+  /// No description provided for @ng_desktop_local_use_this_computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this computer'**
+  String get ng_desktop_local_use_this_computer;
+
+  /// No description provided for @ng_desktop_local_running_on_port.
+  ///
+  /// In en, this message translates to:
+  /// **'Running on this computer (port {port})'**
+  String ng_desktop_local_running_on_port(String port);
+
+  /// No description provided for @ng_desktop_local_resuming_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting Local Hermes on this computer'**
+  String get ng_desktop_local_resuming_title;
+
+  /// No description provided for @ng_desktop_local_resuming_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Local Hermes on this computer to become ready.'**
+  String get ng_desktop_local_resuming_body;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to Hermes on this Mac'**
+  String get ng_desktop_local_connect_this_mac;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for a Hermes dashboard already running on this computer (port 9119).'**
+  String get ng_desktop_local_connect_this_mac_subtitle;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_not_found.
+  ///
+  /// In en, this message translates to:
+  /// **'No Hermes dashboard was found on localhost port 9119. Start Hermes on this computer first, then try again.'**
+  String get ng_desktop_local_connect_this_mac_not_found;
+
+  /// No description provided for @ng_desktop_local_connect_this_mac_found.
+  ///
+  /// In en, this message translates to:
+  /// **'Found Hermes on localhost port 9119.'**
+  String get ng_desktop_local_connect_this_mac_found;
+
+  /// No description provided for @ng_desktop_local_hermes_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes on this computer'**
+  String get ng_desktop_local_hermes_section;
+
+  /// No description provided for @ng_desktop_local_notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ares manages a private Hermes installation in its own folder, separate from any existing Hermes setup on this computer.'**
+  String get ng_desktop_local_notice;
+
+  /// No description provided for @ng_desktop_local_checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking local Hermes installation…'**
+  String get ng_desktop_local_checking;
+
+  /// No description provided for @ng_desktop_local_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get ng_desktop_local_not_installed;
+
+  /// No description provided for @ng_desktop_local_not_installed_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install the latest official Hermes release into Ares’s private folder.'**
+  String get ng_desktop_local_not_installed_body;
+
+  /// No description provided for @ng_desktop_local_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Hermes'**
+  String get ng_desktop_local_install;
+
+  /// No description provided for @ng_desktop_local_installing.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Hermes…'**
+  String get ng_desktop_local_installing;
+
+  /// No description provided for @ng_desktop_local_updating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating Hermes…'**
+  String get ng_desktop_local_updating;
+
+  /// No description provided for @ng_desktop_local_cancel_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get ng_desktop_local_cancel_install;
+
+  /// No description provided for @ng_desktop_local_installed_version.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed (v{version})'**
+  String ng_desktop_local_installed_version(String version);
+
+  /// No description provided for @ng_desktop_local_installed_unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ng_desktop_local_installed_unknown;
+
+  /// No description provided for @ng_desktop_local_update_available.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available (v{version})'**
+  String ng_desktop_local_update_available(String version);
+
+  /// No description provided for @ng_desktop_local_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get ng_desktop_local_update;
+
+  /// No description provided for @ng_desktop_local_install_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed'**
+  String get ng_desktop_local_install_failed;
+
+  /// No description provided for @ng_desktop_local_install_failed_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed (exit code {code})'**
+  String ng_desktop_local_install_failed_code(String code);
+
+  /// No description provided for @ng_desktop_local_retry_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ng_desktop_local_retry_install;
+
+  /// No description provided for @ng_desktop_local_view_log.
+  ///
+  /// In en, this message translates to:
+  /// **'View log'**
+  String get ng_desktop_local_view_log;
+
+  /// No description provided for @ng_desktop_local_log_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Hermes logs'**
+  String get ng_desktop_local_log_title;
+
+  /// No description provided for @ng_desktop_local_log_install_tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Installer'**
+  String get ng_desktop_local_log_install_tab;
+
+  /// No description provided for @ng_desktop_local_log_server_tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get ng_desktop_local_log_server_tab;
+
+  /// No description provided for @ng_desktop_local_log_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No log output yet.'**
+  String get ng_desktop_local_log_empty;
+
+  /// No description provided for @ng_desktop_local_log_copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Log copied'**
+  String get ng_desktop_local_log_copied;
+
+  /// No description provided for @ng_desktop_local_models_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Local models'**
+  String get ng_desktop_local_models_section;
+
+  /// No description provided for @ng_desktop_local_models_start_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Local Hermes above to check hardware fit, download models, and manage the local model server.'**
+  String get ng_desktop_local_models_start_hint;
+
+  /// No description provided for @ng_desktop_local_models_unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes version does not expose the local models API. Update Hermes to manage local models here.'**
+  String get ng_desktop_local_models_unavailable;
+
+  /// No description provided for @ng_desktop_local_hardware_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware & engine'**
+  String get ng_desktop_local_hardware_title;
+
+  /// No description provided for @ng_desktop_local_hardware_unified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unified memory: {vram}'**
+  String ng_desktop_local_hardware_unified(String vram);
+
+  /// No description provided for @ng_desktop_local_hardware_vram.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU memory: {vram}'**
+  String ng_desktop_local_hardware_vram(String vram);
+
+  /// No description provided for @ng_desktop_local_hardware_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'System RAM: {available} free of {total}'**
+  String ng_desktop_local_hardware_ram(String available, String total);
+
+  /// No description provided for @ng_desktop_local_engine_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model engine ready ({backend})'**
+  String ng_desktop_local_engine_installed(String backend);
+
+  /// No description provided for @ng_desktop_local_engine_not_installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model engine not installed yet'**
+  String get ng_desktop_local_engine_not_installed;
+
+  /// No description provided for @ng_desktop_local_engine_install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install engine'**
+  String get ng_desktop_local_engine_install;
+
+  /// No description provided for @ng_desktop_local_server_running.
+  ///
+  /// In en, this message translates to:
+  /// **'Model server running'**
+  String get ng_desktop_local_server_running;
+
+  /// No description provided for @ng_desktop_local_server_stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Model server stopped'**
+  String get ng_desktop_local_server_stopped;
+
+  /// No description provided for @ng_desktop_local_server_start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start server'**
+  String get ng_desktop_local_server_start;
+
+  /// No description provided for @ng_desktop_local_server_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop server'**
+  String get ng_desktop_local_server_stop;
+
+  /// No description provided for @ng_desktop_local_catalog_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Model catalog'**
+  String get ng_desktop_local_catalog_section;
+
+  /// No description provided for @ng_desktop_local_catalog_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No catalog models available.'**
+  String get ng_desktop_local_catalog_empty;
+
+  /// No description provided for @ng_desktop_local_custom_models_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded & imported models'**
+  String get ng_desktop_local_custom_models_section;
+
+  /// No description provided for @ng_desktop_local_phone_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Small models'**
+  String get ng_desktop_local_phone_section;
+
+  /// No description provided for @ng_desktop_local_phone_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'{ram} RAM'**
+  String ng_desktop_local_phone_ram(String ram);
+
+  /// No description provided for @ng_desktop_local_phone_tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ng_desktop_local_phone_tools;
+
+  /// No description provided for @ng_desktop_local_phone_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic chat only'**
+  String get ng_desktop_local_phone_chat;
+
+  /// No description provided for @ng_desktop_local_pill_recommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get ng_desktop_local_pill_recommended;
+
+  /// No description provided for @ng_desktop_local_pill_active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get ng_desktop_local_pill_active;
+
+  /// No description provided for @ng_desktop_local_pill_loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded'**
+  String get ng_desktop_local_pill_loaded;
+
+  /// No description provided for @ng_desktop_local_pill_downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get ng_desktop_local_pill_downloaded;
+
+  /// No description provided for @ng_desktop_local_pill_too_big.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large'**
+  String get ng_desktop_local_pill_too_big;
+
+  /// No description provided for @ng_desktop_local_pill_needs_ram.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses RAM'**
+  String get ng_desktop_local_pill_needs_ram;
+
+  /// No description provided for @ng_desktop_local_pill_fits_gpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits GPU'**
+  String get ng_desktop_local_pill_fits_gpu;
+
+  /// No description provided for @ng_desktop_local_pill_vision.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get ng_desktop_local_pill_vision;
+
+  /// No description provided for @ng_desktop_local_pill_needs_engine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine update needed'**
+  String get ng_desktop_local_pill_needs_engine;
+
+  /// No description provided for @ng_desktop_local_action_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get ng_desktop_local_action_download;
+
+  /// No description provided for @ng_desktop_local_action_activate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get ng_desktop_local_action_activate;
+
+  /// No description provided for @ng_desktop_local_action_eject.
+  ///
+  /// In en, this message translates to:
+  /// **'Unload'**
+  String get ng_desktop_local_action_eject;
+
+  /// No description provided for @ng_desktop_local_action_delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ng_desktop_local_action_delete;
+
+  /// No description provided for @ng_desktop_local_delete_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {model} from this computer?'**
+  String ng_desktop_local_delete_confirm(String model);
+
+  /// No description provided for @ng_desktop_local_job_paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get ng_desktop_local_job_paused;
+
+  /// No description provided for @ng_desktop_local_hf_section.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Hugging Face GGUFs'**
+  String get ng_desktop_local_hf_section;
+
+  /// No description provided for @ng_desktop_local_hf_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search GGUF models (e.g. Qwen3, Llama, Gemma)…'**
+  String get ng_desktop_local_hf_hint;
+
+  /// No description provided for @ng_desktop_local_hf_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get ng_desktop_local_hf_search;
+
+  /// No description provided for @ng_desktop_local_hf_no_results.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching GGUF repositories found.'**
+  String get ng_desktop_local_hf_no_results;
+
+  /// No description provided for @ng_desktop_local_hf_files_title.
+  ///
+  /// In en, this message translates to:
+  /// **'GGUF files in {repo}'**
+  String ng_desktop_local_hf_files_title(String repo);
+
+  /// No description provided for @ng_desktop_local_hf_no_files.
+  ///
+  /// In en, this message translates to:
+  /// **'No servable GGUF files found in this repository.'**
+  String get ng_desktop_local_hf_no_files;
+
+  /// No description provided for @ng_desktop_local_sideload_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a local GGUF file'**
+  String get ng_desktop_local_sideload_title;
+
+  /// No description provided for @ng_desktop_local_sideload_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register a .gguf file already on this computer without copying it when possible.'**
+  String get ng_desktop_local_sideload_subtitle;
+
+  /// No description provided for @ng_desktop_local_sideload_button.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GGUF'**
+  String get ng_desktop_local_sideload_button;
+
+  /// No description provided for @ng_desktop_local_sideload_success.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {model}'**
+  String ng_desktop_local_sideload_success(String model);
 }
 
 class _AppLocalizationsDelegate

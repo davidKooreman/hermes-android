@@ -3,6 +3,7 @@ import 'dart:async';
 import '../models/connection.dart';
 import 'composer_draft_store.dart';
 import 'mobile_push_service.dart';
+import 'server_profile_switcher.dart';
 import 'tool_activity_group_pins.dart';
 
 /// Null is observed absence; a failed read must throw, never manufacture empty
@@ -18,12 +19,14 @@ typedef ComposerDraftReader =
 class ChatPresentationRegistry {
   ChatPresentationRegistry(this.connectionId) : recoveryScope = null;
 
-  /// Drafts stay in the saved connection's bucket, including for a named
-  /// gateway profile: that is where shipped releases kept them and where
-  /// connection-scoped reads look. Account and profile isolation for
-  /// cross-chat recovery comes from [recoveryScope] provenance, not the key.
+  /// Drafts, aliases, and held prompts use the stable `(connection.id, profile)`
+  /// storage scope so switching server profiles on the same saved connection
+  /// never leaks or overwrites sibling profiles' ordinary drafts.
   ChatPresentationRegistry.forConnection(SavedConnection connection)
-    : connectionId = connection.id,
+    : connectionId = connectionProfileScopeKey(
+        connection.id,
+        connection.gatewayProfile,
+      ),
       recoveryScope = MobilePushService.binding(connection);
 
   final String connectionId;

@@ -29,7 +29,8 @@ void _size(WidgetTester tester) {
 Future<void> _openEdit(WidgetTester tester, String title) async {
   await botsShown(tester, find.text(title));
   await botsStep(tester, 3);
-  await tester.tap(find.text(title));
+  // A tap opens the agent's chat; its details are a long press away.
+  await tester.longPress(find.text(title));
   await botsStep(tester, 3);
   await tester.tap(find.byKey(const Key('bots-edit-profile')));
   await botsStep(tester, 4);

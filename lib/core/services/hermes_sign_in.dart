@@ -623,7 +623,7 @@ class HermesSignInVault extends ChangeNotifier {
       );
     }
     final future = () async {
-      final owned = NoGatewayRedirects(client ?? http.Client());
+      final owned = NoGatewayRedirects(client ?? signInHttpClient(null));
       try {
         final response = await owned
             .post(

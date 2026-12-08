@@ -5,8 +5,11 @@ ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 
 project 'Runner', {
   'Debug' => :debug,
+  'Debug-localruntime' => :debug,
   'Profile' => :release,
+  'Profile-localruntime' => :release,
   'Release' => :release,
+  'Release-localruntime' => :release,
 }
 
 def flutter_root

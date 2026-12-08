@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "scope": "phase-a5-a6-android-local-llama-jni",
+  "llama_cpp": {
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "archive_url": "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/1579b02545274244eb159d204218d8dfab37baf0",
+    "archive_bytes": 40280228,
+    "archive_sha256": "4dbb399c78926173db017bf6305c2293193d6701def327ecb886790ec8016862",
+    "license": "MIT",
+    "vendored_licenses": {
+      "ggml": "MIT",
+      "nlohmann/json": "MIT",
+      "cpp-httplib": "MIT",
+      "sheredom/subprocess.h": "Unlicense",
+      "vendor/hash/xxhash": "BSD-2-Clause",
+      "vendor/hash/sha1": "Public Domain",
+      "vendor/hash/sha256": "Public Domain",
+      "vendor/hash/rotate-bits": "MIT"
+    }
+  },
+  "model": {
+    "name": "Qwen3-0.6B-Q8_0.gguf",
+    "repository": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF",
+    "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+    "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf",
+    "bytes": 639446688,
+    "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "license": "Apache-2.0",
+    "geometry": {
+      "architecture": "qwen3",
+      "layers": 28,
+      "kv_heads": 8,
+      "key_dim": 128,
+      "value_dim": 128,
+      "trained_context": 40960,
+      "fp16_kv_bytes_at_4096": 469762048
+    }
+  },
+  "android_build": {
+    "ndk_version": "28.2.13676358",
+    "abi": "arm64-v8a",
+    "min_api": 24,
+    "stl": "c++_static",
+    "page_size_bytes": 16384,
+    "cpu_backend": "NEON",
+    "gpu_backend": "none",
+    "max_parallel_jobs": 4
+  }
+}

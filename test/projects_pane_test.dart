@@ -8,7 +8,7 @@ import 'package:hermes_android/core/services/projects_repository.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:hermes_android/core/widgets/hermes_components.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
+import 'package:hermes_android/core/widgets/pane_visibility.dart';
 import 'package:hermes_android/core/widgets/projects_pane.dart';
 import 'package:hermes_android/core/widgets/space_migration_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';

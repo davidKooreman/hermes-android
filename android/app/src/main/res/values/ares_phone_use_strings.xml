@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ares_phone_use_accessibility_label">Ares phone use</string>
+    <string name="ares_phone_use_notifications_label">Ares phone use (notifications)</string>
+    <string name="ares_phone_use_accessibility_summary">Lets Hermes, when you ask, read the screen and tap, type and scroll on your behalf. Only active while Phone use is on; every action follows your Phone use switches and approvals.</string>
+    <string name="ares_phone_use_accessibility_description">Lets Hermes, when you ask, read the screen and tap, type and scroll on your behalf. Only active while Phone use is on; every action follows your Phone use switches and approvals. Screen information is sent only to the Hermes server you connected (or your on-device Hermes) to carry out your request and is not shared with third parties by Ares. Ares never reads or types in password fields, never acts inside Ares itself, and keeps a local action log you can view in Ares → Settings → Phone use.</string>
+</resources>

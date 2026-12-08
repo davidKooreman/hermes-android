@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "scope": "experimental-android-arm64-local-debug-runtime",
+  "hermes_fork": {
+    "upstream_repository": "https://github.com/NousResearch/hermes-agent",
+    "upstream_base_commit": "13bed071c448c7b2d63a89cc1db1eae2005aaf35",
+    "fork_branch": "feat/ares-mobile-full",
+    "fork_commit": "dc723f2eb5654229d6c9c0cbd9a4ce9f709bfcc9",
+    "published_upstream": false,
+    "archive_name": "hermes-mobile-runtime.tgz",
+    "archive_bytes": 17568899,
+    "archive_sha256": "c4f7eb3e75c77bce8a9c1bb98839596127c1b086ac5bceac84d6ba76307c6ccc",
+    "file_count": 3400,
+    "license": "MIT",
+    "bundled_plugins": {
+      "ares_phone": "5559b8691c1de1b478db7f75d26cd72ab526d80a4424131a46df463de6daeac9"
+    }
+  },
+  "llama_jni": {
+    "abi": "arm64-v8a",
+    "library_name": "libares_llama.so",
+    "bytes": 13238408,
+    "sha256": "59b872de1024f1ef07e5455b388d9798c1e12ccec31e8ee0083c7e8bba201fba",
+    "llama_commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "license": "MIT"
+  },
+  "native_wheels": [
+    {
+      "filename": "pydantic_core-2.50.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 2028807,
+      "sha256": "7dd07fe50a18780a37508ba24d9386d489b748fd5109b32f2526e55b37992588",
+      "license": "MIT"
+    },
+    {
+      "filename": "jiter-0.17.0-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 310875,
+      "sha256": "524aae605423c749d7c07e0a6ce6388639877ba3b20d65088c8c8a158bbf2e4b",
+      "license": "MIT"
+    },
+    {
+      "filename": "psutil-8.0.0-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 114608,
+      "sha256": "6ceff1a9667bd6328e01ca055049ce3941550a0635df8dfe8363a73a774bdbb7",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "filename": "cffi-2.1.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 209478,
+      "sha256": "51d528fc5aa250f1f9887b65b53eb8ad8efb8852180cd2227f58dc6eef6dcedc",
+      "license": "MIT-0; libffi MIT"
+    },
+    {
+      "filename": "cryptography-50.0.2-cp314-abi3-android_24_arm64_v8a.whl",
+      "bytes": 4841338,
+      "sha256": "1da4f255dabdbce7b21a11c38e4d949b310d5f9b4ef2743a186d03265f025009",
+      "license": "Apache-2.0 OR BSD-3-Clause; OpenSSL Apache-2.0"
+    },
+    {
+      "filename": "rpds_py-2026.9.1-cp314-cp314-android_24_arm64_v8a.whl",
+      "bytes": 391856,
+      "sha256": "820ca836bf87c6a81562a865f559b2f8ab3ebe563ce4b0363362c6fc7c6144f9",
+      "license": "MIT"
+    }
+  ]
+}

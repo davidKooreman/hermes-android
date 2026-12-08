@@ -244,7 +244,7 @@ void main() {
             reason: '${order[i - 1]} above ${order[i]}',
           );
         }
-        expect(find.text('Unassigned'), findsOneWidget);
+        expect(find.text('UNASSIGNED'), findsOneWidget);
         // Reading the roster writes nothing.
         expect(gateway.named('profiles.configure'), isEmpty);
       });
@@ -322,7 +322,7 @@ void main() {
           'sectionId': stored.single.id,
           'sectionName': 'Partners',
         });
-        expect(find.text('Partners'), findsOneWidget);
+        expect(find.text('PARTNERS'), findsOneWidget);
         expect(
           find.byKey(const Key('bots-section-unassigned')),
           findsOneWidget,
@@ -337,7 +337,7 @@ void main() {
             'sectionName': 'Remote',
           });
         await pump(tester, gateway: gateway);
-        expect(find.text('Remote'), findsOneWidget);
+        expect(find.text('REMOTE'), findsOneWidget);
         expect(await _stored(), const [BotSection('sec-remote', 'Remote')]);
         expect(gateway.named('profiles.configure'), isEmpty);
       });

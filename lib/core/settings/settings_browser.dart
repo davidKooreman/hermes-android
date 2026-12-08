@@ -4,11 +4,6 @@ import '../../l10n/app_localizations.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
 import '../l10n/l10n.dart';
 
-/// Rendering context, never the active application layout preference.
-enum SettingsMode { classic, nextgen }
-
-enum SettingsScope { classic, nextgen, shared }
-
 enum SettingsCategory {
   general,
   appearance,
@@ -74,33 +69,26 @@ class SettingsItem {
     required this.category,
     required this.title,
     required this.builder,
-    this.scope = SettingsScope.shared,
     this.summary,
     this.terms,
     this.targets = const [],
   });
   final String id;
   final SettingsCategory category;
-  final SettingsScope scope;
   final String Function(AppLocalizations) title;
   final String Function(AppLocalizations)? summary;
   final String Function(AppLocalizations)? terms;
   final WidgetBuilder builder;
   final List<SettingsTarget> targets;
-
-  bool visibleIn(SettingsMode mode) =>
-      scope == SettingsScope.shared || scope.name == mode.name;
 }
 
 class SettingsBrowser extends StatefulWidget {
   const SettingsBrowser({
     super.key,
-    required this.mode,
     required this.items,
     this.initialCategory,
     this.initialTarget,
   });
-  final SettingsMode mode;
   final List<SettingsItem> items;
   final SettingsCategory? initialCategory;
   final String? initialTarget;
@@ -115,11 +103,8 @@ class _SettingsBrowserState extends State<SettingsBrowser> {
   final _search = TextEditingController();
   final _targets = <String, GlobalKey>{};
   final _scroll = ScrollController();
-  List<SettingsItem> get _items =>
-      widget.items.where((e) => e.visibleIn(widget.mode)).toList();
-  String get _title => widget.mode == SettingsMode.classic
-      ? context.l10n.settings_classic_title
-      : context.l10n.settings_nextgen_title;
+  List<SettingsItem> get _items => widget.items;
+  String get _title => context.l10n.settings;
 
   @override
   void initState() {
@@ -195,8 +180,7 @@ class _SettingsBrowserState extends State<SettingsBrowser> {
     final english = lookupAppLocalizations(const Locale('en'));
     final items = _items;
     final category = _category;
-    final ng = widget.mode == SettingsMode.nextgen;
-    final c = ng ? NgColors.of(context) : null;
+    final c = NgColors.of(context);
     final results = <({SettingsItem item, String id, String title, Key? key})>[
       for (final item in items) ...[
         if ('${item.title(l)} ${item.title(english)} ${item.category.title(l)} '
@@ -230,14 +214,11 @@ class _SettingsBrowserState extends State<SettingsBrowser> {
         key: key,
         minVerticalPadding: 16,
         minTileHeight: 64,
-        leading: Icon(icon, color: c?.accentText),
-        title: Text(
-          title,
-          style: ng ? NgType.heading.copyWith(color: c!.text) : null,
-        ),
+        leading: Icon(icon, color: c.accentText),
+        title: Text(title, style: NgType.heading.copyWith(color: c.text)),
         subtitle: Text(
           subtitle,
-          style: ng ? NgType.bodySmall.copyWith(color: c!.text2) : null,
+          style: NgType.bodySmall.copyWith(color: c.text2),
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,
@@ -249,12 +230,12 @@ class _SettingsBrowserState extends State<SettingsBrowser> {
         if (!didPop && category != null) _back();
       },
       child: Scaffold(
-        backgroundColor: c?.background,
+        backgroundColor: c.background,
         appBar: AppBar(
           leading: category == null ? null : BackButton(onPressed: _back),
           title: Text(
             category?.title(l) ?? _title,
-            style: ng ? NgType.title.copyWith(color: c!.text) : null,
+            style: NgType.title.copyWith(color: c.text),
           ),
         ),
         body: Align(

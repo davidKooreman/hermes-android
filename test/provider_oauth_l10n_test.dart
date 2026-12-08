@@ -7,7 +7,6 @@ import 'package:hermes_android/core/l10n/l10n.dart';
 import 'package:hermes_android/core/models/provider_oauth.dart';
 import 'package:hermes_android/core/screens/provider_oauth_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
 
 import 'provider_oauth_test.dart' show OAuthDashboard, connection;
 
@@ -16,6 +15,26 @@ Map<String, String> messages(AppLocalizations l10n) => {
   'provider_oauth_more_subtitle': l10n.provider_oauth_more_subtitle,
   'provider_oauth_settings_subtitle': l10n.provider_oauth_settings_subtitle,
   'provider_oauth_intro': l10n.provider_oauth_intro,
+  'provider_oauth_browser_instruction': l10n.provider_oauth_browser_instruction(
+    'sentinel-provider',
+  ),
+  'provider_oauth_anthropic_instruction':
+      l10n.provider_oauth_anthropic_instruction,
+  'provider_oauth_paste_label': l10n.provider_oauth_paste_label,
+  'provider_oauth_submit_code': l10n.provider_oauth_submit_code,
+  'provider_oauth_connected': l10n.provider_oauth_connected,
+  'provider_oauth_model_refresh_failed':
+      l10n.provider_oauth_model_refresh_failed,
+  'provider_oauth_code_required': l10n.provider_oauth_code_required,
+  'provider_oauth_done': l10n.provider_oauth_done,
+  'provider_oauth_computer_required': l10n.provider_oauth_computer_required(
+    'sentinel-command',
+  ),
+  'provider_oauth_qwen_discontinued': l10n.provider_oauth_qwen_discontinued,
+  'provider_oauth_qwen_discontinued_desktop': l10n
+      .provider_oauth_qwen_discontinued_desktop('sentinel-device'),
+  'provider_oauth_claude_code_required':
+      l10n.provider_oauth_claude_code_required,
   'provider_oauth_defaults_notice': l10n.provider_oauth_defaults_notice,
   'provider_oauth_transport_init_failed':
       l10n.provider_oauth_transport_init_failed,
@@ -79,8 +98,10 @@ void main() {
             entry.value,
             translated
                 .replaceAll('{provider}', 'sentinel-provider')
+                .replaceAll('{command}', 'sentinel-command')
                 .replaceAll('{email}', 'sentinel-email')
-                .replaceAll('{message}', 'sentinel-message'),
+                .replaceAll('{message}', 'sentinel-message')
+                .replaceAll('{device}', 'sentinel-device'),
             reason: entry.key,
           );
           if (locale.languageCode != 'en') {
@@ -91,11 +112,6 @@ void main() {
             );
           }
         }
-        final entry = buildMoreSections(dashboardReachable: true, l10n: l10n)
-            .expand((section) => section.entries)
-            .singleWhere((entry) => entry.id == 'provider-sign-in');
-        expect(entry.title, l10n.provider_oauth_title);
-        expect(entry.subtitle, l10n.provider_oauth_more_subtitle);
       },
     );
 
@@ -161,7 +177,7 @@ void main() {
 
     for (final providerId in ['nous', 'openai-codex']) {
       testWidgets(
-        '$code renders unverified $providerId approval in the selected locale',
+        '$code renders connected $providerId approval without an identity claim',
         (tester) async {
           tester.view.physicalSize = const Size(1000, 2400);
           tester.view.devicePixelRatio = 1;
@@ -190,10 +206,7 @@ void main() {
           client.loggedIn = true;
           await tester.pump(const Duration(seconds: 2));
           await tester.pumpAndSettle();
-          expect(
-            find.text(l10n.provider_oauth_verification_unavailable),
-            findsOneWidget,
-          );
+          expect(find.text(l10n.ng_connected), findsWidgets);
           expect(
             find.text(l10n.provider_oauth_credentials_unverified),
             findsOneWidget,

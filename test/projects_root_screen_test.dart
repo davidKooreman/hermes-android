@@ -16,9 +16,9 @@ import 'package:hermes_android/core/screens/projects_root_screen.dart';
 import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
 import 'package:hermes_android/core/widgets/projects_root_settings_card.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,7 +113,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     unawaited(
-      Navigator.of(tester.element(find.byType(HomeScreen))).push(
+      Navigator.of(tester.element(find.byType(NextGenHome))).push(
         MaterialPageRoute<void>(
           builder: (_) => SettingsScreen(
             connection: _connection,
@@ -142,36 +142,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test(
-    'the Projects-root destination is dashboard-gated in the More pane',
-    () async {
-      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-
-      final online = buildMoreSections(dashboardReachable: true, l10n: l10n)
-          .expand((section) => section.entries)
-          .singleWhere((entry) => entry.id == 'projects-root');
-      expect(online.title, l10n.projects_root_title);
-      expect(online.subtitle, l10n.projects_root_more_subtitle);
-      expect(online.availability, MoreEntryAvailability.available);
-
-      // No dashboard route: disabled with a reason, never silently missing.
-      final offline = buildMoreSections(dashboardReachable: false, l10n: l10n)
-          .expand((section) => section.entries)
-          .singleWhere((entry) => entry.id == 'projects-root');
-      expect(offline.availability, MoreEntryAvailability.unavailable);
-      expect(offline.unavailableReason, isNotEmpty);
-      expect(offline.isSelectable, isFalse);
-    },
-  );
-
   test('every locale labels the Projects-root destination', () async {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = await AppLocalizations.delegate.load(locale);
-      final entry = buildMoreSections(dashboardReachable: true, l10n: l10n)
-          .expand((section) => section.entries)
-          .singleWhere((e) => e.id == 'projects-root');
-      expect(entry.title.trim(), isNotEmpty, reason: '$locale');
-      expect(entry.subtitle.trim(), isNotEmpty, reason: '$locale');
+      expect(l10n.projects_root_title.trim(), isNotEmpty, reason: '$locale');
+      expect(
+        l10n.projects_root_more_subtitle.trim(),
+        isNotEmpty,
+        reason: '$locale',
+      );
     }
   });
 }

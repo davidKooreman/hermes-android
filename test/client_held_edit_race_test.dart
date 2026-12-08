@@ -1,10 +1,6 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -14,10 +10,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,73 +87,6 @@ void main() {
       isTrue,
     );
   });
-
-  testWidgets('Classic does not drain the held row that is being edited', (
-    tester,
-  ) async {
-    final client = _RestStreams();
-    await _pumpClassic(tester, client);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'Original task',
-    );
-    await tester.tap(find.byKey(const Key('chat-send-message')));
-    await _pump(tester);
-    await tester.enterText(
-      find.byKey(const Key('chat-message-composer')),
-      'old text',
-    );
-    await tester.tap(find.byKey(const Key('chat-queue-held')));
-    await _pump(tester);
-    await tester.tap(find.byTooltip('Edit unsent prompt'));
-    await _pump(tester);
-    await _complete(tester, client.streams[0]);
-    await tester.enterText(find.byType(TextFormField), 'new text');
-    await tester.tap(find.text('Save'));
-    await _pump(tester);
-    final sent = client.prompts.map(jsonEncode).toList();
-    expect(sent.skip(1).any((prompt) => prompt.contains('old text')), isFalse);
-    expect(
-      sent.skip(1).any((prompt) => prompt.contains('new text')) ||
-          find.text('new text').evaluate().isNotEmpty,
-      isTrue,
-    );
-    for (var i = 0; i < client.streams.length; i++) {
-      final s = client.streams[i];
-      if (!s.isClosed && s.hasListener) await _complete(tester, s);
-    }
-  });
-}
-
-Future<void> _complete(
-  WidgetTester tester,
-  StreamController<List<int>> stream,
-) async {
-  stream.add(
-    utf8.encode(
-      'data: ${jsonEncode({
-        'choices': [
-          {
-            'delta': {'content': 'ok'},
-            'finish_reason': null,
-          },
-        ],
-      })}\n\n',
-    ),
-  );
-  stream.add(
-    utf8.encode(
-      'data: ${jsonEncode({
-        'choices': [
-          {'delta': <String, dynamic>{}, 'finish_reason': 'stop'},
-        ],
-      })}\n\n',
-    ),
-  );
-  stream.add(utf8.encode('data: [DONE]\n\n'));
-  await stream.close();
-  await _pump(tester);
-  await _pump(tester);
 }
 
 class _Gateway extends NextGenGateway {
@@ -217,76 +143,4 @@ Future<void> _pumpNextGen(
     ),
   );
   await tester.pump();
-}
-
-final _connection = SavedConnection(
-  id: 'held-queue-edit-probe',
-  label: 'Fixture',
-  host: 'fixture.invalid',
-  port: 8642,
-  apiKey: 'fixture-key',
-);
-
-const _session = Session(
-  id: 'stored-chat',
-  title: 'Chat',
-  model: 'fixture',
-  source: 'test',
-  messageCount: 0,
-  isActive: true,
-  preview: '',
-  startedAt: 1,
-);
-
-Future<void> _pumpClassic(WidgetTester tester, http.Client client) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        connection: _connection,
-        session: _session,
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: client,
-        ),
-      ),
-    ),
-  );
-  await _pump(tester);
-}
-
-Future<void> _pump(WidgetTester tester) async {
-  for (var i = 0; i < 8; i++) {
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-  }
-}
-
-class _RestStreams extends http.BaseClient {
-  final streams = <StreamController<List<int>>>[];
-  final prompts = <Map<String, dynamic>>[];
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'POST' &&
-        request.url.path.endsWith('/v1/chat/completions')) {
-      final body = await request.finalize().bytesToString();
-      prompts.add(jsonDecode(body) as Map<String, dynamic>);
-      final stream = StreamController<List<int>>();
-      streams.add(stream);
-      return http.StreamedResponse(
-        stream.stream,
-        200,
-        headers: {'content-type': 'text/event-stream'},
-      );
-    }
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(jsonEncode({'data': []}))),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
-  }
 }

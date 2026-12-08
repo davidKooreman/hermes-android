@@ -8,7 +8,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/widgets/more_pane.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_l10n.dart';
@@ -20,7 +19,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/bots_review_fixture.dart';
 import 'support/kanban_review_fixture.dart';
-import 'support/l10n_test_utils.dart';
 
 const _german = Locale('de');
 
@@ -198,6 +196,7 @@ void main() {
     seen.addAll(_shown());
     _expectNoEnglish(seen, const [
       'Roster',
+      'Change avatar',
       'Rooms',
       'Screen',
       'Routines',
@@ -233,38 +232,13 @@ void main() {
       isEmpty,
     );
     _expectGerman(seen, const [
-      'ng_bots_tab_roster',
+      'ng_agents',
       'ng_bots_tab_screen',
       'ng_bots_search',
       'ng_bots_take_over',
       'ng_bots_new_routine',
       'ng_bots_stop_after',
     ], 'the bots screen');
-  });
-
-  test('the Classic More entries are translated in every locale', () async {
-    final english = buildMoreSections(
-      dashboardReachable: true,
-      workspaceAvailable: true,
-      l10n: await loadTestL10n(),
-    ).expand((section) => section.entries).toList();
-    MoreEntry entry(List<MoreEntry> entries, String id) =>
-        entries.singleWhere((e) => e.id == id);
-    for (final locale in AppLocalizations.supportedLocales) {
-      if (locale.languageCode == 'en') continue;
-      final entries = buildMoreSections(
-        dashboardReachable: true,
-        workspaceAvailable: true,
-        l10n: await loadTestL10n(locale),
-      ).expand((section) => section.entries).toList();
-      for (final id in const ['kanban', 'bots']) {
-        expect(
-          entry(entries, id).subtitle,
-          isNot(entry(english, id).subtitle),
-          reason: '$locale $id',
-        );
-      }
-    }
   });
 
   testWidgets('the NextGen More page shows Kanban and Bots in German', (

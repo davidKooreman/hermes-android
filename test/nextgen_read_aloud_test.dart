@@ -92,25 +92,28 @@ void main() {
   }
 
   group('NgReadAloud controller', () {
-    test('read claims the reply, speaks trimmed text, clears on done', () async {
-      final fake = _FakeSpeaker()..gated = true;
-      final controller = NgReadAloud(speaker: fake);
-      addTearDown(controller.dispose);
-      var unavailable = 0;
-      controller.onUnavailable = () => unavailable++;
+    test(
+      'read claims the reply, speaks trimmed text, clears on done',
+      () async {
+        final fake = _FakeSpeaker()..gated = true;
+        final controller = NgReadAloud(speaker: fake);
+        addTearDown(controller.dispose);
+        var unavailable = 0;
+        controller.onUnavailable = () => unavailable++;
 
-      final reading = controller.read('a', '  Hello world  ');
-      await pumpEventQueue();
-      expect(controller.readingKey, 'a');
-      expect(controller.isReading('a'), isTrue);
-      expect(controller.isReading('b'), isFalse);
-      expect(fake.spoken, ['Hello world']);
+        final reading = controller.read('a', '  Hello world  ');
+        await pumpEventQueue();
+        expect(controller.readingKey, 'a');
+        expect(controller.isReading('a'), isTrue);
+        expect(controller.isReading('b'), isFalse);
+        expect(fake.spoken, ['Hello world']);
 
-      fake.gate!.complete(HandsFreeSpeechOutcome.completed);
-      await reading;
-      expect(controller.readingKey, isNull);
-      expect(unavailable, 0);
-    });
+        fake.gate!.complete(HandsFreeSpeechOutcome.completed);
+        await reading;
+        expect(controller.readingKey, isNull);
+        expect(unavailable, 0);
+      },
+    );
 
     test('stop cancels playback and clears the reading reply', () async {
       final fake = _FakeSpeaker()..gated = true;
@@ -150,8 +153,7 @@ void main() {
     });
 
     test('failed playback surfaces unavailable and clears state', () async {
-      final fake = _FakeSpeaker()
-        ..outcome = HandsFreeSpeechOutcome.failed;
+      final fake = _FakeSpeaker()..outcome = HandsFreeSpeechOutcome.failed;
       final controller = NgReadAloud(speaker: fake);
       addTearDown(controller.dispose);
       var unavailable = 0;
@@ -192,14 +194,10 @@ void main() {
       final controller = NgReadAloud(speaker: _FakeSpeaker());
       addTearDown(controller.dispose);
       await controller.read('a', 'hi');
-      final language = ttsCalls.firstWhere(
-        (c) => c.method == 'setLanguage',
-      );
+      final language = ttsCalls.firstWhere((c) => c.method == 'setLanguage');
       expect(language.arguments, 'en-US');
       expect(
-        ttsCalls.any(
-          (c) => c.method == 'setSpeechRate' && c.arguments == 0.48,
-        ),
+        ttsCalls.any((c) => c.method == 'setSpeechRate' && c.arguments == 0.48),
         isTrue,
       );
     });
@@ -274,23 +272,26 @@ void main() {
       expect(controller.readingKey, isNull);
       expect(unavailable, 1);
     });
-    test('a late cancel after the replacement speaks is swallowed once', () async {
-      final controller = NgReadAloud(android: false);
-      addTearDown(controller.dispose);
-      final first = controller.read('a', 'one');
-      await pumpEventQueue();
-      await controller.stop();
-      await first;
-      final second = controller.read('b', 'two');
-      await pumpEventQueue();
-      expect(controller.readingKey, 'b');
-      // The stopped utterance's cancel lands after 'b' already speaks.
-      await emitTtsEvent('speak.onCancel');
-      expect(controller.readingKey, 'b');
-      await emitTtsEvent('speak.onComplete');
-      await second;
-      expect(controller.readingKey, isNull);
-    });
+    test(
+      'a late cancel after the replacement speaks is swallowed once',
+      () async {
+        final controller = NgReadAloud(android: false);
+        addTearDown(controller.dispose);
+        final first = controller.read('a', 'one');
+        await pumpEventQueue();
+        await controller.stop();
+        await first;
+        final second = controller.read('b', 'two');
+        await pumpEventQueue();
+        expect(controller.readingKey, 'b');
+        // The stopped utterance's cancel lands after 'b' already speaks.
+        await emitTtsEvent('speak.onCancel');
+        expect(controller.readingKey, 'b');
+        await emitTtsEvent('speak.onComplete');
+        await second;
+        expect(controller.readingKey, isNull);
+      },
+    );
 
     test('prepare failure recovers on the next read', () async {
       final fake = _FakeSpeaker()..prepareResult = false;
@@ -314,9 +315,7 @@ void main() {
 
     setUp(() {
       clipboard = [];
-      messenger.setMockMethodCallHandler(SystemChannels.platform, (
-        call,
-      ) async {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') {
           clipboard.add(
             (call.arguments as Map<Object?, Object?>)['text'] as String,
@@ -329,9 +328,8 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
 
-    Future<
-      (NgChatController, NextGenGateway, _FakeSpeaker, NgReadAloud)
-    > pumpChat(
+    Future<(NgChatController, NextGenGateway, _FakeSpeaker, NgReadAloud)>
+    pumpChat(
       WidgetTester tester, {
       required List<Map<String, dynamic>> history,
     }) async {
@@ -522,15 +520,11 @@ void main() {
       expect(find.byKey(const Key('markdown-code-block')), findsNWidgets(2));
       expect(find.text('Copy code'), findsNWidgets(2));
 
-      await tester.tap(
-        find.byKey(const Key('markdown-code-block-copy')).first,
-      );
+      await tester.tap(find.byKey(const Key('markdown-code-block-copy')).first);
       await tester.pump();
       expect(clipboard, ['final answer = 42;\n']);
 
-      await tester.tap(
-        find.byKey(const Key('markdown-code-block-copy')).last,
-      );
+      await tester.tap(find.byKey(const Key('markdown-code-block-copy')).last);
       await tester.pump();
       expect(clipboard, ['final answer = 42;\n', 'second block\n']);
       // The whole-reply Copy action is still present alongside Read aloud.
@@ -613,9 +607,7 @@ void main() {
     final writes = <String>[];
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
-        writes.add(
-          (call.arguments as Map<Object?, Object?>)['text'] as String,
-        );
+        writes.add((call.arguments as Map<Object?, Object?>)['text'] as String);
       }
       return null;
     });
@@ -657,9 +649,7 @@ void main() {
     final writes = <String>[];
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') {
-        writes.add(
-          (call.arguments as Map<Object?, Object?>)['text'] as String,
-        );
+        writes.add((call.arguments as Map<Object?, Object?>)['text'] as String);
       }
       return null;
     });

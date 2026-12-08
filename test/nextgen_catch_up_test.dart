@@ -1,16 +1,22 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/services/notification_approval_authority.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
+import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/settings_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/canonical_replay_fixture.dart';
@@ -69,6 +75,12 @@ class _ReplayGateway extends NextGenGateway {
 }
 
 void main() {
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
   group('replay', () {
     test('a complete replay comes back in order, skipping what was seen', () {
       final events = ngParseReplay(
@@ -389,48 +401,79 @@ void main() {
     expect(sink.cancelled, contains(id));
   });
 
-  test('approval buttons route to NextGen only while it runs', () {
-    nextGenEnabled.value = false;
-    expect(
-      routeNotificationAnswerToNextGen(
-        connectionId: 'c1',
-        sessionId: 's1',
-        requestId: 'r1',
-        choice: 'once',
-      ),
-      isFalse,
-    );
-    nextGenEnabled.value = true;
-    addTearDown(() {
-      nextGenEnabled.value = false;
-      nextGenNotificationAnswer.value = null;
-    });
-    expect(
-      routeNotificationAnswerToNextGen(
-        connectionId: 'c1',
-        sessionId: 's1',
-        requestId: 'r1',
-        choice: null,
-      ),
-      isFalse,
-      reason: 'a body tap only opens the chat',
-    );
-    expect(
-      routeNotificationAnswerToNextGen(
-        connectionId: 'c1',
-        sessionId: 's1',
-        requestId: 'r1',
-        choice: 'deny',
-      ),
-      isTrue,
-    );
-    expect(nextGenNotificationAnswer.value?.choice, 'deny');
-  });
+  test(
+    'approval buttons route to NextGen only while it runs and with valid authority',
+    () {
+      final conn = SavedConnection(
+        id: 'c1',
+        label: 'c1',
+        host: 'example.test',
+        port: 443,
+        apiKey: '',
+      );
+      final origin = NotificationApprovalAuthority.origin(conn);
+      final authority = NotificationApprovalAuthority.capture(
+        connection: conn,
+        accountBinding: origin['approvalAccount'],
+        originMutation: origin['approvalMutation'],
+        owner: Object(),
+        ownerIsCurrent: () => true,
+        refresh: () async => true,
+      )!;
+      addTearDown(() {
+        nextGenNotificationAnswer.value = null;
+      });
+      expect(
+        routeNotificationAnswerToNextGen(
+          connectionId: 'c1',
+          sessionId: 's1',
+          requestId: 'r1',
+          choice: null,
+          authority: authority,
+        ),
+        isFalse,
+        reason: 'a body tap only opens the chat',
+      );
+      expect(
+        routeNotificationAnswerToNextGen(
+          connectionId: 'c1',
+          sessionId: 's1',
+          requestId: 'r1',
+          choice: 'deny',
+          authority: null,
+        ),
+        isFalse,
+        reason: 'missing authority proof must be rejected',
+      );
+      expect(
+        routeNotificationAnswerToNextGen(
+          connectionId: 'c1',
+          sessionId: 's1',
+          requestId: 'r1',
+          choice: 'deny',
+          authority: authority,
+        ),
+        isTrue,
+      );
+      expect(nextGenNotificationAnswer.value?.choice, 'deny');
+    },
+  );
 
   testWidgets('notification settings switch kinds and fit a narrow phone', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final conn = _conn();
+    final gateway = NextGenGateway(
+      conn,
+      dashboard: DashboardClient(
+        host: conn.host,
+        port: conn.port,
+        httpClient: MockClient((_) async => http.Response('offline', 503)),
+      ),
+    );
+    addTearDown(gateway.dispose);
     notificationPrefs.value = NotificationPrefs.defaults;
     addTearDown(() => notificationPrefs.value = NotificationPrefs.defaults);
     tester.view.physicalSize = const Size(320, 900);
@@ -438,20 +481,35 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-        home: const MediaQuery(
-          data: MediaQueryData(
-            size: Size(320, 900),
-            textScaler: TextScaler.linear(1.3),
-          ),
-          child: Scaffold(
-            body: SingleChildScrollView(child: NgNotificationSettings()),
+        home: NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [conn],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(320, 900),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(child: NgNotificationSettings()),
+            ),
           ),
         ),
       ),
     );
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(const ValueKey('ng-notify-replies')));
+    final replies = find.byKey(const ValueKey('ng-notify-replies'));
+    await tester.ensureVisible(replies);
+    await tester.tap(replies);
     await tester.pumpAndSettle();
     expect(
       notificationPrefs.value.kindEnabled(HermesNotificationKind.turnDone),
@@ -465,7 +523,9 @@ void main() {
       notificationPrefs.value.kindEnabled(HermesNotificationKind.approval),
       isTrue,
     );
-    await tester.tap(find.byKey(const ValueKey('ng-notify-requests')));
+    final requests = find.byKey(const ValueKey('ng-notify-requests'));
+    await tester.ensureVisible(requests);
+    await tester.tap(requests);
     await tester.pumpAndSettle();
     expect(
       notificationPrefs.value.kindEnabled(HermesNotificationKind.input),

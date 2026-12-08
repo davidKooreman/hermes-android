@@ -19,6 +19,7 @@
 /// See `docs/ANDROID_DAILY_DRIVER_ROADMAP.md` (Phase 1).
 library;
 
+import '../desktop/desktop_os.dart';
 import 'package:flutter/material.dart';
 
 import '../models/hermes_project.dart';
@@ -537,9 +538,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen>
     if (view.support == ProjectsSupport.unsupported) {
       return ErrorState.unsupported(
         title: context.l10n.project_chats_unavailable,
-        message: context
-            .l10n
-            .this_hermes_gateway_does_not_support_opening_a_project_yet,
+        message: (isDesktopOs
+            ? context.l10n
+                  .this_hermes_gateway_does_not_support_opening_a_project_yet_desktop(
+                    desktopDeviceName,
+                  )
+            : context
+                  .l10n
+                  .this_hermes_gateway_does_not_support_opening_a_project_yet),
       );
     }
 

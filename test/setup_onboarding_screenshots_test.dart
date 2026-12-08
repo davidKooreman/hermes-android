@@ -58,40 +58,35 @@ Future<void> _loadFonts() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  tearDown(() => nextGenEnabled.value = false);
 
-  for (final classic in [false, true]) {
-    for (final brightness in Brightness.values) {
-      for (final (size, scale, label) in [
-        (const Size(393, 852), 1.0, 'phone'),
-        (const Size(320, 568), 2.0, 'small-phone-2x-text'),
-        (const Size(1280, 860), 1.0, 'desktop'),
-      ]) {
-        final name =
-            '${classic ? 'classic' : 'nextgen'}-${brightness.name}-$label';
-        testWidgets('setup capture $name', (tester) async {
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          // Real shadows and no debug banner for the capture; restored
-          // before the binding checks its debug invariants.
-          debugDisableShadows = false;
-          WidgetsApp.debugAllowBannerOverride = false;
-          try {
-            await _capture(tester, classic, brightness, size, name);
-          } finally {
-            await tester.pumpWidget(const SizedBox.shrink());
-            debugDisableShadows = true;
-            WidgetsApp.debugAllowBannerOverride = true;
-          }
-        });
-      }
+  for (final brightness in Brightness.values) {
+    for (final (size, scale, label) in [
+      (const Size(393, 852), 1.0, 'phone'),
+      (const Size(320, 568), 2.0, 'small-phone-2x-text'),
+      (const Size(1280, 860), 1.0, 'desktop'),
+    ]) {
+      final name = 'nextgen-${brightness.name}-$label';
+      testWidgets('setup capture $name', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        // Real shadows and no debug banner for the capture; restored
+        // before the binding checks its debug invariants.
+        debugDisableShadows = false;
+        WidgetsApp.debugAllowBannerOverride = false;
+        try {
+          await _capture(tester, brightness, size, name);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          debugDisableShadows = true;
+          WidgetsApp.debugAllowBannerOverride = true;
+        }
+      });
     }
   }
 }
 
 Future<void> _capture(
   WidgetTester tester,
-  bool classic,
   Brightness brightness,
   Size size,
   String name,
@@ -99,16 +94,13 @@ Future<void> _capture(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  // A fresh install for NextGen; a saved Classic choice otherwise.
   SharedPreferences.setMockInitialValues({
-    if (classic) NextGenPreferences.enabledKey: false,
     NextGenPreferences.themeModeKey: brightness.name,
     'theme_mode': brightness.name,
   });
   HermesSignInVault.resetForTesting(MemorySignInSecretStore());
   final prefs = await SharedPreferences.getInstance();
   NextGenPreferences.load(prefs);
-  expect(nextGenEnabled.value, !classic);
   await tester.runAsync(_loadFonts);
   await tester.pumpWidget(
     RepaintBoundary(

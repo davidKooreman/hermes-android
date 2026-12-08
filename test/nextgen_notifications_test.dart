@@ -60,7 +60,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     // Landing first, then explicitly open the notification fixture's chat.
     expect(find.byKey(const Key('ng-brand-new-chat')), findsOneWidget);
-    nextGenOpenRequest.value = (connectionId: 'c1', sessionId: 's1');
+    nextGenOpenRequest.value = (
+      connectionId: 'c1',
+      sessionId: 's1',
+      profile: null,
+      hasProfile: false,
+      accountBinding: null,
+      originMutation: null,
+    );
     await tester.pump(const Duration(milliseconds: 300));
   }
 

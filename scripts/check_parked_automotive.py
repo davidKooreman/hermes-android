@@ -14,6 +14,21 @@ PLAY_PACKAGE = 'com.hermesagent.hermes_android'
 PREVIEW_PACKAGE = PLAY_PACKAGE + '.automotive.preview'
 ACTIVITY = PLAY_PACKAGE + '.MainActivity'
 CAR_FEATURE = 'android.hardware.type.automotive'
+PHONE_USE_PERMISSIONS = frozenset({
+    'android.permission.READ_CALENDAR',
+    'android.permission.READ_CONTACTS',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'com.android.alarm.permission.SET_ALARM',
+})
+PHONE_USE_SERVICES = frozenset({
+    'com.hermesagent.ares.phoneuse.PhoneAccessibilityService',
+    'com.hermesagent.ares.phoneuse.PhoneNotificationListener',
+})
+PHONE_USE_BIND_PERMISSIONS = frozenset({
+    'android.permission.BIND_ACCESSIBILITY_SERVICE',
+    'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+})
 
 
 def require(ok, message):
@@ -34,13 +49,20 @@ def check_manifest(root, *, play=False):
     require(A + 'appCategory' not in app.attrib, 'no claimed parked app category')
     for elt in root.iter():
         name = elt.get(A + 'name', '')
+        perm = elt.get(A + 'permission', '')
         require(name not in {
             'android.permission.RECORD_AUDIO', 'android.permission.POST_NOTIFICATIONS',
             'android.permission.REQUEST_INSTALL_PACKAGES', 'com.android.automotive', 'distractionOptimized',
             'android.media.browse.MediaBrowserService',
             'android.intent.category.CAR_LAUNCHER', 'androidx.car.app.CarAppService',
-        } and not name.startswith(('com.google.android.gms.car.', 'androidx.car.app.category.')),
-            f'unexpected manifest entry: {name}')
+            'android.accessibilityservice.AccessibilityService',
+            'android.service.notification.NotificationListenerService',
+            *PHONE_USE_PERMISSIONS,
+            *PHONE_USE_SERVICES,
+            *PHONE_USE_BIND_PERMISSIONS,
+        } and perm not in PHONE_USE_BIND_PERMISSIONS
+            and not name.startswith(('com.google.android.gms.car.', 'androidx.car.app.category.')),
+            f'unexpected manifest entry: {name or perm}')
         require(not name.endswith('.AutoMessageReceiver'), 'phone reply receiver present')
         require(not any(a.endswith('.update_provider') for a in elt.get(A + 'authorities', '').split(';')),
                 'APK updater present')

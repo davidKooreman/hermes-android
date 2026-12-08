@@ -216,6 +216,15 @@ _withKeyboard(
       await tester.pump(const Duration(milliseconds: 300));
       expect(_row('t_1'), findsOneWidget);
     }
+    // The tap above leaves the field's OWN selection handle in the overlay,
+    // and where it lands depends on layout. Hide it so this measures whether
+    // anything else (the dock, Kanban rows) covers the field.
+    tester
+        .state<EditableTextState>(
+          find.descendant(of: field, matching: find.byType(EditableText)),
+        )
+        .hideToolbar();
+    await tester.pump();
     final reachable = field.hitTestable().evaluate().isNotEmpty;
     var typed = false;
     if (reachable) {

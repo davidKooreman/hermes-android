@@ -93,6 +93,21 @@ class NativeCiConfigurationTest(unittest.TestCase):
             self.assertIn(f"build/{module}/reports/tests/testDebugUnitTest", workflow)
             self.assertIn(f"build/{module}/test-results/testDebugUnitTest", workflow)
 
+    def test_ci_exercises_play_phone_notification_actions(self):
+        import base64
+        workflow = (ROOT / ".github/workflows/native-server.yml").read_text()
+        step = workflow.split("name: Run Play phone notification actions without Android Auto\n", 1)[1]
+        step = step.split("      - name:", 1)[0]
+        self.assertIn("ARES_PLAY_BUILD: 'true'", step)
+        self.assertIn(":app:testDebugUnitTest", step)
+        self.assertIn("--tests com.hermesagent.hermes_android.HermesAutoNotificationsTest", step)
+        define_match = re.search(r"-Pdart-defines=([A-Za-z0-9+/=]+)", step)
+        assert define_match is not None, "Play native test needs the matching Dart define"
+        define = define_match.group(1)
+        self.assertEqual(base64.b64decode(define).decode(), "ARES_PLAY_BUILD=true")
+        self.assertIn("build/native-default", workflow)
+        self.assertIn("cp -R build/app/test-results/testDebugUnitTest build/native-default/app", workflow)
+
     def test_app_and_tts_share_one_robolectric_version(self):
         properties = dict(
             line.split("=", 1)

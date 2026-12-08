@@ -1,0 +1,3 @@
+Ares 5.1.1 fixes links in replies.
+- File links now open inside Ares instead of asking for another app.
+- Email and phone links open in your mail and phone apps.

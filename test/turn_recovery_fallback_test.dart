@@ -121,8 +121,7 @@ void main() {
       expect(
         turnRecoveryFailureIsStockGateway(
           const GatewayTurnCoordinatorException(
-            GatewayTurnCoordinatorFailure
-                .unsupportedCapabilityWithPendingTurns,
+            GatewayTurnCoordinatorFailure.unsupportedCapabilityWithPendingTurns,
             stockGateway: true,
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/settings_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -19,7 +20,7 @@ Future<SharedPreferences> _openOfflineSettings(WidgetTester tester) async {
   await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
   await tester.pumpAndSettle();
   unawaited(
-    Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+    Navigator.of(tester.element(find.byType(NextGenHome))).push<void>(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
           connection: SavedConnection(

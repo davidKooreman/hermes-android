@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/auto_messaging_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/mobile_push_service.dart';
@@ -189,228 +188,197 @@ void main() {
   });
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    for (final ng in [false, true]) {
-      final layout = ng ? 'NextGen' : 'Classic';
-      final variant = TargetPlatformVariant.only(platform);
+    final variant = TargetPlatformVariant.only(platform);
 
-      Future<
-        ({
-          ConnectionManager manager,
-          List<(String, String)> lookups,
-          RecordingTurnNotificationSink sink,
-        })
-      >
-      mount(WidgetTester t, {NotificationResponse? launch}) async {
-        final manager = await _manager();
-        nextGenEnabled.value = ng;
-        notificationPrefs.value = NotificationPrefs.defaults;
-        final sink = RecordingTurnNotificationSink()
-          ..initialLaunchResponse = launch;
-        final lookups = <(String, String)>[];
-        addTearDown(() {
-          nextGenEnabled.value = false;
-          nextGenOpenRequest.value = null;
-          notificationResponseHandler = null;
-        });
-        await t.pumpWidget(
-          HermesApp(
-            connManager: manager,
-            notifications: TurnNotificationService(sink: sink),
-            mobilePush: MobilePushService(supported: false),
-            testNotificationSessionLookup: (c, id) async {
-              lookups.add((c.id, id));
-              return Session.fromJson({
-                'id': id,
-                'title': 'Notification chat',
-                'source': 'mobile',
-              });
-            },
-          ),
-        );
-        await _settle(t);
-        return (manager: manager, lookups: lookups, sink: sink);
-      }
-
-      void expectOpened(
-        WidgetTester t,
+    Future<
+      ({
         ConnectionManager manager,
         List<(String, String)> lookups,
-      ) {
-        if (ng) {
-          // NextGen switched to the notification's gateway and opened the
-          // chat, not the last-used gateway's last chat.
-          expect(NextGenPreferences.currentConnectionId(manager.prefs), 'beta');
-          expect(
-            NextGenPreferences.lastSession(manager.prefs, 'beta'),
-            'beta-chat',
-          );
-          expect(nextGenOpenRequest.value, isNull, reason: 'consumed once');
-        } else {
-          expect(lookups, [('beta', 'beta-chat')]);
-          final page = t.widget<ChatScreen>(find.byType(ChatScreen).last);
-          expect(page.connection.id, 'beta');
-          expect(page.session.id, 'beta-chat');
-        }
-      }
-
-      Future<void> unmount(WidgetTester t) async {
-        await t.pumpWidget(const SizedBox());
-        await t.pump(const Duration(seconds: 45));
-      }
-
-      testWidgets(
-        '$layout cold start opens the launch notification chat on its own gateway',
-        (t) async {
-          final f = await mount(t, launch: _tap('beta', 'beta-chat'));
-          expect(f.sink.initializeCount, greaterThan(0));
-          expectOpened(t, f.manager, f.lookups);
-          await unmount(t);
-        },
-        variant: variant,
+        RecordingTurnNotificationSink sink,
+      })
+    >
+    mount(WidgetTester t, {NotificationResponse? launch}) async {
+      final manager = await _manager();
+      notificationPrefs.value = NotificationPrefs.defaults;
+      final sink = RecordingTurnNotificationSink()
+        ..initialLaunchResponse = launch;
+      final lookups = <(String, String)>[];
+      addTearDown(() {
+        nextGenOpenRequest.value = null;
+        notificationResponseHandler = null;
+      });
+      await t.pumpWidget(
+        HermesApp(
+          connManager: manager,
+          notifications: TurnNotificationService(sink: sink),
+          mobilePush: MobilePushService(supported: false),
+          testNotificationSessionLookup: (c, id) async {
+            lookups.add((c.id, id));
+            return Session.fromJson({
+              'id': id,
+              'title': 'Notification chat',
+              'source': 'mobile',
+            });
+          },
+        ),
       );
-
-      testWidgets(
-        '$layout warm tap opens the chat instead of the last-open one',
-        (t) async {
-          final f = await mount(t);
-          // Delivered by the platform while the app was in the background.
-          for (final state in [
-            AppLifecycleState.inactive,
-            AppLifecycleState.hidden,
-            AppLifecycleState.paused,
-          ]) {
-            t.binding.handleAppLifecycleStateChanged(state);
-          }
-          await t.pump();
-          notificationResponseHandler!(_tap('beta', 'beta-chat'));
-          await t.pump();
-          expect(find.byType(ChatScreen), findsNothing, reason: 'deferred');
-          for (final state in [
-            AppLifecycleState.hidden,
-            AppLifecycleState.inactive,
-            AppLifecycleState.resumed,
-          ]) {
-            t.binding.handleAppLifecycleStateChanged(state);
-          }
-          await _settle(t);
-          expectOpened(t, f.manager, f.lookups);
-          await unmount(t);
-        },
-        variant: variant,
-      );
-
-      testWidgets(
-        '$layout tap for a removed connection explains instead of opening',
-        (t) async {
-          final f = await mount(t);
-          notificationResponseHandler!(_tap('removed', 'beta-chat'));
-          await _settle(t);
-          expect(
-            find.text(AppLocalizationsEn().notification_connection_missing),
-            findsOneWidget,
-          );
-          expect(f.lookups, isEmpty);
-          expect(find.byType(ChatScreen), findsNothing);
-          expect(nextGenOpenRequest.value, isNull);
-          expect(
-            NextGenPreferences.currentConnectionId(f.manager.prefs),
-            'alpha',
-          );
-          await unmount(t);
-        },
-        variant: variant,
-      );
+      await _settle(t);
+      return (manager: manager, lookups: lookups, sink: sink);
     }
-  }
 
-  for (final ng in [false, true]) {
-    final layout = ng ? 'NextGen' : 'Classic';
+    void expectOpened(ConnectionManager manager) {
+      // NextGen switched to the notification's gateway and opened the
+      // chat, not the last-used gateway's last chat.
+      expect(NextGenPreferences.currentConnectionId(manager.prefs), 'beta');
+      expect(
+        NextGenPreferences.lastSession(manager.prefs, 'beta'),
+        'beta-chat',
+      );
+      expect(nextGenOpenRequest.value, isNull, reason: 'consumed once');
+    }
+
+    Future<void> unmount(WidgetTester t) async {
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 45));
+    }
+
     testWidgets(
-      '$layout Android conversation tap claimed before the first frame opens its chat',
+      'NextGen cold start opens the launch notification chat on its own gateway',
       (t) async {
-        final manager = await _manager();
-        nextGenEnabled.value = ng;
-        notificationPrefs.value = NotificationPrefs.defaults;
-        final beta = manager.getConnections().singleWhere(
-          (c) => c.id == 'beta',
-        );
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        final native = <String>[];
-        var claimed = false;
-        messenger.setMockMethodCallHandler(AutoMessagingService.platform, (
-          call,
-        ) async {
-          native.add(call.method);
-          switch (call.method) {
-            case 'claim':
-              if (claimed) return null;
-              claimed = true;
-              return {
-                'token': 'token',
-                'connectionId': 'beta',
-                'sessionId': 'beta-chat',
-                'binding': MobilePushService.binding(beta),
-                'kind': 'open',
-                'text': '',
-              };
-            case 'current':
-              return true;
-          }
-          return null;
-        });
-        // A NextGen turn running elsewhere must not swallow an open.
-        nextGenTurnActive.value = true;
-        addTearDown(() {
-          nextGenEnabled.value = false;
-          nextGenOpenRequest.value = null;
-          nextGenTurnActive.value = false;
-          notificationResponseHandler = null;
-          AutoMessagingService.debugOwnerAvailable = false;
-          messenger.setMockMethodCallHandler(
-            AutoMessagingService.platform,
-            null,
-          );
-        });
-        final lookups = <(String, String)>[];
-        await t.pumpWidget(
-          HermesApp(
-            connManager: manager,
-            notifications: TurnNotificationService(
-              sink: RecordingTurnNotificationSink(),
-            ),
-            mobilePush: MobilePushService(supported: false),
-            testNotificationSessionLookup: (c, id) async {
-              lookups.add((c.id, id));
-              return Session.fromJson({
-                'id': id,
-                'title': 'Notification chat',
-                'source': 'mobile',
-              });
-            },
-          ),
-        );
-        await _settle(t);
-        expect(native, containsAllInOrder(['claim', 'current', 'finish']));
-        if (ng) {
-          expect(NextGenPreferences.currentConnectionId(manager.prefs), 'beta');
-          expect(
-            NextGenPreferences.lastSession(manager.prefs, 'beta'),
-            'beta-chat',
-          );
-        } else {
-          expect(lookups, [('beta', 'beta-chat')]);
-          final page = t.widget<ChatScreen>(find.byType(ChatScreen).last);
-          expect(page.connection.id, 'beta');
-          expect(page.session.id, 'beta-chat');
-        }
-        nextGenTurnActive.value = false;
-        await t.pumpWidget(const SizedBox());
-        await t.pump(const Duration(seconds: 45));
+        final f = await mount(t, launch: _tap('beta', 'beta-chat'));
+        expect(f.sink.initializeCount, greaterThan(0));
+        expectOpened(f.manager);
+        await unmount(t);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      variant: variant,
+    );
+
+    testWidgets(
+      'NextGen warm tap opens the chat instead of the last-open one',
+      (t) async {
+        final f = await mount(t);
+        // Delivered by the platform while the app was in the background.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          t.binding.handleAppLifecycleStateChanged(state);
+        }
+        await t.pump();
+        notificationResponseHandler!(_tap('beta', 'beta-chat'));
+        await t.pump();
+        expect(
+          NextGenPreferences.currentConnectionId(f.manager.prefs),
+          'alpha',
+          reason: 'deferred',
+        );
+        expect(nextGenOpenRequest.value, isNull, reason: 'deferred');
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          t.binding.handleAppLifecycleStateChanged(state);
+        }
+        await _settle(t);
+        expectOpened(f.manager);
+        await unmount(t);
+      },
+      variant: variant,
+    );
+
+    testWidgets(
+      'NextGen tap for a removed connection explains instead of opening',
+      (t) async {
+        final f = await mount(t);
+        notificationResponseHandler!(_tap('removed', 'beta-chat'));
+        await _settle(t);
+        expect(
+          find.text(AppLocalizationsEn().notification_connection_missing),
+          findsOneWidget,
+        );
+        expect(f.lookups, isEmpty);
+        expect(nextGenOpenRequest.value, isNull);
+        expect(
+          NextGenPreferences.currentConnectionId(f.manager.prefs),
+          'alpha',
+        );
+        await unmount(t);
+      },
+      variant: variant,
     );
   }
+
+  testWidgets(
+    'NextGen Android conversation tap claimed before the first frame opens its chat',
+    (t) async {
+      final manager = await _manager();
+      notificationPrefs.value = NotificationPrefs.defaults;
+      final beta = manager.getConnections().singleWhere((c) => c.id == 'beta');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final native = <String>[];
+      var claimed = false;
+      messenger.setMockMethodCallHandler(AutoMessagingService.platform, (
+        call,
+      ) async {
+        native.add(call.method);
+        switch (call.method) {
+          case 'claim':
+            if (claimed) return null;
+            claimed = true;
+            return {
+              'token': 'token',
+              'connectionId': 'beta',
+              'sessionId': 'beta-chat',
+              'binding': MobilePushService.binding(beta),
+              'kind': 'open',
+              'text': '',
+            };
+          case 'current':
+            return true;
+        }
+        return null;
+      });
+      // A NextGen turn running elsewhere must not swallow an open.
+      nextGenTurnActive.value = true;
+      addTearDown(() {
+        nextGenOpenRequest.value = null;
+        nextGenTurnActive.value = false;
+        notificationResponseHandler = null;
+        AutoMessagingService.debugOwnerAvailable = false;
+        messenger.setMockMethodCallHandler(AutoMessagingService.platform, null);
+      });
+      await t.pumpWidget(
+        HermesApp(
+          connManager: manager,
+          notifications: TurnNotificationService(
+            sink: RecordingTurnNotificationSink(),
+          ),
+          mobilePush: MobilePushService(supported: false),
+          testNotificationSessionLookup: (c, id) async {
+            return Session.fromJson({
+              'id': id,
+              'title': 'Notification chat',
+              'source': 'mobile',
+            });
+          },
+        ),
+      );
+      await _settle(t);
+      expect(native, containsAllInOrder(['claim', 'current', 'finish']));
+      expect(NextGenPreferences.currentConnectionId(manager.prefs), 'beta');
+      expect(
+        NextGenPreferences.lastSession(manager.prefs, 'beta'),
+        'beta-chat',
+      );
+      nextGenTurnActive.value = false;
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 45));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }
 
 class _OrderedSink extends RecordingTurnNotificationSink {

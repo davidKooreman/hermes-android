@@ -1,0 +1,6 @@
+Ares 5.2.0 adds a new Agents menu and restyles the model picker and context meter.
+- Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, and a tap opens its chat.
+- The model picker wheel has raised keys, shows five models at a time and can search every model.
+- Widgets in replies now run live in the chat.
+- The context meter is a thicker starfield bar.
+- Skate, a one-button game, is under More.

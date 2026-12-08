@@ -7,7 +7,7 @@ import '../models/gateway_insight.dart';
 import '../utils/android_prompt_context.dart';
 import 'connection_manager.dart';
 import 'desktop_gateway_client.dart';
-import 'tls_client_factory.dart';
+import 'tailnet_runtime.dart';
 
 enum TaskHistoryProblem {
   invalidReference,
@@ -95,9 +95,9 @@ class DashboardTaskHistory implements TaskHistorySource {
         customHeaders: connection.customHeaders,
         httpClient: _TaskHistoryHttpClient(
           httpClient ??
-              const TlsClientFactory().createRestClient(
-                connection.clientCertificate,
-              ),
+              TailnetRuntime.factoryForConnection(
+                connection,
+              ).createRestClient(connection.clientCertificate),
         ),
       ),
       profile: connection.gatewayProfile,

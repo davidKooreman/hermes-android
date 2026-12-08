@@ -1,14 +1,12 @@
-// Widget harness for GPT-Live in both layouts: the real VoiceLiveEngine over
-// a fake LiveConversation, mounted in Classic's ChatScreen and NextGen's
-// NgChatView. No WebRTC plugin, no gateway socket, no network.
+// Widget harness for GPT-Live in NextGen: the real VoiceLiveEngine over
+// a fake LiveConversation, mounted in NextGen's NgChatView. No WebRTC plugin,
+// no gateway socket, no network.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/controllers/hands_free_conversation_controller.dart'
     show HandsFreeSpeechOutcome;
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/gateway_wake_word.dart';
 import 'package:hermes_android/core/services/gpt_live_conversation.dart';
@@ -23,10 +21,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'fake_voice_composer_adapter.dart';
 
 /// A live conversation that only records what the engine asked of it.
 class HarnessConversation implements LiveConversation {
@@ -165,16 +160,6 @@ class HarnessGateway extends NextGenGateway {
   }) async => throw StateError('not connected');
 }
 
-class _NotFoundHttp extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
-      http.StreamedResponse(
-        Stream.value(utf8.encode('{}')),
-        404,
-        headers: {'content-type': 'application/json'},
-      );
-}
-
 SavedConnection harnessNextGenConnection({String id = 'c1'}) => SavedConnection(
   id: id,
   label: 'Home',
@@ -185,87 +170,6 @@ SavedConnection harnessNextGenConnection({String id = 'c1'}) => SavedConnection(
   singleLogin: true,
   signInMethod: 'none',
 );
-
-final harnessClassicConnection = SavedConnection(
-  id: 'voice-fixture',
-  label: 'Voice fixture',
-  host: 'voice.fixture',
-  port: 8642,
-  apiKey: 'synthetic-key',
-);
-
-/// One Classic chat's live-voice seams. Keep the instance across re-pumps
-/// (for example `active: false`) so the State sees the same collaborators.
-class ClassicLiveFixture {
-  ClassicLiveFixture({HarnessConversation? conversation})
-    : conversation = conversation ?? HarnessConversation();
-
-  final HarnessConversation conversation;
-  final transport = HarnessLiveTransport();
-
-  /// The chained dictation microphone; untouched while GPT-Live is the mode.
-  final dictation = FakeVoiceComposerAdapter();
-  late final mode = VoiceLiveModeController(
-    connectionId: harnessClassicConnection.id,
-    transport: transport,
-    registerShared: false,
-  );
-  VoiceLiveEngine? engine;
-
-  /// One conversation per engine a view created, in order: every chat view
-  /// (and every rebind) owns its own session, as in production. The first
-  /// is [conversation].
-  final conversations = <HarnessConversation>[];
-
-  VoiceLiveEngine engineFactory(GptLiveTransport transport) {
-    final session = conversations.isEmpty
-        ? conversation
-        : HarnessConversation();
-    conversations.add(session);
-    return engine = VoiceLiveEngine(transport: transport, session: session);
-  }
-
-  /// [wake] overrides the gateway's wake-word controller; [saved] is what a
-  /// wake phrase of another profile is routed among; [connection] is the
-  /// chat's owner (the fixture connection by default).
-  Widget app({
-    bool active = true,
-    GlobalKey<NavigatorState>? navigatorKey,
-    String sessionId = 'voice-session',
-    GatewayWakeWordController? wake,
-    List<SavedConnection>? saved,
-    SavedConnection? connection,
-  }) => MaterialApp(
-    navigatorKey: navigatorKey,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: ChatScreen(
-      active: active,
-      connection: connection ?? harnessClassicConnection,
-      testWakeController: wake,
-      testSavedConnections: saved == null ? null : () async => saved,
-      session: Session(
-        id: sessionId,
-        title: 'Voice chat',
-        model: 'fixture-model',
-        source: 'test',
-        messageCount: 0,
-        isActive: true,
-        preview: '',
-        startedAt: 1,
-      ),
-      testApiClient: ApiClient(
-        baseUrl: 'http://voice.fixture',
-        apiKey: 'synthetic-key',
-        httpClient: _NotFoundHttp(),
-      ),
-      testVoiceComposerAdapter: dictation,
-      testVoiceReplySpeaker: HarnessReplySpeaker(),
-      testVoiceLiveMode: mode,
-      testVoiceLiveEngineFactory: engineFactory,
-    ),
-  );
-}
 
 /// A wake-word controller whose gateway is a script: the host arms on its
 /// own microphone (no client capture) and the test delivers `wake.detected`.

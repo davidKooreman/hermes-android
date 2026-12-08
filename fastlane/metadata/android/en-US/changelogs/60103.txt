@@ -1,0 +1,6 @@
+Ares 5.1.0 is NextGen only: Classic mode has been removed.
+- New model picker wheel: choose a provider, then a model.
+- Taller thinking-effort slider with an animated starfield.
+- Notification settings on one tidy page, with server push through the Hermes Mobile connector.
+- Generation speed and context use shown beside the composer.
+- Sign-in, dictation and certificate fixes.

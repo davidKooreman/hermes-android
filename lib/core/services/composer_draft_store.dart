@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import 'server_profile_switcher.dart';
+
 /// An unavailable read is not evidence that a draft is absent. Keep provider
 /// details out of this public error, including paths and stored values.
 class ComposerDraftReadException implements Exception {
@@ -44,15 +46,15 @@ class ComposerDraftHandle {
   /// The composer that held this lease is gone. Its text may now move on.
   void release() => ComposerDraftStore._live.remove(this);
 
-  Future<bool> ownsLease() => ComposerDraftStore._serialized(
-    (prefs) async =>
-        ComposerDraftStore._owners[ComposerDraftStore._resolve(
+  Future<bool> ownsLease() => ComposerDraftStore._serialized((prefs) async {
+    await ComposerDraftStore._ensureLegacyMigrated(prefs, connectionId);
+    return ComposerDraftStore._owners[ComposerDraftStore._resolve(
           prefs,
           connectionId,
           sessionId,
         )] ==
-        _owner,
-  ).catchError((Object _) => false);
+        _owner;
+  }).catchError((Object _) => false);
 
   /// Transfer only a participating lease after a verified durable alias. This
   /// does not manufacture user intent or reclaim an unrelated newer writer.
@@ -62,6 +64,7 @@ class ComposerDraftHandle {
     required bool Function() isCurrent,
   }) => ComposerDraftStore._serialized((prefs) async {
     if (!isCurrent()) return;
+    await ComposerDraftStore._ensureLegacyMigrated(prefs, connectionId);
     final key = ComposerDraftStore._resolve(prefs, connectionId, sessionId);
     final canonical = ComposerDraftStore._resolve(
       prefs,
@@ -101,6 +104,151 @@ abstract final class ComposerDraftStore {
   static const _recoveryPrefix = 'composer_draft_recovery';
   static const _heldPrefix = 'client_held_queue';
   static const _newChatPrefix = 'composer_new_chat_draft';
+  static const _legacyOwnerPrefix = 'composer_draft_legacy_owner';
+  static const _defaultProfileOwner = '__default__';
+  static const _savedConnectionsKey = 'saved_connections';
+
+  /// Storage scope key for `(connectionId, profile)`.
+  static String scopeId(String connectionId, {String? profile}) =>
+      connectionProfileScopeKey(connectionId, profile);
+
+  static String _baseConnectionId(String storageConnectionId) {
+    final idx = storageConnectionId.indexOf('::profile:');
+    return idx < 0
+        ? storageConnectionId
+        : storageConnectionId.substring(0, idx);
+  }
+
+  static String _legacyOwnerKey(String baseConnectionId) =>
+      '$_legacyOwnerPrefix.${base64Url.encode(utf8.encode(baseConnectionId)).replaceAll('=', '')}';
+
+  static String _rekey(String prefix, String connectionId, String sessionId) {
+    final namespace = base64Url
+        .encode(utf8.encode('$connectionId\u0000$sessionId'))
+        .replaceAll('=', '');
+    return '$prefix.$namespace';
+  }
+
+  /// One-owner migration of pre-upgrade raw-`connectionId` drafts, aliases,
+  /// written markers, recovery proofs, held prompts, and new-chat pointers to
+  /// the saved pre-switch [ownerProfile]. Never copies ambiguously into other
+  /// profiles; runs at most once per connection.
+  static Future<void> migrateLegacyConnectionDrafts({
+    required String connectionId,
+    required String? ownerProfile,
+  }) async {
+    try {
+      await _serialized((prefs) async {
+        await prefs.reload();
+        await _migrateLegacyInPrefs(
+          prefs,
+          _baseConnectionId(connectionId),
+          explicitOwner: normalizeServerProfile(ownerProfile),
+          hasExplicitOwner: true,
+        );
+      });
+    } catch (_) {
+      // Best-effort; never block profile switching.
+    }
+  }
+
+  static Future<void> _ensureLegacyMigrated(
+    SharedPreferences prefs,
+    String storageConnectionId,
+  ) async {
+    final baseId = _baseConnectionId(storageConnectionId);
+    if (prefs.getString(_legacyOwnerKey(baseId)) != null) return;
+    await _migrateLegacyInPrefs(prefs, baseId, hasExplicitOwner: false);
+  }
+
+  static Future<void> _migrateLegacyInPrefs(
+    SharedPreferences prefs,
+    String baseId, {
+    String? explicitOwner,
+    required bool hasExplicitOwner,
+  }) async {
+    final ownerKey = _legacyOwnerKey(baseId);
+    if (prefs.getString(ownerKey) != null) return;
+    String? ownerProfile;
+    if (hasExplicitOwner) {
+      ownerProfile = explicitOwner;
+    } else {
+      final rawConnections = prefs.getStringList(_savedConnectionsKey);
+      if (rawConnections == null) return;
+      var found = false;
+      for (final raw in rawConnections) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map && decoded['id'] == baseId) {
+            ownerProfile = normalizeServerProfile(
+              decoded['gateway_profile'] as String?,
+            );
+            found = true;
+            break;
+          }
+        } catch (_) {
+          // Ignore malformed connection rows.
+        }
+      }
+      if (!found) return;
+    }
+    if (ownerProfile == null) {
+      await prefs.setString(ownerKey, _defaultProfileOwner);
+      return;
+    }
+    final targetScope = connectionProfileScopeKey(baseId, ownerProfile);
+    final rawMarker = '$baseId\u0000';
+    for (final key in prefs.getKeys().toList()) {
+      if (key.startsWith('$_newChatPrefix.')) {
+        final decoded = _decode(key, _newChatPrefix);
+        if (decoded != null &&
+            (decoded == baseId || decoded.startsWith(rawMarker))) {
+          final suffix = decoded == baseId
+              ? ''
+              : decoded.substring(baseId.length);
+          final newKey =
+              '$_newChatPrefix.${base64Url.encode(utf8.encode('$targetScope$suffix')).replaceAll('=', '')}';
+          final existing = prefs.getString(key);
+          if (existing != null && !prefs.containsKey(newKey)) {
+            await prefs.setString(newKey, existing);
+          }
+          await prefs.remove(key);
+        }
+        continue;
+      }
+      final prefix = key.startsWith('$_prefix.')
+          ? _prefix
+          : key.startsWith('$_aliasPrefix.')
+          ? _aliasPrefix
+          : key.startsWith('$_writtenPrefix.')
+          ? _writtenPrefix
+          : key.startsWith('$_recoveryPrefix.')
+          ? _recoveryPrefix
+          : key.startsWith('$_heldPrefix.')
+          ? _heldPrefix
+          : null;
+      if (prefix == null) continue;
+      final decoded = _decode(key, prefix);
+      if (decoded == null || !decoded.startsWith(rawMarker)) continue;
+      final sessionId = decoded.substring(rawMarker.length);
+      final newKey = _rekey(prefix, targetScope, sessionId);
+      if (!prefs.containsKey(newKey)) {
+        if (prefix == _writtenPrefix) {
+          final flag = prefs.getBool(key);
+          if (flag != null) await prefs.setBool(newKey, flag);
+        } else {
+          final val = prefs.getString(key);
+          if (val != null) await prefs.setString(newKey, val);
+        }
+      }
+      await prefs.remove(key);
+      if (prefix == _prefix && _owners.containsKey(key)) {
+        _owners[newKey] ??= _owners[key]!;
+        _owners.remove(key);
+      }
+    }
+    await prefs.setString(ownerKey, ownerProfile);
+  }
 
   // The slash disambiguates this client-only namespace from a server ID.
   static String newLocalKey() => 'local-draft/${const Uuid().v4()}';
@@ -170,12 +318,14 @@ abstract final class ComposerDraftStore {
 
   static ComposerDraftHandle open({
     required String connectionId,
+    String? profile,
     required String sessionId,
     String? recoveryScope,
     bool deviceLocal = false,
   }) {
+    final storageId = scopeId(connectionId, profile: profile);
     final handle = ComposerDraftHandle._(
-      connectionId,
+      storageId,
       sessionId,
       ++_nextOwner,
       recoveryScope,
@@ -188,6 +338,7 @@ abstract final class ComposerDraftStore {
 
   static void _claim(ComposerDraftHandle handle) {
     _serialized((prefs) async {
+      await _ensureLegacyMigrated(prefs, handle.connectionId);
       _owners[_resolve(prefs, handle.connectionId, handle.sessionId)] =
           handle._owner;
     }).ignore();
@@ -198,10 +349,12 @@ abstract final class ComposerDraftStore {
   /// This shares the same physical queue and writer ownership as normal saves.
   static Future<void> bind({
     required String connectionId,
+    String? profile,
     required String localSessionId,
     required String storedSessionId,
     bool Function()? isCurrent,
   }) async {
+    final storageId = scopeId(connectionId, profile: profile);
     try {
       await _serialized((prefs) async {
         // Activity/WAL reloads can roll back the speculative cache during a
@@ -209,8 +362,9 @@ abstract final class ComposerDraftStore {
         // canonical value and clear marker before migrating.
         await prefs.reload();
         if (isCurrent?.call() == false) return;
-        final local = _resolve(prefs, connectionId, localSessionId);
-        final stored = _resolve(prefs, connectionId, storedSessionId);
+        await _ensureLegacyMigrated(prefs, storageId);
+        final local = _resolve(prefs, storageId, localSessionId);
+        final stored = _resolve(prefs, storageId, storedSessionId);
         if (local == stored) return;
         final targetMarker = _writtenKey(stored);
         final aliasKey = _aliasKey(local);
@@ -273,15 +427,18 @@ abstract final class ComposerDraftStore {
   /// [ComposerDraftReadException] if storage or alias resolution is unavailable.
   static Future<String?> read({
     required String connectionId,
+    String? profile,
     required String sessionId,
     String? expectedScope,
   }) async {
+    final storageId = scopeId(connectionId, profile: profile);
     try {
       return await _serialized((prefs) async {
         // Remount hydration must observe physical drafts, not a process-wide
         // cache that an older unrelated reload may have replaced during save.
         await prefs.reload();
-        final key = _resolve(prefs, connectionId, sessionId);
+        await _ensureLegacyMigrated(prefs, storageId);
+        final key = _resolve(prefs, storageId, sessionId);
         final value = prefs.getString(key);
         if (expectedScope != null && value != null) {
           final proof = _proof(expectedScope, value);
@@ -297,11 +454,12 @@ abstract final class ComposerDraftStore {
 
   static Future<void> save({
     required String connectionId,
+    String? profile,
     required String sessionId,
     required String text,
     bool Function()? isCurrent,
   }) => _save(
-    connectionId: connectionId,
+    connectionId: scopeId(connectionId, profile: profile),
     sessionId: sessionId,
     text: text,
     isCurrent: isCurrent,
@@ -320,14 +478,15 @@ abstract final class ComposerDraftStore {
     try {
       await _serialized((prefs) async {
         if (isCurrent?.call() == false) return;
+        await _ensureLegacyMigrated(prefs, connectionId);
         final key = _resolve(prefs, connectionId, sessionId);
         if (owner != null && _owners[key] != owner) return;
         if (owner == null) _owners[key] = 0;
         await _write(prefs, key, text);
-        // The newest unsent text of a never-sent chat is the connection's
+        // The newest unsent text of a never-sent chat is the connection/profile's
         // new-chat draft. Sending, clearing or the chat becoming a stored
         // one ends that.
-        final pointer = _newChatKey(connectionId);
+        final pointer = _newChatKey(connectionId, recoveryScope: recoveryScope);
         if (newChat &&
             text.isNotEmpty &&
             key == _key(connectionId, sessionId)) {
@@ -400,8 +559,12 @@ abstract final class ComposerDraftStore {
   static String _proof(String scope, String text) =>
       '$scope:${sha256.convert(utf8.encode(text))}';
 
-  static String _newChatKey(String connectionId) =>
-      '$_newChatPrefix.${base64Url.encode(utf8.encode(connectionId)).replaceAll('=', '')}';
+  static String _newChatKey(String connectionId, {String? recoveryScope}) {
+    final payload = recoveryScope == null
+        ? connectionId
+        : '$connectionId\u0000$recoveryScope';
+    return '$_newChatPrefix.${base64Url.encode(utf8.encode(payload)).replaceAll('=', '')}';
+  }
 
   /// The text typed into the last never-sent chat of this connection, for a
   /// new chat's empty composer to continue. Null when there is none, when it
@@ -412,10 +575,13 @@ abstract final class ComposerDraftStore {
     ComposerDraftHandle target,
   ) => _serialized((prefs) async {
     await prefs.reload();
+    await _ensureLegacyMigrated(prefs, target.connectionId);
     final scope = target.recoveryScope;
     final connectionId = target.connectionId;
     if (scope == null || !target.newChat) return null;
-    final source = prefs.getString(_newChatKey(connectionId));
+    final source =
+        prefs.getString(_newChatKey(connectionId, recoveryScope: scope)) ??
+        prefs.getString(_newChatKey(connectionId));
     if (source == null || source == target.sessionId) return null;
     final sourceKey = _key(connectionId, source);
     final targetKey = _resolve(prefs, connectionId, target.sessionId);
@@ -448,6 +614,7 @@ abstract final class ComposerDraftStore {
     required String source,
     required String text,
   }) => _serialized((prefs) async {
+    await _ensureLegacyMigrated(prefs, target.connectionId);
     final connectionId = target.connectionId;
     final sourceKey = _key(connectionId, source);
     if (source == target.sessionId ||
@@ -465,8 +632,17 @@ abstract final class ComposerDraftStore {
     if (prefs.containsKey(_recoveryKey(sourceKey))) {
       await prefs.remove(_recoveryKey(sourceKey));
     }
-    if (prefs.getString(_newChatKey(connectionId)) == source) {
-      await prefs.remove(_newChatKey(connectionId));
+    final scopedPointer = _newChatKey(
+      connectionId,
+      recoveryScope: target.recoveryScope,
+    );
+    if (prefs.getString(scopedPointer) == source) {
+      await prefs.remove(scopedPointer);
+    }
+    final legacyPointer = _newChatKey(connectionId);
+    if (legacyPointer != scopedPointer &&
+        prefs.getString(legacyPointer) == source) {
+      await prefs.remove(legacyPointer);
     }
   }).catchError((Object _) {});
 
@@ -475,6 +651,7 @@ abstract final class ComposerDraftStore {
   static Future<List<String>> recoveryCandidates(ComposerDraftHandle target) =>
       _serialized((prefs) async {
         await prefs.reload();
+        await _ensureLegacyMigrated(prefs, target.connectionId);
         final scope = target.recoveryScope;
         if (scope == null) return [];
         final prefix = '${target.connectionId}\u0000';
@@ -498,6 +675,7 @@ abstract final class ComposerDraftStore {
     String sourceId,
   ) => _serialized((prefs) async {
     await prefs.reload();
+    await _ensureLegacyMigrated(prefs, target.connectionId);
     final scope = target.recoveryScope;
     final targetKey = _resolve(prefs, target.connectionId, target.sessionId);
     final sourceKey = _key(target.connectionId, sourceId);
@@ -536,11 +714,13 @@ abstract final class ComposerDraftStore {
   /// Clear through aliases too; retain a tombstone against stale migration.
   static Future<void> remove({
     required String connectionId,
+    String? profile,
     required String sessionId,
   }) async {
-    await save(connectionId: connectionId, sessionId: sessionId, text: '');
+    final storageId = scopeId(connectionId, profile: profile);
+    await save(connectionId: storageId, sessionId: sessionId, text: '');
     await saveHeldPrompts(
-      connectionId: connectionId,
+      connectionId: storageId,
       sessionId: sessionId,
       texts: const [],
     );
@@ -550,10 +730,12 @@ abstract final class ComposerDraftStore {
   /// credentials and no attachments.
   static Future<List<String>> readHeldPrompts({
     required String connectionId,
+    String? profile,
     required String sessionId,
   }) async => [
     for (final entry in await readHeldPromptEntries(
       connectionId: connectionId,
+      profile: profile,
       sessionId: sessionId,
     ))
       entry.text,
@@ -565,13 +747,16 @@ abstract final class ComposerDraftStore {
   static Future<List<({String text, String? uncertainTurnId})>>
   readHeldPromptEntries({
     required String connectionId,
+    String? profile,
     required String sessionId,
   }) async {
+    final storageId = scopeId(connectionId, profile: profile);
     try {
       return await _serialized((prefs) async {
         await prefs.reload();
+        await _ensureLegacyMigrated(prefs, storageId);
         final raw = prefs.getString(
-          _heldStorageKey(_resolve(prefs, connectionId, sessionId)),
+          _heldStorageKey(_resolve(prefs, storageId, sessionId)),
         );
         if (raw == null || raw.isEmpty) {
           return const <({String text, String? uncertainTurnId})>[];
@@ -606,13 +791,16 @@ abstract final class ComposerDraftStore {
   /// [uncertainTurnIds] is index-aligned with [texts].
   static Future<void> saveHeldPrompts({
     required String connectionId,
+    String? profile,
     required String sessionId,
     required List<String> texts,
     List<String?> uncertainTurnIds = const [],
   }) async {
+    final storageId = scopeId(connectionId, profile: profile);
     try {
       await _serialized((prefs) async {
-        final key = _heldStorageKey(_resolve(prefs, connectionId, sessionId));
+        await _ensureLegacyMigrated(prefs, storageId);
+        final key = _heldStorageKey(_resolve(prefs, storageId, sessionId));
         final body = <Object>[];
         for (var index = 0; index < texts.length; index++) {
           final text = texts[index];
@@ -645,13 +833,27 @@ abstract final class ComposerDraftStore {
   static String _heldStorageKey(String resolvedDraftKey) =>
       '$_heldPrefix.${resolvedDraftKey.substring(_prefix.length + 1)}';
 
-  /// Drops every draft and alias for this connection only.
+  /// Drops every draft, alias, held prompt, and profile bucket for this
+  /// connection only.
   static Future<void> removeConnection(String connectionId) async {
+    final baseId = _baseConnectionId(connectionId);
     try {
       await _serialized((prefs) async {
-        final marker = '$connectionId\u0000';
-        await prefs.remove(_newChatKey(connectionId));
-        for (final key in prefs.getKeys()) {
+        final marker = '$baseId\u0000';
+        final profilePrefix = connectionProfileScopePrefix(baseId);
+        await prefs.remove(_newChatKey(baseId));
+        await prefs.remove(_legacyOwnerKey(baseId));
+        for (final key in prefs.getKeys().toList()) {
+          if (key.startsWith('$_newChatPrefix.')) {
+            final decoded = _decode(key, _newChatPrefix);
+            if (decoded != null &&
+                (decoded == baseId ||
+                    decoded.startsWith(marker) ||
+                    decoded.startsWith(profilePrefix))) {
+              await prefs.remove(key);
+            }
+            continue;
+          }
           final prefix = key.startsWith('$_prefix.')
               ? _prefix
               : key.startsWith('$_aliasPrefix.')
@@ -665,7 +867,9 @@ abstract final class ComposerDraftStore {
               : null;
           if (prefix == null) continue;
           final decoded = _decode(key, prefix);
-          if (decoded != null && decoded.startsWith(marker)) {
+          if (decoded != null &&
+              (decoded.startsWith(marker) ||
+                  decoded.startsWith(profilePrefix))) {
             await prefs.remove(key);
             _owners.remove(key);
           }

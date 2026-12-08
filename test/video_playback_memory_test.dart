@@ -1,8 +1,7 @@
 // Transcript video: the speed buttons and the slider drive the real player,
 // and the position and speed are remembered per source for the chat (and
-// connection) the video was opened from, in Classic and NextGen.
+// connection) the video was opened from, in NextGen.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/render/render_scope.dart';
 import 'package:hermes_android/core/render/video_playback_memory.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/attachment_video_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
@@ -23,13 +21,11 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart'
     as platform;
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 class _File implements AttachmentVideoFile {
@@ -199,32 +195,6 @@ class _Gateway extends NextGenGateway {
     String? sessionId,
     int? maxDownloadBytes,
   }) => _Files();
-}
-
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-
-  http.StreamedResponse _json(Object body) => http.StreamedResponse(
-    Stream.value(utf8.encode(jsonEncode(body))),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final path = request.url.path;
-    if (request.method == 'GET' && path.endsWith('/messages')) {
-      final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
-      return _json({'data': offset == 0 ? rows : const []});
-    }
-    if (request.method == 'GET' && path.startsWith('/api/sessions/')) {
-      return _json({
-        'session': {'id': path.split('/').last, 'archived': false},
-      });
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
 }
 
 void main() {
@@ -465,81 +435,6 @@ void main() {
       reason: 'chat B starts at its own speed',
     );
     await closePreview(tester);
-    await tester.pumpWidget(const SizedBox());
-    await _flush(tester);
-  });
-
-  testWidgets('Classic: a chat remembers its own video speed', (tester) async {
-    useTemporaryStorage();
-    await tester.binding.setSurfaceSize(const Size(900, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    Widget chat(String connectionId, String id) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey('$connectionId/$id'),
-        connection: SavedConnection(
-          id: connectionId,
-          label: 'Fixture',
-          host: 'fixture.invalid',
-          port: 8642,
-          apiKey: 'fixture-key',
-        ),
-        session: Session(
-          id: id,
-          title: 'Chat $id',
-          model: 'fixture',
-          source: 'api_server',
-          messageCount: 2,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: _History([
-            {'id': 1, 'role': 'user', 'content': 'clip'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
-        ),
-        testMediaFilesClient: (_) => _Files(),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    );
-
-    await tester.pumpWidget(chat('cx', 'chat-a'));
-    await pumpChatUpdates(tester);
-    await openFromCard(tester);
-    await tester.tap(find.byKey(const Key('attachment-video-speed-1.5')));
-    await _flush(tester);
-    await closePreview(tester);
-    await openFromCard(tester);
-    expect(
-      tester
-          .widget<ChoiceChip>(
-            find.byKey(const Key('attachment-video-speed-1.5')),
-          )
-          .selected,
-      isTrue,
-    );
-    await closePreview(tester);
-
-    for (final (connection, id) in [('cx', 'chat-b'), ('cy', 'chat-a')]) {
-      await tester.pumpWidget(chat(connection, id));
-      await pumpChatUpdates(tester);
-      await openFromCard(tester);
-      expect(
-        tester
-            .widget<ChoiceChip>(
-              find.byKey(const Key('attachment-video-speed-1.0')),
-            )
-            .selected,
-        isTrue,
-        reason: '$connection/$id',
-      );
-      await closePreview(tester);
-    }
     await tester.pumpWidget(const SizedBox());
     await _flush(tester);
   });

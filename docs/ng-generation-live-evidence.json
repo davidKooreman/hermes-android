@@ -1,0 +1,1811 @@
+{
+  "accepted": {
+    "keyboard": {
+      "exit": 0,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/nextgen_parallel_keyboard_test.dart",
+        "test/classic_parallel_keyboard_test.dart"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/keyboard.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/keyboard.stderr",
+      "files": 2,
+      "visible_success": 166,
+      "hidden_success": 2,
+      "errors": 0,
+      "skipped": 0,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": true,
+          "type": "done",
+          "time": 186217
+        }
+      ],
+      "failures": []
+    },
+    "relevant1": {
+      "exit": 1,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/android_prompt_context_test.dart",
+        "test/android_voice_composer_adapter_test.dart",
+        "test/api_client_sessions_paging_test.dart",
+        "test/application_root_navigation_authority_test.dart",
+        "test/archived_sessions_progressive_test.dart",
+        "test/audit207_recovery_composer_test.dart",
+        "test/bot_profile_slug_test.dart",
+        "test/bots_profile_create_test.dart",
+        "test/bots_profile_edit_test.dart",
+        "test/bots_profile_l10n_test.dart",
+        "test/browser_refresh_authority_test.dart",
+        "test/canonical_session_params_test.dart",
+        "test/chat_composer_draft_test.dart",
+        "test/chat_composer_interaction_test.dart",
+        "test/chat_composer_keyboard_test.dart",
+        "test/chat_composer_slash_highlight_test.dart",
+        "test/chat_context_header_test.dart",
+        "test/chat_dispose_stream_lifecycle_test.dart",
+        "test/chat_voice_composer_test.dart",
+        "test/client_held_rest_refusal_test.dart",
+        "test/composer_context_meter_test.dart",
+        "test/composer_draft_activity_reload_test.dart",
+        "test/composer_draft_alias_test.dart",
+        "test/composer_draft_alias_transaction_test.dart",
+        "test/composer_draft_profile_bucket_test.dart",
+        "test/composer_draft_store_race_test.dart",
+        "test/composer_draft_store_test.dart",
+        "test/composer_f19_f25_test.dart",
+        "test/composer_keyboard_matrix_test.dart",
+        "test/composer_orphan_recall_test.dart",
+        "test/composer_recheck_regression_classic_test.dart",
+        "test/composer_recheck_regression_ng_test.dart",
+        "test/composer_resume_hosts_test.dart",
+        "test/composer_review_regression_classic_test.dart",
+        "test/composer_review_regression_ng_test.dart",
+        "test/context_composer_spacing_test.dart",
+        "test/desktop_composer_layout_test.dart",
+        "test/document_intake_profile_test.dart",
+        "test/duplicate_review_owner_context_test.dart",
+        "test/gateway_wake_capture_authority_test.dart"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant1.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant1.stderr",
+      "files": 40,
+      "visible_success": 417,
+      "hidden_success": 40,
+      "errors": 52,
+      "skipped": 0,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 153849
+        }
+      ],
+      "failures": [
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "H1 NextGen Stop ack retains the live owner until the real terminal"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "H1 Stop failure keeps observation until authoritative terminal"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "H1 Stop-and-send preserves B without uncertain auto-resend"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "H1 late terminal from stopped A cannot settle newer turn B"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "H1 terminal wins over a late Stop acknowledgement"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "L5 REST cancellation rebuilds Send without another request"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "L5 failed Stop completion permits a fresh local Stop operation"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "L5 nonterminal Stop completion permits a fresh local Stop operation"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "L6 attachment-only action gives feedback and stays staged during live work"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "M3 Stop before new-chat identity waits and interrupts that runtime once"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "M3 definite rejection while preidentity Stop waits does not interrupt or resend"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "M3 disposed preidentity queued Stop cannot interrupt a late admission"
+        ],
+        [
+          "test/audit207_recovery_composer_test.dart",
+          "M3 terminal-first held admission consumes queued Stop without interrupt or resend"
+        ],
+        [
+          "test/browser_refresh_authority_test.dart",
+          "archive retry is independent of a held active chat scan"
+        ],
+        [
+          "test/browser_refresh_authority_test.dart",
+          "explicit Archived refresh must not finish on pre-refresh snapshot"
+        ],
+        [
+          "test/browser_refresh_authority_test.dart",
+          "recovered archive survives completion of an older active scan"
+        ],
+        [
+          "test/chat_composer_draft_test.dart",
+          "a definite NextGen REST rejection restores the draft"
+        ],
+        [
+          "test/chat_composer_draft_test.dart",
+          "accepted REST prompt stays cleared when a later refresh fails"
+        ],
+        [
+          "test/chat_composer_draft_test.dart",
+          "delayed NextGen restore cannot resurrect a newer clear (send=true)"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "Enter inserts a newline; only the send button submits"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "failed project setup preserves newer typing and duplicate-send authority"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "held project setup preserves newer typing and duplicate-send authority"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late accepted-wire failure respects intervening edits \"\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late accepted-wire failure respects intervening edits \"New draft\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late accepted-wire failure respects intervening edits \"Rejected prompt\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late pre-wire failure respects intervening edits \"\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late pre-wire failure respects intervening edits \"New draft\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "late pre-wire failure respects intervening edits \"Rejected prompt\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "leaving during REST image preparation keeps the unsent prompt"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "leaving during setup preserves draft \"null\""
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "sent audio keeps its gateway playback reference before history hydration"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "typing during file upload survives result rejected=false"
+        ],
+        [
+          "test/chat_composer_interaction_test.dart",
+          "typing during file upload survives result rejected=true"
+        ],
+        [
+          "test/chat_composer_keyboard_test.dart",
+          "NextGen attachment chips retain keyboard-accessible reordering"
+        ],
+        [
+          "test/chat_composer_keyboard_test.dart",
+          "NextGen tiny IME viewport yields transcript space to controls"
+        ],
+        [
+          "test/chat_composer_slash_highlight_test.dart",
+          "a tap elsewhere, typing, Esc and send each dismiss it"
+        ],
+        [
+          "test/composer_context_meter_test.dart",
+          "NextGen discards stale breakdown on chat swap, queues turn-end refresh while in-flight, and suppresses -32601 until reconnect"
+        ],
+        [
+          "test/composer_context_meter_test.dart",
+          "NextGen live session.usage updates meter over stale breakdown and ignores billing-only usage"
+        ],
+        [
+          "test/composer_recheck_regression_classic_test.dart",
+          "failure card Switch to switches this chat to the suggested model, then runs the failed turn again; a newer draft stays"
+        ],
+        [
+          "test/composer_recheck_regression_classic_test.dart",
+          "intake limits RC3a two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and Send sends them"
+        ],
+        [
+          "test/composer_resume_hosts_test.dart",
+          "NextGen parallel pane opens a /resume pick as another workspace pane"
+        ],
+        [
+          "test/composer_review_regression_classic_test.dart",
+          "PROBE C1 unsolicited async error Retry never resends answered history or overwrites a newer draft"
+        ],
+        [
+          "test/composer_review_regression_classic_test.dart",
+          "PROBE C2 a btw.complete answer reaches the NextGen transcript once"
+        ],
+        [
+          "test/composer_review_regression_classic_test.dart",
+          "resume without a host open path preserves the shell and the unsent line"
+        ],
+        [
+          "test/composer_review_regression_classic_test.dart",
+          "unique intake contracts while a reply runs text paste preserves editor identity and does not stage a clipboard bitmap"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "/btw on a new chat creates its session first and a replayed answer shows once"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "PROBE NG1 /btw: prompt.btw is sent and its btw.complete answer reaches the chat"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "PROBE NG2 /background: background.complete result reaches the chat"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "PROBE NG3 Retry on the failure card after the gateway accepted the turn does not submit the prompt a second time"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "Retry of an accepted turn regenerates it in place with its durable row"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "Retry without a durable row sends nothing and never replaces a newer draft"
+        ],
+        [
+          "test/composer_review_regression_ng_test.dart",
+          "the status layout choice is kept across chats and the breakdown refreshes after each turn"
+        ]
+      ]
+    },
+    "relevant2": {
+      "exit": 1,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/gpt_live_session_lifecycle_test.dart",
+        "test/home_config_restore_test.dart",
+        "test/independent_core78_received_status_test.dart",
+        "test/independent_core78_stock_received_status_test.dart",
+        "test/large_session_restore_test.dart",
+        "test/local_runtime_integration_test.dart",
+        "test/microphone_usage_description_test.dart",
+        "test/mobile_push_profile_test.dart",
+        "test/nextgen_backup_restore_parity_test.dart",
+        "test/nextgen_legacy_rest_parity_test.dart",
+        "test/nextgen_profile_preselect_test.dart",
+        "test/nextgen_profile_step_back_test.dart",
+        "test/nextgen_session_dock_test.dart",
+        "test/nextgen_voice_composer_test.dart",
+        "test/ng_native_client_context_test.dart",
+        "test/ng_rest_older_read_fence_test.dart",
+        "test/ng_rest_pane_isolation_test.dart",
+        "test/ng_rest_reply_retention_test.dart",
+        "test/normal_gateway_alias_authority_wire_test.dart",
+        "test/normal_gateway_application_session_test.dart",
+        "test/normal_gateway_presentation_authority_test.dart",
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "test/notification_approval_authority_root_test.dart",
+        "test/notification_approval_authority_test.dart",
+        "test/notification_session_page_cancellation_test.dart",
+        "test/portable_profile_bundle_test.dart",
+        "test/prepared_image_composers_test.dart",
+        "test/profile_admin_contract_test.dart",
+        "test/profile_presentation_test.dart",
+        "test/project_session_filter_test.dart",
+        "test/project_sessions_repository_test.dart",
+        "test/project_sessions_tree_test.dart",
+        "test/provider_account_usage_test.dart",
+        "test/provider_oauth_l10n_test.dart",
+        "test/provider_oauth_test.dart",
+        "test/quality_active_authority_test.dart",
+        "test/rest_chat_reply_retention_test.dart",
+        "test/rest_legacy_turn_keepalive_test.dart",
+        "test/rest_run_approval_test.dart",
+        "test/selected_profile_model_routing_test.dart"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant2.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant2.stderr",
+      "files": 40,
+      "visible_success": 503,
+      "hidden_success": 42,
+      "errors": 42,
+      "skipped": 0,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 79809
+        }
+      ],
+      "failures": [
+        [
+          "test/independent_core78_received_status_test.dart",
+          "CORE78 canonical-controls failed partial then successful identical-body receipt at 1000.0"
+        ],
+        [
+          "test/independent_core78_received_status_test.dart",
+          "CORE78 canonical-controls failed partial then successful identical-body receipt at 400.0"
+        ],
+        [
+          "test/independent_core78_received_status_test.dart",
+          "CORE78 known-status failed partial then successful identical-body receipt at 1000.0"
+        ],
+        [
+          "test/independent_core78_received_status_test.dart",
+          "CORE78 known-status failed partial then successful identical-body receipt at 400.0"
+        ],
+        [
+          "test/large_session_restore_test.dart",
+          "NextGen REST chat remains usable while bounded history hydration is pending"
+        ],
+        [
+          "test/large_session_restore_test.dart",
+          "a newer NextGen turn prevents an older deferred reload from replacing it"
+        ],
+        [
+          "test/large_session_restore_test.dart",
+          "failed NextGen REST send restores pending history and original draft"
+        ],
+        [
+          "test/large_session_restore_test.dart",
+          "stopping a NextGen REST turn releases its deferred reload"
+        ],
+        [
+          "test/nextgen_session_dock_test.dart",
+          "controller history rows keep their own times"
+        ],
+        [
+          "test/nextgen_session_dock_test.dart",
+          "controller tool calls and replies are timestamped live"
+        ],
+        [
+          "test/nextgen_voice_composer_test.dart",
+          "NextGen read-aloud revokes pending Dictate initialize/permission without mic acquisition and preserves active Stop semantics"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false"
+        ],
+        [
+          "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+          "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY cold origin cannot borrow a different real managers stale credential cache"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct false cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct success cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY held old direct throw cannot borrow new owner or clean fresh same IDs"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY multiple deferred sessions and unrelated account survive targeted revocation=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY pending secure write revokes queue and denies gestures before commit"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real aba mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real credential mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real profile mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY raw background deferral is captured before real remove-recreate mutation"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY real root scoped wire approval and stale raw deferral never answer replacement profile"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY root disposal revokes a held direct answer before late unresolved completion"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "AUTHORITY same-root real manager replacement cannot lend old in-flight authority to a fresh same-ID action"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-AUTH resume demands trailing permission with retained live UI old=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=true"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=false"
+        ],
+        [
+          "test/notification_approval_authority_root_test.dart",
+          "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=true"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-edited: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-first: real composer tap and stock submission identity"
+        ],
+        [
+          "test/prepared_image_composers_test.dart",
+          "nextgen-restore: real composer tap and stock submission identity"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: Back leaves inline approval unanswered"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: captured generation"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: explicit denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: failed preflight restores Back denial"
+        ],
+        [
+          "test/rest_run_approval_test.dart",
+          "real REST chat approval: held preflight blocks Back"
+        ]
+      ]
+    },
+    "relevant3": {
+      "exit": 1,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/server_profile_draft_isolation_regression_test.dart",
+        "test/server_profile_l10n_test.dart",
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+        "test/server_profile_notification_routing_regression_test.dart",
+        "test/server_profile_parent_regression_test.dart",
+        "test/server_profile_state_isolation_test.dart",
+        "test/server_profile_switcher_widget_test.dart",
+        "test/server_profile_switcher_wire_test.dart",
+        "test/session_archive_ledger_test.dart",
+        "test/session_archive_navigation_test.dart",
+        "test/session_archive_service_test.dart",
+        "test/session_browser_loader_test.dart",
+        "test/session_cwd_mutation_test.dart",
+        "test/session_discovery_consent_layouts_test.dart",
+        "test/session_discovery_consent_test.dart",
+        "test/session_files_navigation_test.dart",
+        "test/session_history_review_probes_test.dart",
+        "test/session_history_wire_test.dart",
+        "test/session_list_archive_menu_test.dart",
+        "test/session_list_pinned_paging_test.dart",
+        "test/session_list_search_rename_test.dart",
+        "test/session_model_test.dart",
+        "test/session_name_dialog_test.dart",
+        "test/session_organisation_test.dart",
+        "test/session_search_client_test.dart",
+        "test/session_search_preferences_test.dart",
+        "test/session_search_redirect_test.dart",
+        "test/shared_session_scan_test.dart",
+        "test/strict_authority_gateway_test.dart",
+        "test/voice_composer_controller_test.dart",
+        "test/workspace_profiles_navigation_test.dart",
+        "test/workspace_sessions_progressive_test.dart",
+        "test/workspace_sessions_screen_test.dart"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant3.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/relevant3.stderr",
+      "files": 33,
+      "visible_success": 438,
+      "hidden_success": 33,
+      "errors": 73,
+      "skipped": 0,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": false,
+          "type": "done",
+          "time": 75892
+        }
+      ],
+      "failures": [
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation"
+        ],
+        [
+          "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+          "Retained parked NextGen gateway posts one background notification without duplicates on return"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation (variant: TargetPlatform.windows)"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "process relaunch routes prior-process work notification to work after profile switch to home, and rejects after credential change"
+        ],
+        [
+          "test/server_profile_notification_routing_regression_test.dart",
+          "root routes tapped work notification back to work after switching saved connection to home"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "a pending chat archive cannot be duplicated from the sidebar"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "archive failure remains retryable without success feedback"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "confirmed sidebar archive fences an older list response"
+        ],
+        [
+          "test/session_archive_navigation_test.dart",
+          "late archive after chat disposal updates the parent projection"
+        ],
+        [
+          "test/session_discovery_consent_layouts_test.dart",
+          "NextGen NextGen fences a held preference grant on profile departure"
+        ],
+        [
+          "test/session_discovery_consent_layouts_test.dart",
+          "NextGen NextGen grants and withdraws only the selected connection/profile"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "ai archive/unarchive fences stale search failure and retains rich metadata"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "ai archive/unarchive fences stale search success and retains rich metadata"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "archive restarts physical paging after full pre-change read"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "archive restarts physical paging after none pre-change read"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "archive restarts physical paging after older pre-change read"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "archived rich hit remains searchable when ordinary list is empty"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "duplicate and conflicting stale callbacks produce one archive write"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "held older page and archived server-pin backfill cannot undo archive"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "held pre-archive refresh cannot resurrect the archived row"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "legacy REST archive GET failure retains the row and exposes an exact retry"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "legacy REST archive PATCH failure retains the row and exposes an exact retry"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "ordinary read omitting confirmed unarchive retains the rich row"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "server archive/unarchive fences stale search failure and retains rich metadata"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "server archive/unarchive fences stale search success and retains rich metadata"
+        ],
+        [
+          "test/session_list_archive_menu_test.dart",
+          "server search retains an archived rich hit so it can be restored"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "NextGen docked requested windows and unique pins; pinInside=false"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "NextGen docked requested windows and unique pins; pinInside=true"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "NextGen drawer requested windows and unique pins; pinInside=false"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "NextGen drawer requested windows and unique pins; pinInside=true"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "a pin inside a later NextGen page cannot truncate subsequent non-pinned rows"
+        ],
+        [
+          "test/session_list_pinned_paging_test.dart",
+          "pin-only base window cannot stop NextGen paging or prune legacy assignments"
+        ],
+        [
+          "test/session_list_search_rename_test.dart",
+          "NextGen ai rename fences delayed titles and accepts later external edits"
+        ],
+        [
+          "test/session_list_search_rename_test.dart",
+          "NextGen ai rename preserves rich hit metadata"
+        ],
+        [
+          "test/session_list_search_rename_test.dart",
+          "NextGen server rename fences delayed titles and accepts later external edits"
+        ],
+        [
+          "test/session_list_search_rename_test.dart",
+          "NextGen server rename preserves rich hit metadata"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Archived excludes machine sources despite archive metadata"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Archived failure has an explicit operational retry"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Archived resume failure retains old rows behind a retryable notice"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Archived rows are fenced to the selected profile owner"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Recent projection remains available for time-scoped browsing"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Unassigned excludes archived, machine and claimed chats"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "Unassigned failed refresh retains classified rows beside its error"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "expired Quick chats remain reachable without machine runs"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "sidebar All, Running, Needs you and Crons keep disjoint semantics"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "visible Archived page catches up when the app resumes"
+        ],
+        [
+          "test/workspace_sessions_progressive_test.dart",
+          "visible Archived page polls and unmounted page stops polling"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "All hides explicit server archive even if a legacy server leaks it"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "Dashboard keeps server pin alongside Rename"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "Dashboard rename preserves exact metadata and authoritative saved title"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "NextGen grouped project rows never move pins out of Pinned"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "REST keeps server pin alongside Rename"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "REST rename preserves exact metadata and authoritative saved title"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "Unassigned excludes filed and machine rows and move removes only captured chat"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "actual NextGen preserves Archived Quick search browser operation"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "actual NextGen preserves Promote to project browser operation"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "actual NextGen preserves Recent browser operation"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "actual sidebar move writes captured stored key and refreshes owning project label"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "archived copy remains renameable without losing archive state"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "blank rename never writes"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "cancel rename never writes"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "date grouping retains Today and Earlier ownership instead of a flat recency label"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "disposed pending rename failure is safe"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "disposed pending rename success is safe"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "disposed queued refresh skips new reads after older load fails=false"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "disposed queued refresh skips new reads after older load fails=true"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "failed rename retains old title, exposes localized failure and permits retry"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "held save merges into newest metadata and disables duplicate rename"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "late pre-save read cannot revert title or discard fresh row metadata"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "local Quick archive joins server archives without dropping searchable stored chat"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "retained visible browser refreshes on bounded silent interval without an event"
+        ],
+        [
+          "test/workspace_sessions_screen_test.dart",
+          "unchanged rename never writes"
+        ]
+      ]
+    },
+    "phone_http": {
+      "exit": 0,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "python_tests/test_live_generation_speed.py"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/phone-http.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/phone-http.stderr"
+    },
+    "python": {
+      "exit": 0,
+      "command": [
+        "env",
+        "HERMES_PYTHON=/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed/.proof-venv/bin/python",
+        "scripts/run_tests.sh",
+        "tests/agent/test_generation_live.py",
+        "tests/agent/test_generation_speed.py",
+        "tests/contracts/conversation/test_usage.py",
+        "tests/contracts/conversation/test_usage_contract.py",
+        "tests/tui_gateway/contracts/",
+        "tests/gateway/test_canonical_wire_contract.py",
+        "tests/agent/test_turn_api_call_interrupt.py",
+        "tests/persistence_sqlite/core/test_schema_parity.py",
+        "tests/persistence_sqlite/core/test_schema_init.py",
+        "tests/agent/test_plugin_stream_hooks.py",
+        "tests/gateway/test_local_viewer_usage.py",
+        "tests/tui_gateway/test_tui_gateway_ws.py",
+        "-j",
+        "2"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/python.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/python.stderr"
+    },
+    "feature": {
+      "exit": 0,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "test",
+        "--no-pub",
+        "-j1",
+        "--reporter",
+        "json",
+        "test/generation_live_test.dart",
+        "test/generation_live_scope_test.dart",
+        "test/generation_speed_loopback_test.dart",
+        "test/generation_speed_scope_test.dart",
+        "test/generation_speed_test.dart",
+        "test/generation_speed_widget_test.dart"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/feature-final-bytes.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/feature-final-bytes.stderr",
+      "files": 6,
+      "visible_success": 30,
+      "hidden_success": 8,
+      "errors": 0,
+      "skipped": 0,
+      "unfinished": [],
+      "terminal": [
+        {
+          "success": true,
+          "type": "done",
+          "time": 7390
+        }
+      ],
+      "failures": []
+    },
+    "analyze": {
+      "exit": 0,
+      "command": [
+        "python3",
+        "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+        "--",
+        "flutter",
+        "analyze",
+        "--no-pub",
+        "--fatal-infos"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/analyze-final-bytes.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/analyze-final-bytes.stderr"
+    },
+    "wire": {
+      "exit": 0,
+      "command": [
+        "env",
+        "HERMES_HOME=/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed/.proof-home",
+        "HERMES_DISABLE_LAZY_INSTALLS=1",
+        "/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed/.proof-venv/bin/python",
+        "-m",
+        "scripts.probe_generation_live_wire",
+        "--phone-source",
+        "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+        "--out",
+        "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/authenticated-wire-final.json",
+        "--scratch",
+        "/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed/.proof-home"
+      ],
+      "cwd": "/Volumes/Storage/Hermes/workspace/hermes-ares-generation-speed",
+      "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/wire-final.stdout",
+      "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/wire-final.stderr"
+    }
+  },
+  "initial_feature_failure_preserved": {
+    "exit": 1,
+    "command": [
+      "python3",
+      "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+      "--",
+      "flutter",
+      "test",
+      "--no-pub",
+      "-j1",
+      "--reporter",
+      "json",
+      "test/generation_live_test.dart",
+      "test/generation_live_scope_test.dart",
+      "test/generation_speed_loopback_test.dart",
+      "test/generation_speed_scope_test.dart",
+      "test/generation_speed_test.dart",
+      "test/generation_speed_widget_test.dart"
+    ],
+    "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+    "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/feature.stdout",
+    "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/feature.stderr",
+    "files": 6,
+    "visible_success": 29,
+    "hidden_success": 8,
+    "errors": 1,
+    "skipped": 0,
+    "unfinished": [],
+    "terminal": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 7238
+      }
+    ],
+    "failures": [
+      [
+        "test/generation_speed_loopback_test.dart",
+        "serialized Python producer reaches native context header over actual WS; replay and account fences"
+      ]
+    ]
+  },
+  "base_broad": {
+    "exit": 1,
+    "command": [
+      "python3",
+      "/Users/sam.russell/.hermes/cache/scratch/ares-flutter-slots.py",
+      "--",
+      "flutter",
+      "test",
+      "--no-pub",
+      "-j1",
+      "--reporter",
+      "json",
+      "test/audit207_recovery_composer_test.dart",
+      "test/browser_refresh_authority_test.dart",
+      "test/chat_composer_draft_test.dart",
+      "test/chat_composer_interaction_test.dart",
+      "test/chat_composer_keyboard_test.dart",
+      "test/chat_composer_slash_highlight_test.dart",
+      "test/composer_context_meter_test.dart",
+      "test/composer_recheck_regression_classic_test.dart",
+      "test/composer_resume_hosts_test.dart",
+      "test/composer_review_regression_classic_test.dart",
+      "test/composer_review_regression_ng_test.dart",
+      "test/independent_core78_received_status_test.dart",
+      "test/large_session_restore_test.dart",
+      "test/nextgen_session_dock_test.dart",
+      "test/nextgen_voice_composer_test.dart",
+      "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+      "test/notification_approval_authority_root_test.dart",
+      "test/prepared_image_composers_test.dart",
+      "test/rest_run_approval_test.dart",
+      "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+      "test/server_profile_notification_routing_regression_test.dart",
+      "test/session_archive_navigation_test.dart",
+      "test/session_discovery_consent_layouts_test.dart",
+      "test/session_list_archive_menu_test.dart",
+      "test/session_list_pinned_paging_test.dart",
+      "test/session_list_search_rename_test.dart",
+      "test/workspace_sessions_progressive_test.dart",
+      "test/workspace_sessions_screen_test.dart"
+    ],
+    "cwd": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed",
+    "stdout": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/base-broad-failed-files.stdout",
+    "stderr": "/Volumes/Storage/Hermes/workspace/ares-ng-context-generation-speed/build/generation-live-proof/base-broad-failed-files.stderr",
+    "files": 28,
+    "visible_success": 167,
+    "hidden_success": 30,
+    "errors": 167,
+    "skipped": 0,
+    "unfinished": [],
+    "terminal": [
+      {
+        "success": false,
+        "type": "done",
+        "time": 121314
+      }
+    ],
+    "failures": [
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "H1 NextGen Stop ack retains the live owner until the real terminal"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "H1 Stop failure keeps observation until authoritative terminal"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "H1 Stop-and-send preserves B without uncertain auto-resend"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "H1 late terminal from stopped A cannot settle newer turn B"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "H1 terminal wins over a late Stop acknowledgement"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "L5 REST cancellation rebuilds Send without another request"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "L5 failed Stop completion permits a fresh local Stop operation"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "L5 nonterminal Stop completion permits a fresh local Stop operation"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "L6 attachment-only action gives feedback and stays staged during live work"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "M3 Stop before new-chat identity waits and interrupts that runtime once"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "M3 definite rejection while preidentity Stop waits does not interrupt or resend"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "M3 disposed preidentity queued Stop cannot interrupt a late admission"
+      ],
+      [
+        "test/audit207_recovery_composer_test.dart",
+        "M3 terminal-first held admission consumes queued Stop without interrupt or resend"
+      ],
+      [
+        "test/browser_refresh_authority_test.dart",
+        "archive retry is independent of a held active chat scan"
+      ],
+      [
+        "test/browser_refresh_authority_test.dart",
+        "explicit Archived refresh must not finish on pre-refresh snapshot"
+      ],
+      [
+        "test/browser_refresh_authority_test.dart",
+        "recovered archive survives completion of an older active scan"
+      ],
+      [
+        "test/chat_composer_draft_test.dart",
+        "a definite NextGen REST rejection restores the draft"
+      ],
+      [
+        "test/chat_composer_draft_test.dart",
+        "accepted REST prompt stays cleared when a later refresh fails"
+      ],
+      [
+        "test/chat_composer_draft_test.dart",
+        "delayed NextGen restore cannot resurrect a newer clear (send=true)"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "Enter inserts a newline; only the send button submits"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "failed project setup preserves newer typing and duplicate-send authority"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "held project setup preserves newer typing and duplicate-send authority"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late accepted-wire failure respects intervening edits \"\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late accepted-wire failure respects intervening edits \"New draft\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late accepted-wire failure respects intervening edits \"Rejected prompt\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late pre-wire failure respects intervening edits \"\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late pre-wire failure respects intervening edits \"New draft\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "late pre-wire failure respects intervening edits \"Rejected prompt\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "leaving during REST image preparation keeps the unsent prompt"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "leaving during setup preserves draft \"null\""
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "sent audio keeps its gateway playback reference before history hydration"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "typing during file upload survives result rejected=false"
+      ],
+      [
+        "test/chat_composer_interaction_test.dart",
+        "typing during file upload survives result rejected=true"
+      ],
+      [
+        "test/chat_composer_keyboard_test.dart",
+        "NextGen attachment chips retain keyboard-accessible reordering"
+      ],
+      [
+        "test/chat_composer_keyboard_test.dart",
+        "NextGen tiny IME viewport yields transcript space to controls"
+      ],
+      [
+        "test/chat_composer_slash_highlight_test.dart",
+        "a tap elsewhere, typing, Esc and send each dismiss it"
+      ],
+      [
+        "test/composer_context_meter_test.dart",
+        "NextGen discards stale breakdown on chat swap, queues turn-end refresh while in-flight, and suppresses -32601 until reconnect"
+      ],
+      [
+        "test/composer_context_meter_test.dart",
+        "NextGen live session.usage updates meter over stale breakdown and ignores billing-only usage"
+      ],
+      [
+        "test/composer_recheck_regression_classic_test.dart",
+        "failure card Switch to switches this chat to the suggested model, then runs the failed turn again; a newer draft stays"
+      ],
+      [
+        "test/composer_recheck_regression_classic_test.dart",
+        "intake limits RC3a two overlapping drops with one slot left give maxRemoteAttachmentDrafts, and Send sends them"
+      ],
+      [
+        "test/composer_resume_hosts_test.dart",
+        "NextGen parallel pane opens a /resume pick as another workspace pane"
+      ],
+      [
+        "test/composer_review_regression_classic_test.dart",
+        "PROBE C1 unsolicited async error Retry never resends answered history or overwrites a newer draft"
+      ],
+      [
+        "test/composer_review_regression_classic_test.dart",
+        "PROBE C2 a btw.complete answer reaches the NextGen transcript once"
+      ],
+      [
+        "test/composer_review_regression_classic_test.dart",
+        "resume without a host open path preserves the shell and the unsent line"
+      ],
+      [
+        "test/composer_review_regression_classic_test.dart",
+        "unique intake contracts while a reply runs text paste preserves editor identity and does not stage a clipboard bitmap"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "/btw on a new chat creates its session first and a replayed answer shows once"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "PROBE NG1 /btw: prompt.btw is sent and its btw.complete answer reaches the chat"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "PROBE NG2 /background: background.complete result reaches the chat"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "PROBE NG3 Retry on the failure card after the gateway accepted the turn does not submit the prompt a second time"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "Retry of an accepted turn regenerates it in place with its durable row"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "Retry without a durable row sends nothing and never replaces a newer draft"
+      ],
+      [
+        "test/composer_review_regression_ng_test.dart",
+        "the status layout choice is kept across chats and the breakdown refreshes after each turn"
+      ],
+      [
+        "test/independent_core78_received_status_test.dart",
+        "CORE78 canonical-controls failed partial then successful identical-body receipt at 1000.0"
+      ],
+      [
+        "test/independent_core78_received_status_test.dart",
+        "CORE78 canonical-controls failed partial then successful identical-body receipt at 400.0"
+      ],
+      [
+        "test/independent_core78_received_status_test.dart",
+        "CORE78 known-status failed partial then successful identical-body receipt at 1000.0"
+      ],
+      [
+        "test/independent_core78_received_status_test.dart",
+        "CORE78 known-status failed partial then successful identical-body receipt at 400.0"
+      ],
+      [
+        "test/large_session_restore_test.dart",
+        "NextGen REST chat remains usable while bounded history hydration is pending"
+      ],
+      [
+        "test/large_session_restore_test.dart",
+        "a newer NextGen turn prevents an older deferred reload from replacing it"
+      ],
+      [
+        "test/large_session_restore_test.dart",
+        "failed NextGen REST send restores pending history and original draft"
+      ],
+      [
+        "test/large_session_restore_test.dart",
+        "stopping a NextGen REST turn releases its deferred reload"
+      ],
+      [
+        "test/nextgen_session_dock_test.dart",
+        "controller history rows keep their own times"
+      ],
+      [
+        "test/nextgen_session_dock_test.dart",
+        "controller tool calls and replies are timestamped live"
+      ],
+      [
+        "test/nextgen_voice_composer_test.dart",
+        "NextGen read-aloud revokes pending Dictate initialize/permission without mic acquisition and preserves active Stop semantics"
+      ],
+      [
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=false"
+      ],
+      [
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=1000.0 open=true"
+      ],
+      [
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=false"
+      ],
+      [
+        "test/normal_gateway_reasoning_pin_authority_widget_test.dart",
+        "actual NextGen reasoning pin survives import, owner binding and lazy eviction width=400.0 open=true"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY cold origin cannot borrow a different real managers stale credential cache"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY held old direct false cannot borrow new owner or clean fresh same IDs"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY held old direct success cannot borrow new owner or clean fresh same IDs"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY held old direct throw cannot borrow new owner or clean fresh same IDs"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY multiple deferred sessions and unrelated account survive targeted revocation=true"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY pending secure write revokes queue and denies gestures before commit"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY raw background deferral is captured before real aba mutation"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY raw background deferral is captured before real credential mutation"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY raw background deferral is captured before real profile mutation"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY raw background deferral is captured before real remove-recreate mutation"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY real root scoped wire approval and stale raw deferral never answer replacement profile"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY root disposal revokes a held direct answer before late unresolved completion"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "AUTHORITY same-root real manager replacement cannot lend old in-flight authority to a fresh same-ID action"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-AUTH resume demands trailing permission with retained live UI old=false"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-AUTH resume demands trailing permission with retained live UI old=true"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=false"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=1000.0 push=true"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=false"
+      ],
+      [
+        "test/notification_approval_authority_root_test.dart",
+        "ROOT78-COMBINED retained C/R compact modal held paging alias pins width=400.0 push=true"
+      ],
+      [
+        "test/prepared_image_composers_test.dart",
+        "nextgen-edited: real composer tap and stock submission identity"
+      ],
+      [
+        "test/prepared_image_composers_test.dart",
+        "nextgen-first: real composer tap and stock submission identity"
+      ],
+      [
+        "test/prepared_image_composers_test.dart",
+        "nextgen-restore: real composer tap and stock submission identity"
+      ],
+      [
+        "test/rest_run_approval_test.dart",
+        "real REST chat approval: Back leaves inline approval unanswered"
+      ],
+      [
+        "test/rest_run_approval_test.dart",
+        "real REST chat approval: captured generation"
+      ],
+      [
+        "test/rest_run_approval_test.dart",
+        "real REST chat approval: explicit denial"
+      ],
+      [
+        "test/rest_run_approval_test.dart",
+        "real REST chat approval: failed preflight restores Back denial"
+      ],
+      [
+        "test/rest_run_approval_test.dart",
+        "real REST chat approval: held preflight blocks Back"
+      ],
+      [
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+        "NextGen disposes idle profiles immediately and revokes all retained siblings on sign-out"
+      ],
+      [
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+        "NextGen preserves running turn across A->B->A with held event delivery, approval, and foreground work aggregation"
+      ],
+      [
+        "test/server_profile_nextgen_turn_preservation_regression_test.dart",
+        "Retained parked NextGen gateway posts one background notification without duplicates on return"
+      ],
+      [
+        "test/server_profile_notification_routing_regression_test.dart",
+        "Windows toast posted in work safely routes to work in NextGen after switching to home and rejects after credential mutation (variant: TargetPlatform.windows)"
+      ],
+      [
+        "test/server_profile_notification_routing_regression_test.dart",
+        "process relaunch routes prior-process work notification to work after profile switch to home, and rejects after credential change"
+      ],
+      [
+        "test/server_profile_notification_routing_regression_test.dart",
+        "root routes tapped work notification back to work after switching saved connection to home"
+      ],
+      [
+        "test/session_archive_navigation_test.dart",
+        "a pending chat archive cannot be duplicated from the sidebar"
+      ],
+      [
+        "test/session_archive_navigation_test.dart",
+        "archive failure remains retryable without success feedback"
+      ],
+      [
+        "test/session_archive_navigation_test.dart",
+        "confirmed sidebar archive fences an older list response"
+      ],
+      [
+        "test/session_archive_navigation_test.dart",
+        "late archive after chat disposal updates the parent projection"
+      ],
+      [
+        "test/session_discovery_consent_layouts_test.dart",
+        "NextGen NextGen fences a held preference grant on profile departure"
+      ],
+      [
+        "test/session_discovery_consent_layouts_test.dart",
+        "NextGen NextGen grants and withdraws only the selected connection/profile"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "ai archive/unarchive fences stale search failure and retains rich metadata"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "ai archive/unarchive fences stale search success and retains rich metadata"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "archive restarts physical paging after full pre-change read"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "archive restarts physical paging after none pre-change read"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "archive restarts physical paging after older pre-change read"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "archived rich hit remains searchable when ordinary list is empty"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "duplicate and conflicting stale callbacks produce one archive write"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "held older page and archived server-pin backfill cannot undo archive"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "held pre-archive refresh cannot resurrect the archived row"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "legacy REST archive GET failure retains the row and exposes an exact retry"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "legacy REST archive PATCH failure retains the row and exposes an exact retry"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "ordinary read omitting confirmed unarchive retains the rich row"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "server archive/unarchive fences stale search failure and retains rich metadata"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "server archive/unarchive fences stale search success and retains rich metadata"
+      ],
+      [
+        "test/session_list_archive_menu_test.dart",
+        "server search retains an archived rich hit so it can be restored"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "NextGen docked requested windows and unique pins; pinInside=false"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "NextGen docked requested windows and unique pins; pinInside=true"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "NextGen drawer requested windows and unique pins; pinInside=false"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "NextGen drawer requested windows and unique pins; pinInside=true"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "a pin inside a later NextGen page cannot truncate subsequent non-pinned rows"
+      ],
+      [
+        "test/session_list_pinned_paging_test.dart",
+        "pin-only base window cannot stop NextGen paging or prune legacy assignments"
+      ],
+      [
+        "test/session_list_search_rename_test.dart",
+        "NextGen ai rename fences delayed titles and accepts later external edits"
+      ],
+      [
+        "test/session_list_search_rename_test.dart",
+        "NextGen ai rename preserves rich hit metadata"
+      ],
+      [
+        "test/session_list_search_rename_test.dart",
+        "NextGen server rename fences delayed titles and accepts later external edits"
+      ],
+      [
+        "test/session_list_search_rename_test.dart",
+        "NextGen server rename preserves rich hit metadata"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Archived excludes machine sources despite archive metadata"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Archived failure has an explicit operational retry"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Archived resume failure retains old rows behind a retryable notice"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Archived rows are fenced to the selected profile owner"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Recent projection remains available for time-scoped browsing"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Unassigned excludes archived, machine and claimed chats"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "Unassigned failed refresh retains classified rows beside its error"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "expired Quick chats remain reachable without machine runs"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "sidebar All, Running, Needs you and Crons keep disjoint semantics"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "visible Archived page catches up when the app resumes"
+      ],
+      [
+        "test/workspace_sessions_progressive_test.dart",
+        "visible Archived page polls and unmounted page stops polling"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "All hides explicit server archive even if a legacy server leaks it"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "Dashboard keeps server pin alongside Rename"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "Dashboard rename preserves exact metadata and authoritative saved title"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "NextGen grouped project rows never move pins out of Pinned"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "REST keeps server pin alongside Rename"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "REST rename preserves exact metadata and authoritative saved title"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "Unassigned excludes filed and machine rows and move removes only captured chat"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "actual NextGen preserves Archived Quick search browser operation"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "actual NextGen preserves Promote to project browser operation"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "actual NextGen preserves Recent browser operation"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "actual sidebar move writes captured stored key and refreshes owning project label"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "archived copy remains renameable without losing archive state"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "blank rename never writes"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "cancel rename never writes"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "date grouping retains Today and Earlier ownership instead of a flat recency label"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "disposed pending rename failure is safe"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "disposed pending rename success is safe"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "disposed queued refresh skips new reads after older load fails=false"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "disposed queued refresh skips new reads after older load fails=true"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "failed rename retains old title, exposes localized failure and permits retry"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "held save merges into newest metadata and disables duplicate rename"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "late pre-save read cannot revert title or discard fresh row metadata"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "local Quick archive joins server archives without dropping searchable stored chat"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "retained visible browser refreshes on bounded silent interval without an event"
+      ],
+      [
+        "test/workspace_sessions_screen_test.dart",
+        "unchanged rename never writes"
+      ]
+    ]
+  },
+  "introduced_failure_keys": [],
+  "resolved_failure_keys": [],
+  "source_changes_after_initial_freeze": {
+    "client": [
+      "test/fixtures/generation_live_producer.json",
+      "test/generation_speed_loopback_test.dart"
+    ],
+    "producer": [
+      "scripts/probe_generation_live_wire.py"
+    ]
+  },
+  "final_supplement_hashes_unchanged": true,
+  "limitations": [
+    "Synthetic numeric backend counts, not native inference.",
+    "Broad regression has 167 existing failures, not green.",
+    "Authenticated upstream WS uses public ASGI TestClient; Ares fixture uses actual host TCP HTTP/WS.",
+    "Parent owns native/runtime packaging and APK integration."
+  ]
+}

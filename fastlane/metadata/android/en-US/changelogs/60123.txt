@@ -1,0 +1,4 @@
+Ares 5.1.2 fixes the thinking-effort slider and links in replies.
+- Dragging the slider to either end no longer replaces the model picker with a grey box.
+- File links in replies open inside Ares instead of asking for another app.
+- Email and phone links open in your mail and phone apps.

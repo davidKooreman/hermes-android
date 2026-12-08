@@ -72,10 +72,9 @@ void main() {
     }
   });
 
-  test('chat_screen, chat_view and session_history_page have no hard-coded '
+  test('chat_view and session_history_page have no hard-coded '
       'Session history or Import Claude or Codex literals', () {
     for (final path in [
-      'lib/core/screens/chat_screen.dart',
       'lib/nextgen/ui/chat_view.dart',
       'lib/core/widgets/session_history_page.dart',
     ]) {

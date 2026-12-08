@@ -5,4 +5,16 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:node="remove" />
+    <application>
+        <!-- Ares is not a permitted Android Auto category on Play. Keep the
+             default/GitHub projection declarations out of this phone bundle. -->
+        <meta-data android:name="com.google.android.gms.car.application"
+            tools:node="remove" />
+        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
+            tools:node="remove" />
+        <receiver android:name=".AutoMessageReceiver" tools:node="remove" />
+        <!-- Phone replies/read actions share the sealed action handler, not
+             the removed Android Auto component. -->
+        <receiver android:name=".PhoneMessageReceiver" android:exported="false" />
+    </application>
 </manifest>

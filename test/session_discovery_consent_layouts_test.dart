@@ -3,9 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/session_search_client.dart';
 import 'package:hermes_android/core/services/session_search_preferences.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -121,8 +119,7 @@ class _Endpoint {
 }
 
 class _Layout {
-  _Layout(this.nextGen, this.prefs);
-  final bool nextGen;
+  _Layout(this.prefs);
   final SharedPreferences prefs;
   final endpoints = <_Endpoint>[];
   NgSessionsModel? model;
@@ -145,56 +142,33 @@ class _Layout {
     child: child,
   );
 
-  Finder get field => find.byKey(
-    nextGen ? const Key('ng-session-search') : kWorkspaceSessionSearchKey,
-  );
+  Finder get field => find.byKey(const Key('ng-session-search'));
 
   Future<void> mount(
     WidgetTester tester,
     _Endpoint endpoint, {
     bool refresh = true,
   }) async {
-    Widget child;
-    if (nextGen) {
-      final currentScope = scope(endpoint, const SizedBox());
-      final current = model;
-      if (current == null) {
-        model = NgSessionsModel(currentScope);
-      } else {
-        current.scope = currentScope;
-      }
-      child = scope(
-        endpoint,
-        Scaffold(
-          body: NgSessionsSidebar(
-            model: model!,
-            currentSessionId: null,
-            onOpen: (_) {},
-            onNewChat: () {},
-            onDestination: (_) {},
-          ),
-        ),
-      );
-      if (refresh) unawaited(model!.refresh());
+    final currentScope = scope(endpoint, const SizedBox());
+    final current = model;
+    if (current == null) {
+      model = NgSessionsModel(currentScope);
     } else {
-      child = Scaffold(
-        body: WorkspaceSessionsScreen(
-          title: 'Chats',
-          view: WorkspaceSessionView.all,
-          embedded: true,
-          load: () async => WorkspaceSessionsData(sessions: []),
-          searchScope: endpoint.connection,
-          searchMessages: (query, maySend) =>
-              SessionSearchClient.searchDashboard(
-                endpoint.dashboard,
-                query,
-                profile: endpoint.connection.gatewayProfile,
-                maySend: maySend,
-              ),
-          onOpenSession: (_) {},
-        ),
-      );
+      current.scope = currentScope;
     }
+    final child = scope(
+      endpoint,
+      Scaffold(
+        body: NgSessionsSidebar(
+          model: model!,
+          currentSessionId: null,
+          onOpen: (_) {},
+          onNewChat: () {},
+          onDestination: (_) {},
+        ),
+      ),
+    );
+    if (refresh) unawaited(model!.refresh());
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -224,226 +198,224 @@ class _Layout {
 }
 
 void main() {
-  for (final nextGen in [false, true]) {
-    final name = nextGen ? 'NextGen' : 'Classic';
-    group(name, () {
-      late _Layout layout;
-      setUp(() async {
-        SharedPreferences.setMockInitialValues({});
-        layout = _Layout(nextGen, await SharedPreferences.getInstance());
-      });
-      tearDown(() => layout.dispose());
+  const name = 'NextGen';
+  group(name, () {
+    late _Layout layout;
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      layout = _Layout(await SharedPreferences.getInstance());
+    });
+    tearDown(() => layout.dispose());
 
-      testWidgets(
-        '$name grants and withdraws only the selected connection/profile',
-        (tester) async {
-          await tester.binding.setSurfaceSize(const Size(800, 1400));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final a = layout.endpoint('one', 'research');
-          final b = layout.endpoint('one', 'personal');
-          // Same address and profile, but a different saved connection.
-          final c = layout.endpoint('two', 'research');
-          await layout.mount(tester, a);
-          await tester.pumpAndSettle();
-          await layout.type(tester, 'private');
-          expect(a.searches, isEmpty);
-          await chooseGatewaySearch(tester, enable: true);
-          await tester.pump(const Duration(milliseconds: 350));
-          await tester.pump();
-          expect(
-            a.searches,
-            hasLength(1),
-            reason: 'Requests: ${a.requests.map((r) => r.url).toList()}',
-          );
-          expect(a.searches.single.url.queryParameters['profile'], 'research');
-          expect(find.text('private proof research'), findsOneWidget);
-
-          await layout.mount(tester, b);
-          await tester.pumpAndSettle();
-          expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-          await layout.type(tester, 'private');
-          expect(b.searches, isEmpty);
-          expect(find.text('private proof research'), findsNothing);
-          await chooseGatewaySearch(tester, enable: true);
-          await tester.pump(const Duration(milliseconds: 350));
-          await tester.pump();
-          expect(b.searches, hasLength(1));
-          expect(b.searches.single.url.queryParameters['profile'], 'personal');
-          expect(find.text('private proof personal'), findsOneWidget);
-
-          await layout.mount(tester, c);
-          await tester.pumpAndSettle();
-          expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-          await layout.type(tester, 'private');
-          expect(c.searches, isEmpty);
-
-          await layout.mount(tester, a);
-          await tester.pumpAndSettle();
-          expect(
-            find.byTooltip('Search mode: Full-text (gateway)'),
-            findsOneWidget,
-          );
-          await chooseGatewaySearch(tester, enable: false);
-          final store = SessionSearchPreferences(layout.prefs);
-          expect(
-            store.readMode(
-              connectionIdentity: sessionSearchIdentity(a.connection),
-            ),
-            SessionSearchMode.local,
-          );
-          expect(
-            store.readMode(
-              connectionIdentity: sessionSearchIdentity(b.connection),
-            ),
-            SessionSearchMode.server,
-          );
-          await layout.mount(tester, b);
-          await tester.pumpAndSettle();
-          expect(
-            find.byTooltip('Search mode: Full-text (gateway)'),
-            findsOneWidget,
-          );
-          await tester.pumpWidget(const SizedBox());
-        },
-      );
-
-      testWidgets(
-        '$name asks again instead of borrowing the old gateway-wide grant',
-        (tester) async {
-          final a = layout.endpoint('legacy', 'research');
-          final c = a.connection;
-          final legacy =
-              '${c.baseUrl}|${c.gatewayPrefix ?? ''}|${c.desktopGatewayUrl ?? ''}';
-          await layout.prefs.setString(
-            'session_search.${Uri.encodeComponent(legacy)}.mode',
-            'server',
-          );
-          await layout.mount(tester, a);
-          await tester.pumpAndSettle();
-          expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-          await layout.type(tester, 'private');
-          expect(a.searches, isEmpty);
-          await tester.pumpWidget(const SizedBox());
-        },
-      );
-
-      testWidgets('$name fences a held preference grant on profile departure', (
-        tester,
-      ) async {
-        final previous = SharedPreferencesStorePlatform.instance;
-        final physical = _HeldModeStore();
-        SharedPreferencesStorePlatform.instance = physical;
-        addTearDown(() async {
-          if (!physical.gate.isCompleted) physical.gate.complete();
-          await tester.pump();
-          SharedPreferencesStorePlatform.instance = previous;
-        });
-        final a = layout.endpoint('save-fence', 'research');
-        final b = layout.endpoint('save-fence', 'personal');
+    testWidgets(
+      '$name grants and withdraws only the selected connection/profile',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(800, 1400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final a = layout.endpoint('one', 'research');
+        final b = layout.endpoint('one', 'personal');
+        // Same address and profile, but a different saved connection.
+        final c = layout.endpoint('two', 'research');
         await layout.mount(tester, a);
         await tester.pumpAndSettle();
         await layout.type(tester, 'private');
+        expect(a.searches, isEmpty);
         await chooseGatewaySearch(tester, enable: true);
-        expect(physical.held, isTrue);
-        expect(a.searches, isEmpty);
-        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-        await layout.mount(tester, b);
-        await layout.type(tester, 'private');
-        physical.gate.complete();
-        await tester.pumpAndSettle();
-        expect(a.searches, isEmpty);
-        expect(b.searches, isEmpty);
-        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-        await layout.prefs.reload();
-        final store = SessionSearchPreferences(layout.prefs);
-        for (final endpoint in [a, b]) {
-          expect(
-            store.readMode(
-              connectionIdentity: sessionSearchIdentity(endpoint.connection),
-            ),
-            SessionSearchMode.local,
-          );
-        }
-        await layout.mount(tester, a);
-        await tester.pumpAndSettle();
-        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-        await tester.pumpWidget(const SizedBox());
-      });
-
-      testWidgets('$name fences authentication across a profile switch', (
-        tester,
-      ) async {
-        final a = layout.endpoint('auth-fence', 'research');
-        final b = layout.endpoint('auth-fence', 'personal');
-        await SessionSearchPreferences(layout.prefs).saveMode(
-          connectionIdentity: sessionSearchIdentity(a.connection),
-          mode: SessionSearchMode.server,
-        );
-        await layout.mount(tester, a);
-        await tester.pumpAndSettle();
-        // Browsing may already have acquired a cookie in NextGen; use a new
-        // endpoint for this scope to force a fresh authenticated search.
-        final held = layout.endpoint('auth-fence', 'research');
-        held.loginGate = Completer<void>();
-        await layout.mount(tester, held, refresh: false);
-        await layout.type(tester, 'private');
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
         expect(
-          held.requests.where((r) => r.url.path.endsWith('/password-login')),
+          a.searches,
           hasLength(1),
+          reason: 'Requests: ${a.requests.map((r) => r.url).toList()}',
         );
-        expect(held.searches, isEmpty);
-        await layout.mount(tester, b);
-        await layout.type(tester, 'private');
-        held.loginGate!.complete();
-        await tester.pumpAndSettle();
-        expect(held.searches, isEmpty);
-        expect(b.searches, isEmpty);
-        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-        expect(find.text('private proof research'), findsNothing);
-        await tester.pumpWidget(const SizedBox());
-      });
+        expect(a.searches.single.url.queryParameters['profile'], 'research');
+        expect(find.text('private proof research'), findsOneWidget);
 
-      for (final fail in [false, true]) {
-        testWidgets(
-          '$name rejects departed-profile search ${fail ? 'failure' : 'hits'}',
-          (tester) async {
-            final a = layout.endpoint('response-fence', 'research');
-            final b = layout.endpoint('response-fence', 'personal');
-            await SessionSearchPreferences(layout.prefs).saveMode(
-              connectionIdentity: sessionSearchIdentity(a.connection),
-              mode: SessionSearchMode.server,
-            );
-            await layout.mount(tester, a);
-            await tester.pumpAndSettle();
-            a.searchGate = Completer<http.Response>();
-            await layout.type(tester, 'private');
-            expect(a.searches, hasLength(1));
-            await layout.mount(tester, b);
-            await layout.type(tester, 'private');
-            a.searchGate!.complete(
-              fail
-                  ? http.Response('{}', 503)
-                  : _json({
-                      'profile': 'research',
-                      'results': [
-                        {
-                          'id': 'old-private',
-                          'title': 'Departed private title',
-                          'snippet': 'private departed excerpt',
-                        },
-                      ],
-                    }),
-            );
-            await tester.pumpAndSettle();
-            expect(b.searches, isEmpty);
-            expect(find.text('Departed private title'), findsNothing);
-            expect(find.text('private departed excerpt'), findsNothing);
-            expect(find.textContaining('HTTP 503'), findsNothing);
-            expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
-            await tester.pumpWidget(const SizedBox());
-          },
+        await layout.mount(tester, b);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+        await layout.type(tester, 'private');
+        expect(b.searches, isEmpty);
+        expect(find.text('private proof research'), findsNothing);
+        await chooseGatewaySearch(tester, enable: true);
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
+        expect(b.searches, hasLength(1));
+        expect(b.searches.single.url.queryParameters['profile'], 'personal');
+        expect(find.text('private proof personal'), findsOneWidget);
+
+        await layout.mount(tester, c);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+        await layout.type(tester, 'private');
+        expect(c.searches, isEmpty);
+
+        await layout.mount(tester, a);
+        await tester.pumpAndSettle();
+        expect(
+          find.byTooltip('Search mode: Full-text (gateway)'),
+          findsOneWidget,
+        );
+        await chooseGatewaySearch(tester, enable: false);
+        final store = SessionSearchPreferences(layout.prefs);
+        expect(
+          store.readMode(
+            connectionIdentity: sessionSearchIdentity(a.connection),
+          ),
+          SessionSearchMode.local,
+        );
+        expect(
+          store.readMode(
+            connectionIdentity: sessionSearchIdentity(b.connection),
+          ),
+          SessionSearchMode.server,
+        );
+        await layout.mount(tester, b);
+        await tester.pumpAndSettle();
+        expect(
+          find.byTooltip('Search mode: Full-text (gateway)'),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets(
+      '$name asks again instead of borrowing the old gateway-wide grant',
+      (tester) async {
+        final a = layout.endpoint('legacy', 'research');
+        final c = a.connection;
+        final legacy =
+            '${c.baseUrl}|${c.gatewayPrefix ?? ''}|${c.desktopGatewayUrl ?? ''}';
+        await layout.prefs.setString(
+          'session_search.${Uri.encodeComponent(legacy)}.mode',
+          'server',
+        );
+        await layout.mount(tester, a);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+        await layout.type(tester, 'private');
+        expect(a.searches, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+
+    testWidgets('$name fences a held preference grant on profile departure', (
+      tester,
+    ) async {
+      final previous = SharedPreferencesStorePlatform.instance;
+      final physical = _HeldModeStore();
+      SharedPreferencesStorePlatform.instance = physical;
+      addTearDown(() async {
+        if (!physical.gate.isCompleted) physical.gate.complete();
+        await tester.pump();
+        SharedPreferencesStorePlatform.instance = previous;
+      });
+      final a = layout.endpoint('save-fence', 'research');
+      final b = layout.endpoint('save-fence', 'personal');
+      await layout.mount(tester, a);
+      await tester.pumpAndSettle();
+      await layout.type(tester, 'private');
+      await chooseGatewaySearch(tester, enable: true);
+      expect(physical.held, isTrue);
+      expect(a.searches, isEmpty);
+      expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+      await layout.mount(tester, b);
+      await layout.type(tester, 'private');
+      physical.gate.complete();
+      await tester.pumpAndSettle();
+      expect(a.searches, isEmpty);
+      expect(b.searches, isEmpty);
+      expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+      await layout.prefs.reload();
+      final store = SessionSearchPreferences(layout.prefs);
+      for (final endpoint in [a, b]) {
+        expect(
+          store.readMode(
+            connectionIdentity: sessionSearchIdentity(endpoint.connection),
+          ),
+          SessionSearchMode.local,
         );
       }
+      await layout.mount(tester, a);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
-  }
+
+    testWidgets('$name fences authentication across a profile switch', (
+      tester,
+    ) async {
+      final a = layout.endpoint('auth-fence', 'research');
+      final b = layout.endpoint('auth-fence', 'personal');
+      await SessionSearchPreferences(layout.prefs).saveMode(
+        connectionIdentity: sessionSearchIdentity(a.connection),
+        mode: SessionSearchMode.server,
+      );
+      await layout.mount(tester, a);
+      await tester.pumpAndSettle();
+      // Browsing may already have acquired a cookie in NextGen; use a new
+      // endpoint for this scope to force a fresh authenticated search.
+      final held = layout.endpoint('auth-fence', 'research');
+      held.loginGate = Completer<void>();
+      await layout.mount(tester, held, refresh: false);
+      await layout.type(tester, 'private');
+      expect(
+        held.requests.where((r) => r.url.path.endsWith('/password-login')),
+        hasLength(1),
+      );
+      expect(held.searches, isEmpty);
+      await layout.mount(tester, b);
+      await layout.type(tester, 'private');
+      held.loginGate!.complete();
+      await tester.pumpAndSettle();
+      expect(held.searches, isEmpty);
+      expect(b.searches, isEmpty);
+      expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+      expect(find.text('private proof research'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final fail in [false, true]) {
+      testWidgets(
+        '$name rejects departed-profile search ${fail ? 'failure' : 'hits'}',
+        (tester) async {
+          final a = layout.endpoint('response-fence', 'research');
+          final b = layout.endpoint('response-fence', 'personal');
+          await SessionSearchPreferences(layout.prefs).saveMode(
+            connectionIdentity: sessionSearchIdentity(a.connection),
+            mode: SessionSearchMode.server,
+          );
+          await layout.mount(tester, a);
+          await tester.pumpAndSettle();
+          a.searchGate = Completer<http.Response>();
+          await layout.type(tester, 'private');
+          expect(a.searches, hasLength(1));
+          await layout.mount(tester, b);
+          await layout.type(tester, 'private');
+          a.searchGate!.complete(
+            fail
+                ? http.Response('{}', 503)
+                : _json({
+                    'profile': 'research',
+                    'results': [
+                      {
+                        'id': 'old-private',
+                        'title': 'Departed private title',
+                        'snippet': 'private departed excerpt',
+                      },
+                    ],
+                  }),
+          );
+          await tester.pumpAndSettle();
+          expect(b.searches, isEmpty);
+          expect(find.text('Departed private title'), findsNothing);
+          expect(find.text('private departed excerpt'), findsNothing);
+          expect(find.textContaining('HTTP 503'), findsNothing);
+          expect(find.byTooltip('Search mode: On-device'), findsOneWidget);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+  });
 }

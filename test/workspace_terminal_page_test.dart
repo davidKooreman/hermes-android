@@ -2,11 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/device_terminal.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/workspace/terminal_page.dart';
 import 'package:hermes_android/core/workspace/workspace_registry.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -220,108 +217,6 @@ void main() {
       },
     );
   }
-
-  testWidgets(
-    'Classic local shell is labelled, stays alive while hidden, and dies on close',
-    (tester) async {
-      final home = await tester.runAsync(() async {
-        final root = Directory('build/pty-homes');
-        await root.create(recursive: true);
-        return root.createTemp('terminal-ui-');
-      });
-      expect(home, isNotNull);
-      addTearDown(() => tester.runAsync(() => home!.delete(recursive: true)));
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(1600, 920);
-      addTearDown(tester.view.reset);
-      LocalTerminal.helperOverride =
-          Platform.environment['ARES_TERMINAL_FIXTURE_HELPER'] == null
-          ? null
-          : File(Platform.environment['ARES_TERMINAL_FIXTURE_HELPER']!);
-      LocalTerminal.directoryOverride = home;
-      addTearDown(() {
-        LocalTerminal.helperOverride = null;
-        LocalTerminal.directoryOverride = null;
-      });
-      final fixture = ParallelFixture();
-      final before = await _livePids(tester);
-      addTearDown(() async {
-        for (final pid in (await _livePids(tester)).difference(before)) {
-          Process.killPid(pid);
-        }
-      });
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: hermesTheme(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceScreen(
-            connection: fixture.connection,
-            sessionsLoader: () async => [],
-            testChatApiClientFactory: fixture.api,
-            testDashboardHttpClient: fixture.client(),
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          ),
-        ),
-      );
-      await _frames(tester);
-      await _openWorkspace(tester, nextGen: false);
-      await tester.tap(find.byTooltip('New terminal'));
-      await _frames(tester);
-      await tester.tap(find.text('Gateway host terminal'));
-      await _frames(tester);
-      expect(
-        find.textContaining('no authenticated gateway terminal owner'),
-        findsOneWidget,
-      );
-      expect(await _livePids(tester), before);
-
-      await tester.tap(find.byTooltip('New terminal'));
-      await _frames(tester);
-      await tester.tap(find.text('This device (local shell)'));
-      await _frames(tester);
-      await tester.tap(find.text('Cancel'));
-      await _frames(tester);
-      expect(await _livePids(tester), before);
-      expect(find.byType(TerminalView), findsNothing);
-
-      await tester.tap(find.byTooltip('New terminal'));
-      await _frames(tester);
-      await tester.tap(find.text('This device (local shell)'));
-      await _frames(tester);
-      await tester.tap(find.text('Confirm'));
-      Set<int> started = {};
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        started = (await _livePids(tester)).difference(before);
-        if (started.isNotEmpty) break;
-      }
-      expect(started, isNotEmpty);
-      expect(find.textContaining('This device'), findsWidgets);
-      expect(find.byType(TerminalView), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(InputChip, 'Terminals'));
-      await _frames(tester);
-      await tester.tap(find.byTooltip('Workspace options'));
-      await _frames(tester);
-      await tester.tap(find.text('Hide pane (keep running)'));
-      await _frames(tester);
-      expect(find.byType(TerminalView, skipOffstage: false), findsOneWidget);
-      expect(await _livePids(tester), containsAll(started));
-
-      await tester.tap(find.byTooltip('Close Terminals'));
-      await _frames(tester);
-      expect(find.byType(TerminalView, skipOffstage: false), findsNothing);
-      for (var i = 0; i < 20; i++) {
-        if ((await _livePids(tester)).intersection(started).isEmpty) break;
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect((await _livePids(tester)).intersection(started), isEmpty);
-    },
-    skip:
-        !(LocalTerminal.supported &&
-            Platform.environment['ARES_TERMINAL_FIXTURE_HELPER'] != null),
-  );
 
   test(
     'workspace Terminals still require a chat; only the CLI page omits it',

@@ -9,11 +9,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/screens/kanban_board_screen.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/remote_workspace.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
-import 'package:hermes_android/core/widgets/hermes_shell.dart';
-import 'package:hermes_android/core/widgets/kanban_dock.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -187,119 +183,6 @@ void main() {
       await dockSettle(tester);
       expect(find.byType(KanbanBoardScreen), findsNothing);
       await closeNgDockChat(tester, gateway);
-    });
-  });
-
-  group('Classic', () {
-    setUp(
-      () => SharedPreferences.setMockInitialValues({'verbose_mode': false}),
-    );
-
-    ClassicDockRemote remoteWithCard() => ClassicDockRemote()
-      ..history = [
-        {'id': 1, 'role': 'user', 'content': 'make a card'},
-        ...kanbanCreateRows(toolId: 'c1', taskId: 't_1', id: 2),
-        {'id': 4, 'role': 'assistant', 'content': 'Done.'},
-      ];
-
-    testWidgets('A-L2: the board pushed from the strip (narrow) covers the '
-        'chat: the strip stops following, and follows again after one read '
-        'when the board is closed', (tester) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final source = FakeKanbanSource()
-        ..put('default', dockTask('t_1', status: 'running'));
-      final board = KanbanBoardFixture(
-        tasks: [dockTask('t_1', status: 'running')],
-      );
-      final owner = makeKanbanOwner(
-        board.client,
-        connectionId: classicDockConnection.id,
-      );
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      await openClassicDockChat(
-        tester,
-        session: 'chat-a',
-        remote: remoteWithCard(),
-        controller: controller,
-        kanban: TestChatKanban(
-          source: () => source..closed = false,
-          owner: owner,
-        ),
-      );
-      expect(source.watching, {'default'});
-      await tester.tap(find.byKey(classicDockToggle));
-      await tester.pumpAndSettle();
-      await tester.tap(dockRow('t_1'));
-      await dockShown(tester, find.byType(KanbanBoardScreen));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(source.watching, isEmpty);
-      final before = _reads(source);
-
-      Navigator.of(
-        tester.element(find.byType(KanbanBoardScreen)),
-      ).popUntil((route) => route.isFirst);
-      await tester.pumpAndSettle();
-      expect(find.byType(KanbanBoardScreen), findsNothing);
-      expect(source.watching, {'default'});
-      expect(_reads(source), (
-        boards: before.boards + 1,
-        board: before.board + 1,
-      ));
-      await closeClassicDockChat(tester);
-    });
-
-    testWidgets('a chat in a hidden pane of the Classic shell (IndexedStack) '
-        'lets go of the board, and follows it again after one read', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(412, 860);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final source = FakeKanbanSource()
-        ..put('default', dockTask('t_1', status: 'running'));
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      final shell = GlobalKey<HermesShellState>();
-      final remote = remoteWithCard();
-      await openClassicDockChat(
-        tester,
-        session: 'chat-a',
-        remote: remote,
-        controller: controller,
-        kanban: TestChatKanban(source: () => source..closed = false),
-        theme: hermesTheme(Brightness.light),
-        wrap: (chat) => HermesShell(
-          key: shell,
-          builder: (context, destination) =>
-              destination == HermesDestination.chats
-              ? chat
-              : Center(child: Text(destination.name)),
-        ),
-      );
-      expect(find.byKey(classicDockStrip), findsOneWidget);
-      expect(source.watching, {'default'});
-
-      final other = HermesDestination.values.firstWhere(
-        (destination) => destination != HermesDestination.chats,
-      );
-      shell.currentState!.select(other);
-      await tester.pumpAndSettle();
-      // Still mounted (the shell keeps visited panes), but not on screen.
-      expect(find.byKey(classicDockStrip, skipOffstage: false), findsOneWidget);
-      expect(source.watching, isEmpty);
-      final before = _reads(source);
-
-      shell.currentState!.select(HermesDestination.chats);
-      await tester.pumpAndSettle();
-      expect(source.watching, {'default'});
-      expect(_reads(source), (
-        boards: before.boards + 1,
-        board: before.board + 1,
-      ));
-      await closeClassicDockChat(tester);
     });
   });
 }

@@ -15,15 +15,50 @@ import zipfile
 from pathlib import Path
 
 if __package__:
-    from .check_parked_automotive import A, CAR_FEATURE, PLAY_PACKAGE, check_manifest
+    from .check_parked_automotive import (
+        A,
+        CAR_FEATURE,
+        PHONE_USE_PERMISSIONS,
+        PHONE_USE_SERVICES,
+        PLAY_PACKAGE,
+        check_manifest,
+    )
     from .verify_release_apks import PRODUCTION_CERT_SHA256
 else:
-    from check_parked_automotive import A, CAR_FEATURE, PLAY_PACKAGE, check_manifest
+    from check_parked_automotive import (
+        A,
+        CAR_FEATURE,
+        PHONE_USE_PERMISSIONS,
+        PHONE_USE_SERVICES,
+        PLAY_PACKAGE,
+        check_manifest,
+    )
     from verify_release_apks import PRODUCTION_CERT_SHA256
 
 BASE_MANIFEST = "base/manifest/AndroidManifest.xml"
 AUTOMOTIVE_OFFSET = 1_000_000_000
 MAX_PLAY_CODE = 2_100_000_000
+PHONE_USE_ACCESSIBILITY_SERVICE = "com.hermesagent.ares.phoneuse.PhoneAccessibilityService"
+PHONE_USE_NOTIFICATION_LISTENER = "com.hermesagent.ares.phoneuse.PhoneNotificationListener"
+BIND_ACCESSIBILITY = "android.permission.BIND_ACCESSIBILITY_SERVICE"
+BIND_NOTIFICATION_LISTENER = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+ACTION_ACCESSIBILITY = "android.accessibilityservice.AccessibilityService"
+ACTION_NOTIFICATION_LISTENER = "android.service.notification.NotificationListenerService"
+DISALLOWED_PLAY_PERMISSIONS = frozenset({
+    "android.permission.SEND_SMS",
+    "android.permission.READ_SMS",
+    "android.permission.RECEIVE_SMS",
+    "android.permission.CALL_PHONE",
+    "android.permission.READ_CALL_LOG",
+    "android.permission.WRITE_CALL_LOG",
+    "android.permission.WRITE_CALENDAR",
+    "android.permission.WRITE_CONTACTS",
+    "android.permission.ACCESS_BACKGROUND_LOCATION",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.WRITE_SETTINGS",
+})
 
 
 def _sha256(path: Path) -> str:
@@ -71,10 +106,51 @@ def _manifest(root: ET.Element, version: str, code: int, automotive: bool) -> No
         raise ValueError("mobile Play manifest must retain minSdk 24")
     if not {"android.permission.RECORD_AUDIO", "android.permission.POST_NOTIFICATIONS"} <= permissions:
         raise ValueError("mobile Play manifest lost the phone microphone/notification permissions")
-    required_metadata = {"com.google.android.gms.car.application", "com.google.android.gms.car.notification.SmallIcon"}
-    if not required_metadata <= {item.get(A + "name") for item in app.findall("meta-data")}:
-        raise ValueError("mobile Play manifest lost Android Auto projection metadata")
-    if not any(item.get(A + "name") in (".AutoMessageReceiver", PLAY_PACKAGE + ".AutoMessageReceiver")
+    disallowed = sorted(permissions & DISALLOWED_PLAY_PERMISSIONS)
+    if disallowed:
+        raise ValueError(f"mobile Play manifest requests disallowed permissions: {', '.join(disallowed)}")
+    # Phone use adds strictly scoped AccessibilityService and NotificationListenerService
+    # declarations (both system-bound) plus read-only/alarm permissions in PHONE_USE_PERMISSIONS.
+    # Reject any other accessibility/notification-listener service or missing BIND_* guard.
+    for service in app.findall("service"):
+        svc_name = service.get(A + "name", "")
+        svc_perm = service.get(A + "permission", "")
+        actions = {
+            action.get(A + "name", "")
+            for action in service.findall("./intent-filter/action")
+        }
+        is_a11y = (
+            svc_name == PHONE_USE_ACCESSIBILITY_SERVICE
+            or svc_perm == BIND_ACCESSIBILITY
+            or ACTION_ACCESSIBILITY in actions
+        )
+        if is_a11y:
+            if (
+                svc_name != PHONE_USE_ACCESSIBILITY_SERVICE
+                or svc_perm != BIND_ACCESSIBILITY
+                or ACTION_ACCESSIBILITY not in actions
+            ):
+                raise ValueError(f"mobile Play manifest declares unexpected accessibility service: {svc_name}")
+        is_listener = (
+            svc_name == PHONE_USE_NOTIFICATION_LISTENER
+            or svc_perm == BIND_NOTIFICATION_LISTENER
+            or ACTION_NOTIFICATION_LISTENER in actions
+        )
+        if is_listener:
+            if (
+                svc_name != PHONE_USE_NOTIFICATION_LISTENER
+                or svc_perm != BIND_NOTIFICATION_LISTENER
+                or ACTION_NOTIFICATION_LISTENER not in actions
+            ):
+                raise ValueError(f"mobile Play manifest declares unexpected notification listener: {svc_name}")
+    # Reject projection declarations wherever a dependency places them (including
+    # component metadata), not only the two keys formerly present in main.
+    for item in app.iter():
+        name = item.get(A + "name", "")
+        if (name.startswith(("com.google.android.gms.car.", "androidx.car.app.", "android.support.car."))
+                or item.tag in ("receiver", "service") and name.endswith(".AutoMessageReceiver")):
+            raise ValueError(f"mobile Play manifest declares Android Auto: {name}")
+    if not any(item.get(A + "name") in (".PhoneMessageReceiver", PLAY_PACKAGE + ".PhoneMessageReceiver")
                and item.get(A + "exported") == "false" for item in app.findall("receiver")):
         raise ValueError("mobile Play manifest lost its private phone reply receiver")
 

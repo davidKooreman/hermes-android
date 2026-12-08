@@ -7,9 +7,13 @@ class WindowsToastTarget {
     this.connectionId,
     this.sessionId,
     this.account,
-    this.mutation,
-  );
+    this.mutation, {
+    this.profile,
+    this.hasProfile = false,
+  });
   final String connectionId, sessionId, account, mutation;
+  final String? profile;
+  final bool hasProfile;
   static WindowsToastTarget? capture(
     SavedConnection? origin,
     String? id,
@@ -31,10 +35,41 @@ class WindowsToastTarget {
       session,
       scope['approvalAccount']!,
       scope['approvalMutation']!,
+      profile: normalizeServerProfile(origin.gatewayProfile),
+      hasProfile: true,
     );
   }
 
-  bool matches(SavedConnection? connection) =>
+  /// Resolves the exact immutable origin connection from [saved], projecting
+  /// [profile] when the saved connection switched profiles without mutating
+  /// server credentials or identity. Returns null when credentials, server
+  /// identity, or mutation epoch no longer match.
+  SavedConnection? resolve(SavedConnection? saved) {
+    if (saved == null || saved.id != connectionId) return null;
+    final targetProfile = normalizeServerProfile(profile);
+    final savedProfile = normalizeServerProfile(saved.gatewayProfile);
+    final SavedConnection candidate;
+    if (hasProfile && targetProfile != savedProfile) {
+      if (!supportsServerProfileSwitching(saved)) return null;
+      candidate = saved.copyWith(
+        gatewayProfile: targetProfile,
+        clearGatewayProfile: targetProfile == null,
+      );
+    } else {
+      candidate = saved;
+    }
+    return NotificationApprovalAuthority.matchesOrigin(
+          candidate,
+          account,
+          mutation,
+        )
+        ? candidate
+        : null;
+  }
+
+  /// Exact binding check against an already-constructed connection (including
+  /// its active profile).
+  bool matchesExact(SavedConnection? connection) =>
       connection != null &&
       connection.id == connectionId &&
       NotificationApprovalAuthority.matchesOrigin(
@@ -42,11 +77,16 @@ class WindowsToastTarget {
         account,
         mutation,
       );
-  Map<String, String> toJson() => {
+
+  bool matches(SavedConnection? connection) => resolve(connection) != null;
+
+  Map<String, Object?> toJson() => {
     'connection': connectionId,
     'session': sessionId,
     'account': account,
     'mutation': mutation,
+    if (hasProfile) 'hasProfile': true,
+    if (hasProfile && profile != null) 'profile': profile,
   };
   static WindowsToastTarget? decode(Object? value) {
     if (value case {
@@ -59,7 +99,18 @@ class WindowsToastTarget {
           session.isNotEmpty &&
           session != '__new__' &&
           session.length <= 512) {
-        return WindowsToastTarget(id, session, account, mutation);
+        final rawMap = value as Map;
+        final hasProfile =
+            rawMap['hasProfile'] == true || rawMap.containsKey('profile');
+        final profile = normalizeServerProfile(rawMap['profile']?.toString());
+        return WindowsToastTarget(
+          id,
+          session,
+          account,
+          mutation,
+          profile: profile,
+          hasProfile: hasProfile,
+        );
       }
     }
     return null;
@@ -361,6 +412,8 @@ class WindowsToastSink implements TurnNotificationSink {
           target.sessionId,
           target.account,
           mutation,
+          profile: target.profile,
+          hasProfile: target.hasProfile,
         ),
       );
     });

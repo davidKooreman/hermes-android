@@ -9,7 +9,6 @@ import 'package:hermes_android/core/render/render_scope.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
 import 'package:hermes_android/core/screens/assets_screen.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/chat_assets_client.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -258,55 +257,6 @@ void main() {
     expect(pluginGrants.showsDirective('c1', 'notes'), isFalse);
   });
 
-  testWidgets('Classic renders rich replies without running widget script', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(900, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final prompts = <String>[];
-    await tester.pumpWidget(
-      _app(
-        theme: hermesTheme(Brightness.light),
-        child: MessageBubble(
-          content: _reply,
-          isUser: false,
-          readWidgetHtml: (_) async => WidgetHtmlSource(
-            '<p>Safe copy</p><script>alert(1)</script>'
-            '<button data-hermes-send="continue please">Go</button>',
-          ),
-          onWidgetIntent: (prompt) async => prompts.add(prompt),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(find.text('Check the gate'), findsOneWidget);
-    expect(find.text('Begin'), findsOneWidget);
-    expect(find.text('Widget draft'), findsOneWidget);
-    expect(find.text('12 River Road'), findsOneWidget);
-    expect(find.text('Load once'), findsNothing);
-    expect(_tappableLink(tester, 'youtube.com/watch?v=abc123'), isTrue);
-    expect(find.text('alert(1)'), findsNothing);
-
-    await tester.ensureVisible(find.text('Load widget'));
-    await tester.tap(find.text('Load widget'));
-    await tester.pump();
-    expect(find.text('Safe copy'), findsOneWidget);
-    expect(find.text('alert(1)'), findsNothing);
-    expect(
-      find.text('Scripts, frames and external addresses were removed.'),
-      findsWidgets,
-    );
-    await tester.tap(find.text('Go'));
-    await tester.pump();
-    expect(prompts, ['continue please']);
-    expect(find.text('Sent to this chat'), findsOneWidget);
-    await tester.tap(find.text('Go'));
-    await tester.pump();
-    // The refusal code `throttled`, worded.
-    expect(find.text('Wait a moment before sending again'), findsOneWidget);
-    expect(prompts, ['continue please']);
-  });
-
   testWidgets('NextGen uses the same rich reply controls', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -491,9 +441,12 @@ void main() {
       child: RenderScope(
         connection: connection,
         chat: 'stored',
-        child: const MessageBubble(
-          content: '::notes{text="Remember the milk"}',
-          isUser: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: richProseWidgets(
+            text: '::notes{text="Remember the milk"}',
+            markdown: Text.new,
+          ),
         ),
       ),
     );

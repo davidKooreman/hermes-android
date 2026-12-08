@@ -254,6 +254,18 @@ class HermesTokens extends ThemeExtension<HermesTokens> {
     }
   }
 
+  /// Brightness-aware tok/s band ink for generation-speed labels.
+  Color colorForGenerationSpeed(double rate) {
+    final dark = brightness == Brightness.dark;
+    return rate < 5
+        ? (dark ? Colors.red.shade200 : Colors.red.shade800)
+        : rate < 15
+        ? (dark ? Colors.orange.shade200 : Colors.orange.shade900)
+        : rate < 40
+        ? (dark ? Colors.green.shade200 : Colors.green.shade800)
+        : (dark ? Colors.blue.shade200 : Colors.blue.shade800);
+  }
+
   @override
   HermesTokens copyWith({
     Brightness? brightness,

@@ -8,7 +8,7 @@ void main() {
   testWidgets(
     'bots roster renders once loaded; rooms show a list; routines render',
     (tester) async {
-      tester.view.physicalSize = const Size(1280, 1400);
+      tester.view.physicalSize = const Size(900, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
@@ -26,6 +26,7 @@ void main() {
 
       // Switch to Rooms.
       await tester.tap(find.text('Rooms'));
+      await botsStep(tester, 2);
       await botsShown(tester, find.text('Ops Room'));
       expect(find.text('Gateway rooms'), findsOneWidget);
       expect(find.textContaining('2 member'), findsOneWidget);
@@ -99,6 +100,7 @@ void main() {
       await botsShown(tester, find.text('WorkBot'));
 
       await tester.tap(find.text('Rooms'));
+      await botsStep(tester, 2);
       await botsShown(tester, find.text('Ops Room'));
       await tester.tap(find.textContaining('Create room'));
       await botsShown(tester, find.text('Room name'));

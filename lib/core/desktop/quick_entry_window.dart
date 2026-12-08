@@ -6,8 +6,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
+import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 
 import '../l10n/l10n.dart';
+import '../services/text_size_preference.dart';
 import '../workspace/popout_protocol.dart' show watchPopoutPipe;
 import 'desktop_os.dart';
 import 'quick_entry.dart';
@@ -72,14 +75,34 @@ class QuickEntryApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final parts = launch.locale.split(RegExp('[_-]'));
     final locale = Locale(parts.first, parts.length > 1 ? parts[1] : null);
+    final appearance = launch.appearance;
+    final look = NextGenLook(
+      themeMode: switch (appearance.themeMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
+      accent: NgAccent.values.firstWhere((a) => a.name == appearance.accent),
+      pureBlack: appearance.pureBlack,
+      glow: appearance.glow,
+    );
+    final textSize = TextSizePreference.fromStorage(appearance.textSize);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Ares',
-      theme: ThemeData(useMaterial3: true, brightness: Brightness.light),
-      darkTheme: ThemeData(useMaterial3: true, brightness: Brightness.dark),
+      themeMode: look.themeMode,
+      theme: nextGenTheme(Brightness.light, look),
+      darkTheme: nextGenTheme(Brightness.dark, look),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: preferredSupportedLocales(),
       locale: AppLocalizations.delegate.isSupported(locale) ? locale : null,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(textScaler: textSize.applyTo(media.textScaler)),
+          child: child!,
+        );
+      },
       home: Scaffold(
         body: QuickEntryPanel(
           chats: launch.chats,

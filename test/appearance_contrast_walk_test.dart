@@ -21,7 +21,6 @@ import 'package:hermes_android/core/presentation/imported_theme.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
 import 'package:hermes_android/core/presentation/presentation_settings.dart';
 import 'package:hermes_android/core/presentation/reading_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/dashboard_api_client.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
@@ -35,11 +34,7 @@ import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 const _dir = 'test/fixtures/themes';
 
@@ -321,22 +316,6 @@ NextGenGateway _gateway() => NextGenGateway(
     signInMethod: 'none',
   ),
 );
-
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
 
 const _reply =
     'Assistant prose with `inline code` and a [labelled link](https://example.org/doc).\n\n'
@@ -1037,81 +1016,6 @@ void main() {
     }
   }
 
-  // ---------------------------------------------- real Classic chat -------
-  for (final app in Brightness.values) {
-    for (final name in _themes.keys) {
-      testWidgets('Classic ChatScreen $name over ${app.name}', (tester) async {
-        mockChatImageRecovery();
-        final theme = _themes[name]!();
-        final prefs = await _prefsWith(theme);
-        tester.view.physicalSize = const Size(1000, 3000);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final rows = [
-          {'id': '1', 'role': 'user', 'content': 'User words here'},
-          {
-            'id': '2',
-            'role': 'assistant',
-            'content': _reply,
-            'completed': true,
-          },
-        ];
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: preferredSupportedLocales(),
-            localeListResolutionCallback: resolvePreferredLocale,
-            theme: _base('classic', app),
-            builder: (context, child) =>
-                PresentationRoot(preferences: prefs, child: child!),
-            home: ChatScreen(
-              connection: SavedConnection(
-                id: 'home',
-                label: 'Fixture',
-                host: 'contrast.fixture',
-                port: 8642,
-                apiKey: 'k',
-              ),
-              session: Session(
-                id: 'contrast',
-                title: 'Fixture',
-                model: 'fixture-model',
-                source: 'api_server',
-                messageCount: rows.length,
-                isActive: false,
-                preview: '',
-                startedAt: 1,
-              ),
-              testApiClient: ApiClient(
-                baseUrl: 'http://contrast.fixture',
-                apiKey: 'k',
-                httpClient: _History(rows),
-              ),
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
-        );
-        _forbidNetwork();
-        await pumpChatUpdates(tester);
-        final report = _Report('Classic ChatScreen $name ${app.name}');
-        report.add(_measureAll(tester), 'transcript');
-        final composer = find.descendant(
-          of: find.byType(ChatScreen),
-          matching: find.byWidgetPredicate(
-            (w) => w is EditableText && !w.readOnly,
-          ),
-        );
-        if (composer.evaluate().isNotEmpty) {
-          await tester.enterText(composer.last, 'Composer typed words');
-          await tester.pump();
-          report.add(_measureAll(tester), 'typed');
-        }
-        await tester.pumpWidget(const SizedBox());
-        expect(report.lowRuns, isEmpty, reason: report.label);
-      });
-    }
-  }
-
   // ----------------------------------------- Appearance settings panel ----
   for (final layout in ['classic', 'nextgen']) {
     for (final app in Brightness.values) {
@@ -1308,126 +1212,74 @@ void main() {
       'Embeds:\n\n![chart](https://images.example.org/chart.png)\n\n'
       'https://youtu.be/dQw4w9WgXcQ\n\n'
       'https://maps.google.com/maps?q=Sydney+Opera+House\n';
-  for (final layout in ['classic', 'nextgen']) {
-    for (final app in Brightness.values) {
-      for (final mode in InlineEmbedMode.values) {
-        testWidgets('embed UI on the built-in $layout ${app.name} look, '
-            '${mode.name}', (tester) async {
-          SharedPreferences.setMockInitialValues({
-            ReadingControls.preferenceKey: jsonEncode({
-              'chatFont': 'platform',
-              'terminalFont': 'geistMono',
-              'direction': 'automatic',
-              'bubbleOpacity': 1,
-              'embedMode': mode.name,
-              'allowedEmbeds': <String>[],
-              'emojiReactions': false,
-              'celebrationHearts': false,
-            }),
-          });
-          final prefs = await SharedPreferences.getInstance();
-          tester.view.physicalSize = const Size(1000, 3000);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          if (layout == 'nextgen') {
-            _forbidNetwork();
-            final gateway = _gateway();
-            final chat = NgChatController(gateway, sessionId: 's')
-              ..runtimeId = 'runtime-s'
-              ..debugApplyHistory([
-                {'role': 'user', 'content': 'User words here'},
-                {'role': 'assistant', 'content': embedReply},
-              ]);
-            addTearDown(() {
-              chat.dispose();
-              gateway.dispose();
-            });
-            await tester.pumpWidget(
-              MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                theme: _base('nextgen', app),
-                builder: (context, child) =>
-                    PresentationRoot(preferences: prefs, child: child!),
-                home: NgScope(
-                  connManager: ConnectionManager(prefs),
-                  gateway: gateway,
-                  connections: [gateway.connection],
-                  switchTo: (_) async {},
-                  addGateway: () async {},
-                  signOut: (_) async {},
-                  reload: () async {},
-                  signInAgain: () async {},
-                  child: Scaffold(
-                    body: NgChatView(
-                      key: ObjectKey(chat),
-                      chat: chat,
-                      onOpenSidebar: () {},
-                      onNewChat: () {},
-                    ),
-                  ),
-                ),
-              ),
-            );
-          } else {
-            mockChatImageRecovery();
-            final rows = [
-              {'id': '1', 'role': 'user', 'content': 'User words here'},
-              {
-                'id': '2',
-                'role': 'assistant',
-                'content': embedReply,
-                'completed': true,
-              },
-            ];
-            await tester.pumpWidget(
-              MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: preferredSupportedLocales(),
-                localeListResolutionCallback: resolvePreferredLocale,
-                theme: _base('classic', app),
-                builder: (context, child) =>
-                    PresentationRoot(preferences: prefs, child: child!),
-                home: ChatScreen(
-                  connection: SavedConnection(
-                    id: 'home',
-                    label: 'Fixture',
-                    host: 'contrast.fixture',
-                    port: 8642,
-                    apiKey: 'k',
-                  ),
-                  session: Session(
-                    id: 'contrast',
-                    title: 'Fixture',
-                    model: 'fixture-model',
-                    source: 'api_server',
-                    messageCount: rows.length,
-                    isActive: false,
-                    preview: '',
-                    startedAt: 1,
-                  ),
-                  testApiClient: ApiClient(
-                    baseUrl: 'http://contrast.fixture',
-                    apiKey: 'k',
-                    httpClient: _History(rows),
-                  ),
-                  testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-                ),
-              ),
-            );
-            _forbidNetwork();
-            await pumpChatUpdates(tester);
-          }
-          for (var i = 0; i < 8; i++) {
-            await tester.pump(const Duration(milliseconds: 50));
-          }
-          final report = _Report('embed UI $layout ${app.name} ${mode.name}');
-          report.add(_measureAll(tester), 'embeds');
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(seconds: 1));
-          expect(report.lowRuns, isEmpty, reason: report.label);
+  for (final app in Brightness.values) {
+    for (final mode in InlineEmbedMode.values) {
+      testWidgets('embed UI on the built-in nextgen ${app.name} look, '
+          '${mode.name}', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          ReadingControls.preferenceKey: jsonEncode({
+            'chatFont': 'platform',
+            'terminalFont': 'geistMono',
+            'direction': 'automatic',
+            'bubbleOpacity': 1,
+            'embedMode': mode.name,
+            'allowedEmbeds': <String>[],
+            'emojiReactions': false,
+            'celebrationHearts': false,
+          }),
         });
-      }
+        final prefs = await SharedPreferences.getInstance();
+        tester.view.physicalSize = const Size(1000, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        _forbidNetwork();
+        final gateway = _gateway();
+        final chat = NgChatController(gateway, sessionId: 's')
+          ..runtimeId = 'runtime-s'
+          ..debugApplyHistory([
+            {'role': 'user', 'content': 'User words here'},
+            {'role': 'assistant', 'content': embedReply},
+          ]);
+        addTearDown(() {
+          chat.dispose();
+          gateway.dispose();
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: _base('nextgen', app),
+            builder: (context, child) =>
+                PresentationRoot(preferences: prefs, child: child!),
+            home: NgScope(
+              connManager: ConnectionManager(prefs),
+              gateway: gateway,
+              connections: [gateway.connection],
+              switchTo: (_) async {},
+              addGateway: () async {},
+              signOut: (_) async {},
+              reload: () async {},
+              signInAgain: () async {},
+              child: Scaffold(
+                body: NgChatView(
+                  key: ObjectKey(chat),
+                  chat: chat,
+                  onOpenSidebar: () {},
+                  onNewChat: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        final report = _Report('embed UI nextgen ${app.name} ${mode.name}');
+        report.add(_measureAll(tester), 'embeds');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+        expect(report.lowRuns, isEmpty, reason: report.label);
+      });
     }
   }
 }

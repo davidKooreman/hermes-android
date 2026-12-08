@@ -1,0 +1,305 @@
+{
+  "fixture": "synthetic native counts; physical host HTTP + real Hermes stream handler",
+  "before_completion": {
+    "usage": {
+      "model": "numeric-fixture",
+      "input": 0,
+      "output": 0,
+      "reasoning": 0,
+      "prompt": 0,
+      "completion": 0,
+      "total": 0,
+      "calls": 0,
+      "compressions": 0,
+      "active_subagents": 0,
+      "generation_speed": {
+        "version": 1,
+        "revision": 0,
+        "measurement": "completed_api_response",
+        "coverage": "measured_calls_only",
+        "models": [],
+        "latest": null,
+        "live": {
+          "epoch": "23c12e9c974441a2a854c99d80745123",
+          "generation": 2,
+          "sequence": 1,
+          "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+          "closed": false,
+          "sample": {
+            "provider": "custom",
+            "model": "numeric-fixture",
+            "output_tokens": 17,
+            "duration_s": 0.00012224999954923987,
+            "calls": 1
+          }
+        }
+      }
+    },
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "reasoning_tokens": 0,
+    "api_calls": 0,
+    "generation_speed": {
+      "version": 1,
+      "revision": 0,
+      "measurement": "completed_api_response",
+      "coverage": "measured_calls_only",
+      "models": [],
+      "latest": null,
+      "live": {
+        "epoch": "23c12e9c974441a2a854c99d80745123",
+        "generation": 2,
+        "sequence": 1,
+        "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+        "closed": false,
+        "sample": {
+          "provider": "custom",
+          "model": "numeric-fixture",
+          "output_tokens": 17,
+          "duration_s": 0.00012224999954923987,
+          "calls": 1
+        }
+      }
+    },
+    "last_prompt_tokens": 0,
+    "context_tokens": 0,
+    "context_length": 65536,
+    "config_context_length": null,
+    "context_source": "provider_usage",
+    "compression_count": 0,
+    "avg_latency_s": null,
+    "tokens_per_s": null,
+    "last_turn_tokens": 0,
+    "rate_limit": null,
+    "active_subagents": 0,
+    "model": "numeric-fixture",
+    "provider": "custom",
+    "fallback_model": null
+  },
+  "after_completion": {
+    "usage": {
+      "model": "numeric-fixture",
+      "input": 0,
+      "output": 0,
+      "reasoning": 0,
+      "prompt": 0,
+      "completion": 0,
+      "total": 0,
+      "calls": 0,
+      "compressions": 0,
+      "active_subagents": 0,
+      "generation_speed": {
+        "version": 1,
+        "revision": 0,
+        "measurement": "completed_api_response",
+        "coverage": "measured_calls_only",
+        "models": [],
+        "latest": null,
+        "live": {
+          "epoch": "23c12e9c974441a2a854c99d80745123",
+          "generation": 2,
+          "sequence": 2,
+          "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+          "closed": true,
+          "sample": null
+        }
+      }
+    },
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "reasoning_tokens": 0,
+    "api_calls": 0,
+    "generation_speed": {
+      "version": 1,
+      "revision": 0,
+      "measurement": "completed_api_response",
+      "coverage": "measured_calls_only",
+      "models": [],
+      "latest": null,
+      "live": {
+        "epoch": "23c12e9c974441a2a854c99d80745123",
+        "generation": 2,
+        "sequence": 2,
+        "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+        "closed": true,
+        "sample": null
+      }
+    },
+    "last_prompt_tokens": 0,
+    "context_tokens": 0,
+    "context_length": 65536,
+    "config_context_length": null,
+    "context_source": "provider_usage",
+    "compression_count": 0,
+    "avg_latency_s": null,
+    "tokens_per_s": null,
+    "last_turn_tokens": 0,
+    "rate_limit": null,
+    "active_subagents": 0,
+    "model": "numeric-fixture",
+    "provider": "custom",
+    "fallback_model": null
+  },
+  "standard_output_tokens": 23,
+  "stats_params_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "generation_live": {
+        "default": false,
+        "title": "Generation Live",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "title": "SessionStatsParams",
+    "type": "object"
+  },
+  "binding_stats": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0,
+    "reasoning_tokens": 0,
+    "api_calls": 0,
+    "last_prompt_tokens": 0,
+    "context_tokens": 0,
+    "context_length": null,
+    "config_context_length": null,
+    "context_source": null,
+    "compression_count": 0,
+    "avg_latency_s": null,
+    "tokens_per_s": null,
+    "last_turn_tokens": 0,
+    "rate_limit": null,
+    "active_subagents": 0,
+    "model": "",
+    "provider": "",
+    "fallback_model": null,
+    "generation_speed": {
+      "version": 1,
+      "revision": 0,
+      "measurement": "completed_api_response",
+      "coverage": "measured_calls_only",
+      "models": [],
+      "latest": null,
+      "live": {
+        "epoch": "23c12e9c974441a2a854c99d80745123",
+        "generation": 1,
+        "sequence": 0,
+        "call_id": "",
+        "closed": true,
+        "sample": null
+      }
+    }
+  },
+  "authenticated_ws_before_completion": {
+    "jsonrpc": "2.0",
+    "method": "event",
+    "params": {
+      "type": "session.usage",
+      "session_id": "s",
+      "payload": {
+        "usage": {
+          "model": "numeric-fixture",
+          "input": 0,
+          "output": 0,
+          "reasoning": 0,
+          "prompt": 0,
+          "completion": 0,
+          "total": 0,
+          "calls": 0,
+          "compressions": 0,
+          "active_subagents": 0,
+          "generation_speed": {
+            "version": 1,
+            "revision": 0,
+            "measurement": "completed_api_response",
+            "coverage": "measured_calls_only",
+            "models": [],
+            "latest": null,
+            "live": {
+              "epoch": "23c12e9c974441a2a854c99d80745123",
+              "generation": 2,
+              "sequence": 1,
+              "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+              "closed": false,
+              "sample": {
+                "provider": "custom",
+                "model": "numeric-fixture",
+                "output_tokens": 17,
+                "duration_s": 0.00012224999954923987,
+                "calls": 1
+              }
+            }
+          }
+        },
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "reasoning_tokens": 0,
+        "api_calls": 0,
+        "generation_speed": {
+          "version": 1,
+          "revision": 0,
+          "measurement": "completed_api_response",
+          "coverage": "measured_calls_only",
+          "models": [],
+          "latest": null,
+          "live": {
+            "epoch": "23c12e9c974441a2a854c99d80745123",
+            "generation": 2,
+            "sequence": 1,
+            "call_id": "chatcmpl-local-llama-c000ef4f05940204ab7cf866-1",
+            "closed": false,
+            "sample": {
+              "provider": "custom",
+              "model": "numeric-fixture",
+              "output_tokens": 17,
+              "duration_s": 0.00012224999954923987,
+              "calls": 1
+            }
+          }
+        },
+        "last_prompt_tokens": 0,
+        "context_tokens": 0,
+        "context_length": 65536,
+        "config_context_length": null,
+        "context_source": "provider_usage",
+        "compression_count": 0,
+        "avg_latency_s": null,
+        "tokens_per_s": null,
+        "last_turn_tokens": 0,
+        "rate_limit": null,
+        "active_subagents": 0,
+        "model": "numeric-fixture",
+        "provider": "custom",
+        "fallback_model": null
+      },
+      "replay_epoch": "898f48c25ac947f8bdba7395777a6fb4",
+      "seq": 2
+    }
+  }
+}

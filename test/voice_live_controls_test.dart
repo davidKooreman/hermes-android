@@ -1,9 +1,7 @@
 // GPT-Live composer controls: start/stop/mute, delegation -> the composer's
-// OWN prompt.submit, stop-word teardown, and the reply feed, in both Classic
-// and NextGen. Engines are real VoiceLiveEngine instances over a fake WebRTC
-// conversation; no packaged build or live gateway is involved.
-import 'dart:convert';
-
+// OWN prompt.submit, stop-word teardown, and the reply feed, in NextGen.
+// Engines are real VoiceLiveEngine instances over a fake WebRTC conversation;
+// no packaged build or live gateway is involved.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -12,7 +10,6 @@ import 'package:hermes_android/core/services/voice_live_engine.dart';
 import 'package:hermes_android/core/services/voice_live_mode.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/core/widgets/voice_live_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -20,7 +17,6 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeConversation implements LiveConversation {
@@ -219,191 +215,11 @@ GptLiveStatus _liveStatus() => const GptLiveStatus(
   voice: 'marin',
 );
 
-class _EmptyChatHttpClient extends http.BaseClient {
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    return http.StreamedResponse(
-      Stream.value(utf8.encode(jsonEncode({'error': 'unexpected request'}))),
-      404,
-      headers: {'content-type': 'application/json'},
-    );
-  }
-}
-
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({'verbose_mode': false});
     _capturedEngine = null;
     _capturedChat = null;
-  });
-
-  group('Classic composer', () {
-    Future<void> pumpChat(
-      WidgetTester tester, {
-      required _FakeConversation conversation,
-      required _LiveTransport transport,
-      String? Function({required String sessionId, required String text})?
-      onSubmit,
-    }) async {
-      final apiClient = ApiClient(
-        baseUrl: 'http://voice.fixture',
-        apiKey: 'synthetic-key',
-        httpClient: _EmptyChatHttpClient(),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ChatScreen(
-            connection: SavedConnection(
-              id: 'voice-fixture',
-              label: 'Voice fixture',
-              host: 'voice.fixture',
-              port: 8642,
-              apiKey: 'synthetic-key',
-            ),
-            session: const Session(
-              id: 'voice-session',
-              title: 'Voice chat',
-              model: 'fixture-model',
-              source: 'test',
-              messageCount: 0,
-              isActive: true,
-              preview: '',
-              startedAt: 1,
-            ),
-            testApiClient: apiClient,
-            testRemotePromptSubmit:
-                ({
-                  required sessionId,
-                  required text,
-                  required onEvent,
-                  required onSent,
-                }) async {
-                  if (onSubmit != null) {
-                    onSubmit(sessionId: sessionId, text: text);
-                  }
-                  onSent();
-                },
-            testVoiceLiveMode: VoiceLiveModeController(
-              connectionId: 'voice-fixture',
-              transport: transport,
-            ),
-            testVoiceLiveEngineFactory: (transport) {
-              final engine = VoiceLiveEngine(
-                transport: transport,
-                session: conversation,
-              );
-              _capturedEngine = engine;
-              return engine;
-            },
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-
-    testWidgets(
-      'start shows inline controls, mute toggles, stop ends the session',
-      (tester) async {
-        final conversation = _FakeConversation();
-        final transport = _LiveTransport(seededStatus: _liveStatus());
-        await pumpChat(
-          tester,
-          conversation: conversation,
-          transport: transport,
-        );
-
-        await tester.tap(find.byKey(const ValueKey('voice-live-start')));
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(conversation.startCalls, 1);
-        expect(
-          find.byKey(const ValueKey('voice-live-inline-controls')),
-          findsOneWidget,
-        );
-
-        final engine = _capturedEngine!;
-        expect(engine.muted, isFalse);
-        await tester.tap(find.byKey(const ValueKey('voice-live-mute')));
-        await tester.pump();
-        expect(conversation.lastMuted, isTrue);
-        expect(engine.muted, isTrue);
-
-        await tester.tap(find.byKey(const ValueKey('voice-live-stop')));
-        await tester.pump(const Duration(milliseconds: 100));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(conversation.closed, isTrue);
-        expect(
-          find.byKey(const ValueKey('voice-live-inline-controls')),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets(
-      'delegation routes the utterance to the composer exactly once',
-      (tester) async {
-        final conversation = _FakeConversation();
-        final transport = _LiveTransport(seededStatus: _liveStatus());
-        String? submittedText;
-        await pumpChat(
-          tester,
-          conversation: conversation,
-          transport: transport,
-          onSubmit: ({required sessionId, required text}) =>
-              submittedText = text,
-        );
-
-        await tester.tap(find.byKey(const ValueKey('voice-live-start')));
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump(const Duration(milliseconds: 300));
-
-        conversation.fireDelegation('delegation-1', 'What is on the agenda?');
-        for (var i = 0; i < 10; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-
-        expect(submittedText, 'What is on the agenda?');
-      },
-    );
-
-    testWidgets('stop-word transcript tears the session down', (tester) async {
-      final conversation = _FakeConversation();
-      final transport = _LiveTransport(seededStatus: _liveStatus());
-      await pumpChat(tester, conversation: conversation, transport: transport);
-
-      await tester.tap(find.byKey(const ValueKey('voice-live-start')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      conversation.onTranscript?.call(
-        const LiveFragment(speaker: 'user', text: 'stop'),
-      );
-      await tester.pump(const Duration(milliseconds: 1600));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(conversation.closed, isTrue);
-    });
-
-    testWidgets('background closes the live session', (tester) async {
-      final conversation = _FakeConversation();
-      final transport = _LiveTransport(seededStatus: _liveStatus());
-      await pumpChat(tester, conversation: conversation, transport: transport);
-
-      await tester.tap(find.byKey(const ValueKey('voice-live-start')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(conversation.active, isTrue);
-
-      WidgetsBinding.instance.handleAppLifecycleStateChanged(
-        AppLifecycleState.paused,
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(conversation.closed, isTrue);
-    });
   });
 
   group('Engine selector panel', () {

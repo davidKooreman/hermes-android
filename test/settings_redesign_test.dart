@@ -9,12 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:hermes_android/core/services/text_size_preference.dart';
 import 'package:hermes_android/core/settings/settings_browser.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/hermes_deeplink.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
-import 'package:hermes_android/main.dart';
-import 'package:http/testing.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,7 +21,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     SettingsFixture.platforms();
-    nextGenEnabled.value = false;
     notificationPrefs.value = NotificationPrefs.defaults;
   });
 
@@ -87,170 +80,102 @@ void main() {
     },
   );
 
-  for (final mode in SettingsMode.values) {
-    testWidgets(
-      '${mode.name} search catalog has correct scope; browsing never switches mode',
-      (tester) async {
-        final prefs = await SharedPreferences.getInstance();
-        final fixture = SettingsFixture(prefs);
-        addTearDown(fixture.dispose);
-        await tester.pumpWidget(fixture.app(mode));
-        await tester.pumpAndSettle();
-        final browser = tester.widget<SettingsBrowser>(
-          find.byType(SettingsBrowser),
-        );
-        final items = browser.items.where((e) => e.visibleIn(mode));
-        expect(items.map((e) => e.id).toSet().length, items.length);
-        expect(
-          items
-              .where((e) => e.scope != SettingsScope.shared)
-              .every((e) => e.scope.name == mode.name),
-          isTrue,
-        );
-        expect(
-          items.any((e) => e.id == 'classic.chat.density'),
-          mode == SettingsMode.classic,
-        );
-        expect(
-          items.any((e) => e.id == 'ng.theme'),
-          mode == SettingsMode.nextgen,
-        );
-        final baseline =
-            jsonDecode(
-                  File(
-                    'test/fixtures/settings_inventory.json',
-                  ).readAsStringSync(),
-                )
-                as List;
-        final expected =
-            baseline
-                .where((e) => e['scope'] == 'shared' || e['scope'] == mode.name)
-                .map((e) => e['target'])
-                .toSet()
-              ..removeAll({'desktop', 'shortcuts'});
-        expect(
-          items.map((e) => e.id).toSet(),
-          containsAll(expected),
-          reason:
-              'Every baseline control has a live category host in its intended experience',
-        );
-        await openSettingsCategory(tester, 'chat');
-        if (mode == SettingsMode.nextgen) {
-          await tester.tap(find.byKey(const ValueKey('ng-reopen-chat')));
-          await tester.pumpAndSettle();
-          expect(prefs.getBool(NextGenPreferences.reopenKey), isFalse);
-          expect(prefs.getString('verbose_mode'), isNull);
-        } else {
-          expect(find.byKey(const ValueKey('ng-reopen-chat')), findsNothing);
-        }
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const ValueKey('settings-search')),
-          'terminal font',
-        );
-        await tester.pumpAndSettle();
-        final result = find.byKey(
-          const ValueKey('settings-result-presentation.font.terminal'),
-        );
-        await tester.ensureVisible(result);
-        await tester.tap(result);
-        await tester.pumpAndSettle();
-        expect(
-          find
-              .byKey(const ValueKey('presentation-terminal-font'))
-              .hitTestable(),
-          findsOneWidget,
-        );
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-        expect(result, findsOneWidget, reason: 'Back retains search');
-        expect(nextGenEnabled.value, isFalse);
-        expect(prefs.getBool(NextGenPreferences.enabledKey), isNull);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   testWidgets(
-    'Classic settings deep link and nested tour retain mode and back path',
+    'nextgen search catalog has expected items and search retains query on back',
     (tester) async {
       final prefs = await SharedPreferences.getInstance();
       final fixture = SettingsFixture(prefs);
       addTearDown(fixture.dispose);
-      HermesDeepLinkService.shared.resetForTesting();
-      addTearDown(HermesDeepLinkService.shared.resetForTesting);
-      await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
+      await tester.pumpWidget(fixture.app());
       await tester.pumpAndSettle();
-      unawaited(
-        Navigator.of(tester.element(find.byType(HomeScreen))).push(
-          MaterialPageRoute<void>(
-            builder: (_) => WorkspaceScreen(
-              connection: fixture.connection,
-              sessionsLoader: () async => [],
-              turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-              testDashboardHttpClient: MockClient(
-                (_) async => http.Response('{"sessions":[]}', 200),
-              ),
-            ),
-          ),
-        ),
+      final browser = tester.widget<SettingsBrowser>(
+        find.byType(SettingsBrowser),
+      );
+      final items = browser.items;
+      expect(items.map((e) => e.id).toSet().length, items.length);
+      expect(items.any((e) => e.id == 'classic.chat.density'), isFalse);
+      expect(items.any((e) => e.id == 'ng.theme'), isTrue);
+      final baseline =
+          jsonDecode(
+                File(
+                  'test/fixtures/settings_inventory.json',
+                ).readAsStringSync(),
+              )
+              as List;
+      final expected =
+          baseline
+              .where((e) => e['scope'] == 'shared' || e['scope'] == 'nextgen')
+              .map((e) => e['target'])
+              .toSet()
+            ..removeAll({
+              'desktop',
+              'shortcuts',
+              'interface.mode',
+              'notifications',
+              'notifications.push',
+              'connection.info',
+            })
+            ..add('ng.notifications');
+      expect(
+        items.map((e) => e.id).toSet(),
+        containsAll(expected),
+        reason:
+            'Every baseline control has a live category host in its intended experience',
+      );
+      await openSettingsCategory(tester, 'chat');
+      await tester.tap(find.byKey(const ValueKey('ng-reopen-chat')));
+      await tester.pumpAndSettle();
+      expect(prefs.getBool(NextGenPreferences.reopenKey), isFalse);
+      expect(prefs.getString('verbose_mode'), isNull);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('settings-search')),
+        'terminal font',
       );
       await tester.pumpAndSettle();
-      expect(
-        HermesDeepLinkService.shared.handleRawLink(
-          'hermes://settings/appearance',
-        ),
-        isTrue,
+      final result = find.byKey(
+        const ValueKey('settings-result-presentation.font.terminal'),
       );
+      await tester.ensureVisible(result);
+      await tester.tap(result);
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('settings-control-classic.theme')),
+        find.byKey(const ValueKey('presentation-terminal-font')).hitTestable(),
         findsOneWidget,
       );
-      final tour = find.byKey(const ValueKey('presentation-replay-tour'));
-      await tester.ensureVisible(tour);
-      await tester.pumpAndSettle();
-      await tester.tap(tour);
-      await tester.pumpAndSettle();
-      expect(find.text('Next'), findsWidgets);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('settings-category-appearance')),
-        findsOneWidget,
-      );
-      expect(nextGenEnabled.value, isFalse);
-      expect(prefs.getBool(NextGenPreferences.enabledKey), isNull);
+      expect(result, findsOneWidget, reason: 'Back retains search');
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'shared nested text size and notification changes survive reopening other experience',
+    'nested text size and notification changes survive reopening settings',
     (tester) async {
       final prefs = await SharedPreferences.getInstance();
       final fixture = SettingsFixture(prefs);
       addTearDown(fixture.dispose);
-      await tester.pumpWidget(fixture.app(SettingsMode.classic));
+      await tester.pumpWidget(fixture.app());
       await tester.pumpAndSettle();
       await openSettingsCategory(tester, 'appearance');
-      final textSize = find.byKey(const ValueKey('settings-control-text-size'));
-      await tester.ensureVisible(textSize);
-      await tester.tap(
-        find.descendant(of: textSize, matching: find.byType(ListTile)),
+      final textSize = find.descendant(
+        of: find.byKey(const ValueKey('settings-control-text-size')),
+        matching: find.byType(ListTile),
       );
+      await tester.ensureVisible(textSize);
+      await tester.pumpAndSettle();
+      await tester.tap(textSize);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Large').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Large').last);
       await tester.pumpAndSettle();
       expect(TextSizePreferenceStore(prefs).read(), TextSizePreference.large);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
-        fixture.app(
-          SettingsMode.nextgen,
-          category: SettingsCategory.appearance,
-        ),
+        fixture.app(category: SettingsCategory.appearance),
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('Large'), findsWidgets);
@@ -268,10 +193,7 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
-        fixture.app(
-          SettingsMode.classic,
-          category: SettingsCategory.notifications,
-        ),
+        fixture.app(category: SettingsCategory.notifications),
       );
       await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(mute).value, isTrue);
@@ -282,32 +204,17 @@ void main() {
     },
   );
 
-  testWidgets(
-    'explicit mode action alone writes layout; appearance writes correct mode store',
-    (tester) async {
-      final prefs = await SharedPreferences.getInstance();
-      final fixture = SettingsFixture(prefs);
-      addTearDown(fixture.dispose);
-      await tester.pumpWidget(
-        fixture.app(
-          SettingsMode.nextgen,
-          category: SettingsCategory.appearance,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pure black'));
-      await tester.pumpAndSettle();
-      expect(prefs.getBool(NextGenPreferences.pureBlackKey), isTrue);
-      expect(prefs.getString('theme_mode'), isNull);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await openSettingsCategory(tester, 'general');
-      await tester.tap(find.byKey(const ValueKey('nextgen-toggle')));
-      await tester.pumpAndSettle();
-      expect(prefs.getBool(NextGenPreferences.enabledKey), isTrue);
-      expect(nextGenEnabled.value, isTrue);
-    },
-  );
+  testWidgets('appearance writes NextGen pure black store', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    final fixture = SettingsFixture(prefs);
+    addTearDown(fixture.dispose);
+    await tester.pumpWidget(fixture.app(category: SettingsCategory.appearance));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pure black'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool(NextGenPreferences.pureBlackKey), isTrue);
+    expect(prefs.getString('theme_mode'), isNull);
+  });
 
   testWidgets(
     'NextGen theme supports keyboard activation with a 48dp themed target',
@@ -316,10 +223,7 @@ void main() {
       final fixture = SettingsFixture(prefs);
       addTearDown(fixture.dispose);
       await tester.pumpWidget(
-        fixture.app(
-          SettingsMode.nextgen,
-          category: SettingsCategory.appearance,
-        ),
+        fixture.app(category: SettingsCategory.appearance),
       );
       await tester.pumpAndSettle();
       final dark = find.text('Dark');
@@ -363,50 +267,59 @@ void main() {
     final current = SettingsFixture(prefs, id: 'current');
     addTearDown(old.dispose);
     addTearDown(current.dispose);
+    await tester.pumpWidget(old.app(category: SettingsCategory.connections));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.pumpWidget(
-      old.app(SettingsMode.nextgen, category: SettingsCategory.connections),
+      current.app(category: SettingsCategory.connections),
     );
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(
-      current.app(SettingsMode.nextgen, category: SettingsCategory.connections),
-    );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     held.complete(
       http.Response(
         '{"username":"stale-person","display_name":"Stale owner"}',
         200,
       ),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.textContaining('Stale owner'), findsNothing);
     expect(find.textContaining('stale-person'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  for (final mode in SettingsMode.values) {
-    for (final category in SettingsCategory.values) {
-      testWidgets('${mode.name} ${category.name} at 320px, large text, RTL', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(320, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final fixture = SettingsFixture(await SharedPreferences.getInstance());
-        addTearDown(fixture.dispose);
-        await tester.pumpWidget(
-          fixture.app(
-            mode,
-            category: category,
-            locale: const Locale('ar'),
-            scale: 2.0,
-          ),
-        );
+  for (final category in SettingsCategory.values) {
+    testWidgets('nextgen ${category.name} at 320px, large text, RTL', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final fixture = SettingsFixture(await SharedPreferences.getInstance());
+      addTearDown(fixture.dispose);
+      await tester.pumpWidget(
+        fixture.app(category: category, locale: const Locale('ar'), scale: 2.0),
+      );
+      if (category == SettingsCategory.connections) {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      } else {
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      }
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      if (category == SettingsCategory.connections) {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      } else {
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
-    }
+      }
+      expect(tester.takeException(), isNull);
+    });
   }
 }

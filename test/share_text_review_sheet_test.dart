@@ -6,7 +6,6 @@ import 'package:hermes_android/core/widgets/share_text_review_sheet.dart';
 import 'support/l10n_test_utils.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 
-
 void main() {
   late AppLocalizations l10n;
 
@@ -18,7 +17,10 @@ void main() {
     () {
       const source = 'https://example.com/article';
 
-      expect(buildSharedPrompt(ShareFavoriteAction.useAsIs, source, l10n: l10n), source);
+      expect(
+        buildSharedPrompt(ShareFavoriteAction.useAsIs, source, l10n: l10n),
+        source,
+      );
       expect(
         buildSharedPrompt(ShareFavoriteAction.summarize, source, l10n: l10n),
         contains('Summarize'),
@@ -31,14 +33,18 @@ void main() {
         buildSharedPrompt(
           ShareFavoriteAction.useAsIs,
           '',
-          hasAttachments: true, l10n: l10n),
+          hasAttachments: true,
+          l10n: l10n,
+        ),
         'Review the attached content.',
       );
       expect(
         buildSharedPrompt(
           ShareFavoriteAction.summarize,
           '',
-          hasAttachments: true, l10n: l10n),
+          hasAttachments: true,
+          l10n: l10n,
+        ),
         'Summarize the attached content.',
       );
     },
@@ -47,8 +53,8 @@ void main() {
   testWidgets('lists shared attachments for confirmation', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ShareTextReviewSheet(
             sharedText: '',
@@ -84,8 +90,8 @@ void main() {
     ShareTextDecision? decision;
     await tester.pumpWidget(
       MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -127,8 +133,8 @@ void main() {
   testWidgets('explains when Project chat is unavailable', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ShareTextReviewSheet(
             sharedText: 'Shared text',

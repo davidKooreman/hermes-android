@@ -14,8 +14,8 @@ import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/connection_mutation_barrier.dart';
 import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/tls_client_factory.dart';
+import 'package:hermes_android/core/widgets/connection_editor_dialogs.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:hermes_android/main.dart';
 // Existing plugin seams; filesystem and certificate-enforcing HTTPS are real.
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -381,14 +381,20 @@ class _Editor {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(
-          connManager: manager,
-          turnApplicationController: controller,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showLegacyConnectionDialog(
+                context,
+                connManager: manager,
+                existing: account,
+              ),
+              child: const Text('Edit Connection'),
+            ),
+          ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit Connection'));
     await tester.pumpAndSettle();

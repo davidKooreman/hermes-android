@@ -2,19 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -431,159 +425,6 @@ void main() {
     expect(canonical.phase, NormalGatewayTurnPhase.completed);
     expect(server.prompts, hasLength(1));
   });
-
-  for (final active in [false, true]) {
-    testWidgets(
-      'real routes canonical active=$active converge, pop and reopen',
-      (tester) async {
-        const picker = MethodChannel('plugins.flutter.io/image_picker');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          (_) async => null,
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            picker,
-            null,
-          ),
-        );
-        await tester.binding.setSurfaceSize(const Size(1000, 1600));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final server = (await tester.runAsync(BindingServer.start))!;
-        final controller = GatewayTurnApplicationController();
-        addTearDown(() async {
-          await controller.close();
-          await server.close();
-        });
-        Widget screen(String id, {bool draft = false}) => ChatScreen(
-          key: UniqueKey(),
-          connection: server.connection,
-          session: Session(
-            id: id,
-            title: 'Alias handoff',
-            model: 'fixture',
-            source: 'test',
-            messageCount: 0,
-            isActive: false,
-            preview: '',
-            startedAt: 1,
-            isLocalDraft: draft,
-          ),
-          projectWorkingDirectory: draft ? '/project' : null,
-          turnApplicationController: controller,
-          testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-        );
-        final navigator = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorKey: navigator,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: screen('local', draft: true),
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-        final session = controller.normalSessionFor(server.connection);
-        final local = session.findChat('local')!;
-        await tester.enterText(find.byType(TextField), 'Original local draft');
-        await tester.tap(find.byTooltip('Send'));
-        await tester.pump();
-        await widgetUntil(tester, () => server.createEntered.isCompleted);
-        unawaited(
-          navigator.currentState!.push<void>(
-            MaterialPageRoute(builder: (_) => screen('stored')),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        if (active) {
-          await tester.enterText(find.byType(TextField), 'Canonical admitted');
-          await tester.tap(find.byTooltip('Send'));
-          await widgetUntil(tester, () => server.prompts.length == 1);
-          await tester.enterText(
-            find.byType(TextField),
-            'Newer canonical next draft',
-          );
-        }
-        server.releaseCreate();
-        await widgetUntil(
-          tester,
-          () =>
-              identical(session.findChat('local'), session.findChat('stored')),
-        );
-        expect(find.byType(ChatScreen, skipOffstage: false), findsNWidgets(2));
-        if (!active) {
-          await widgetUntil(tester, () => server.prompts.length == 1);
-        }
-        server.event('message.delta', {
-          'text': 'Shared live answer',
-        }, turnId: 'wire-1');
-        await widgetUntil(
-          tester,
-          () => local.snapshot.displayRows.any(
-            (r) => r['content'] == 'Shared live answer',
-          ),
-        );
-        expect(find.text('Shared live answer'), findsOneWidget);
-        navigator.currentState!.pop();
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.text('Shared live answer'), findsOneWidget);
-        server.finish('Final canonical answer');
-        await widgetUntil(tester, () => !local.snapshot.hasActiveTurn);
-        expect(server.prompts, hasLength(1));
-        expect(
-          server.prompts.single['text'],
-          active ? 'Canonical admitted' : 'Original local draft',
-        );
-        if (active) {
-          expect(
-            await tester.runAsync(
-              () => ComposerDraftStore.read(
-                connectionId: server.connection.id,
-                sessionId: 'stored',
-              ),
-            ),
-            'Newer canonical next draft',
-          );
-        }
-        unawaited(
-          navigator.currentState!.push<void>(
-            MaterialPageRoute(builder: (_) => screen('stored')),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await widgetUntil(
-          tester,
-          () => find.text('Final canonical answer').evaluate().isNotEmpty,
-        );
-        expect(find.text('Final canonical answer'), findsOneWidget);
-        expect(server.prompts, hasLength(1));
-        if (active) {
-          expect(
-            tester.widget<TextField>(find.byType(TextField)).controller!.text,
-            'Newer canonical next draft',
-          );
-        }
-        navigator.currentState!.pop();
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await tester.enterText(find.byType(TextField), 'Explicit route retry');
-        await tester.tap(find.byTooltip('Send'));
-        await widgetUntil(tester, () => server.prompts.length == 2);
-        server.finish('Explicit route answer');
-        await widgetUntil(tester, () => !local.snapshot.hasActiveTurn);
-        expect(server.prompts.last['text'], 'Explicit route retry');
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-        await controller.close();
-        await tester.runAsync(server.close);
-        await tester.pump(const Duration(seconds: 16));
-      },
-    );
-  }
 }
 
 Future<void> send(

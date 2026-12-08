@@ -39,7 +39,9 @@ class MainActivity : FlutterActivity() {
     private var deepLinkReady = false
     private var attachmentPdfPreview: AttachmentPdfPreview? = null
     private var attachmentFileSaver: AttachmentFileSaver? = null
+    private var androidUserCaStore: AndroidUserCaStore? = null
     private var handsFreeVoice: HandsFreeVoicePlugin? = null
+    private var localRuntimeBridge: LocalRuntimeBridgeHandle? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         extractVoiceReplyFromRemoteInput(intent)
@@ -50,6 +52,7 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null) pendingDeepLink = deepLinkFor(intent)
         super.onCreate(savedInstanceState)
         runCatching { MobilePushBridge.captureTap(this, intent) }
+        runCatching { ConnectorPush.captureTap(intent) }
         if (intent?.action == HermesAutoNotifications.OPEN) runCatching { HermesAutoNotifications.receive(this, intent) }
     }
 
@@ -107,11 +110,57 @@ class MainActivity : FlutterActivity() {
         }
         attachmentFileSaver?.close()
         attachmentFileSaver = AttachmentFileSaver(this, flutterEngine.dartExecutor.binaryMessenger)
+        androidUserCaStore?.close()
+        androidUserCaStore = AndroidUserCaStore(flutterEngine.dartExecutor.binaryMessenger)
         BackgroundWorkPlatform.install(this, flutterEngine.dartExecutor.binaryMessenger)
         MobilePushPlugin.install(flutterEngine)
         if (!BuildConfig.PARKED_AUTOMOTIVE) {
             AutoMessagingPlugin.install(flutterEngine)
             handsFreeVoice = HandsFreeVoicePlugin.install(flutterEngine)
+        }
+        localRuntimeBridge?.detach(isFinishing = false)
+        localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
+        PhoneUseHost.install(this, flutterEngine)
+        val connectorChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.hermesagent.hermes_android/connector_push")
+        ConnectorPush.onChanged = { runOnUiThread { runCatching { connectorChannel.invokeMethod("changed", null) } } }
+        connectorChannel.setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "status" -> result.success(ConnectorPush.status(this))
+                    "register" -> {
+                        ConnectorPush.register(this, call.argument<String>("vapid")!!)
+                        result.success(ConnectorPush.status(this))
+                    }
+                    "setPairing" -> {
+                        ConnectorPush.setPairing(this, call.argument<String>("installId")!!,
+                            call.argument<String>("previewKey")!!, call.argument<String>("connectionId"))
+                        result.success(ConnectorPush.status(this))
+                    }
+                    "unpair" -> { ConnectorPush.unpair(this); result.success(ConnectorPush.status(this)) }
+                    "takeTap" -> result.success(ConnectorPush.takeTap())
+                    else -> result.notImplemented()
+                }
+            } catch (e: MobilePushTransport.Failure) {
+                result.error(e.code, e.code, null)
+            } catch (e: Exception) {
+                result.error("connector_push", e.message ?: e.javaClass.simpleName, null)
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "com.hermesagent.hermes_android/tailnet").setMethodCallHandler { call, result ->
+            if (call.method != "getNoBackupStateDirectory") {
+                result.notImplemented()
+            } else if (!BuildConfig.EMBEDDED_TAILSCALE_ENABLED) {
+                result.error("native_unavailable", "Embedded Tailscale is not packaged", null)
+            } else {
+                val directory = File(noBackupFilesDir, "tailscale")
+                if ((!directory.exists() && !directory.mkdirs()) || !directory.isDirectory) {
+                    result.error("state_unavailable", "Could not create private node state", null)
+                } else {
+                    result.success(directory.absolutePath)
+                }
+            }
         }
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, shareChannelName).apply {
             setMethodCallHandler { call, result ->
@@ -182,8 +231,12 @@ class MainActivity : FlutterActivity() {
         deepLinkChannel?.setMethodCallHandler(null)
         deepLinkChannel = null
         deepLinkReady = false
+        androidUserCaStore?.close()
+        androidUserCaStore = null
         handsFreeVoice?.setForeground(false)
         handsFreeVoice = null
+        localRuntimeBridge?.detach(isFinishing = isFinishing)
+        localRuntimeBridge = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -204,6 +257,8 @@ class MainActivity : FlutterActivity() {
         attachmentPdfPreview = null
         attachmentFileSaver?.close()
         attachmentFileSaver = null
+        androidUserCaStore?.close()
+        androidUserCaStore = null
         // Finishing with Back removes the Activity without calling the
         // service's onTaskRemoved. Stop natively before the Flutter engine
         // tears down: Dart's async "stop" message can otherwise be lost,
@@ -212,7 +267,14 @@ class MainActivity : FlutterActivity() {
         if (isFinishing) {
             stopService(Intent(this, ConnectionKeepAliveService::class.java))
         }
+        localRuntimeBridge?.detach(isFinishing = isFinishing)
+        localRuntimeBridge = null
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        localRuntimeBridge?.onTrimMemory(level)
     }
 
     /// Returns false when the OS refuses the foreground-service start (Android
@@ -243,6 +305,7 @@ class MainActivity : FlutterActivity() {
         extractVoiceReplyFromRemoteInput(intent)
         WindowViewport.refresh(window.decorView)
         runCatching { MobilePushBridge.captureTap(this, intent) }
+        runCatching { ConnectorPush.captureTap(intent) }
         if (intent?.action == HermesAutoNotifications.OPEN) runCatching { HermesAutoNotifications.receive(this, intent) }
         val link = deepLinkFor(intent)
         if (link != null) {

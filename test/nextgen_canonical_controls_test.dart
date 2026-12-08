@@ -5,6 +5,7 @@
 // non-retrying failure. Wire shapes come from the backend's own handlers
 // (`test/fixtures/canonical_replay_contract.json`).
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -15,7 +16,13 @@ import 'support/canonical_replay_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   final controls = fixtureMap(['controls']);
   final turnFrames = fixtureFrames(['turn', 'frames']);

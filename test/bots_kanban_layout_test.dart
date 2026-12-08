@@ -303,7 +303,7 @@ void main() {
             ),
           );
           await botsShown(tester, find.text('WorkBot'));
-          await tester.tap(find.text('WorkBot'));
+          await tester.longPress(find.text('WorkBot'));
           await botsStep(tester);
           final edit = find.byKey(const Key('bots-edit-profile'));
           await tester.ensureVisible(edit);

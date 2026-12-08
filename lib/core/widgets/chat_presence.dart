@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../services/notification_prefs.dart';
 import '../services/turn_notification_service.dart';
 import '../services/ws_client.dart';
-import 'hermes_shell.dart' show HermesPaneVisibility;
+import 'pane_visibility.dart' show HermesPaneVisibility;
 
 /// The socket a chat pane would report on, and the runtime session it shows.
 /// Null while the pane cannot name both without starting a connection or

@@ -1,9 +1,11 @@
 // "More": archived chats, the raw config editor, the Models page and every
 // classic Hermes Android feature Kyllene doesn't have (memory, projects,
 // provider sign-in, Nous Portal, the full cron editor...), opened in place.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/models/hermes_project.dart';
@@ -21,6 +23,7 @@ import '../../core/screens/parallel_workspace_entry.dart';
 import '../../core/screens/projects_root_screen.dart';
 import '../../core/screens/provider_oauth_screen.dart';
 import '../../core/screens/skills_screen.dart';
+import '../../core/services/provider_oauth_flow_store.dart';
 import '../../core/capabilities/capability_admin.dart';
 import '../../core/capabilities/capability_pages.dart';
 import '../../core/screens/workspace_profiles_screen.dart';
@@ -33,7 +36,7 @@ import '../../core/screens/memory_graph_screen.dart';
 import '../../core/screens/schedule_desk_screen.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/remote_files_client.dart';
-import '../nextgen_preferences.dart';
+import '../data/model_capabilities.dart';
 import '../theme/nextgen_theme.dart';
 import 'cli_page.dart';
 import 'models_page.dart';
@@ -42,6 +45,7 @@ import 'parallel_workspace_page.dart';
 import 'projects_page.dart';
 import 'scheduled_page.dart';
 import 'sessions_sidebar.dart';
+import 'skate_game.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
 
@@ -62,9 +66,13 @@ class NgMorePage extends StatelessWidget {
     super.key,
     required this.onOpenSession,
     this.onNewProjectChat,
+    this.onOpenDashboard,
   });
   final ValueChanged<Session> onOpenSession;
   final ValueChanged<HermesProject>? onNewProjectChat;
+
+  @visibleForTesting
+  final Future<void> Function(String url)? onOpenDashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +248,7 @@ class NgMorePage extends StatelessWidget {
                 ),
                 NgRow(
                   icon: Icons.pets_outlined,
-                  title: ngL.ng_more_bots,
+                  title: ngL.ng_agents,
                   subtitle: ngL.ng_more_bots_subtitle,
                   onTap: () => push(
                     BotsScreen(
@@ -301,7 +309,24 @@ class NgMorePage extends StatelessWidget {
                   icon: Icons.event_repeat,
                   title: ngL.ng_cron_editor,
                   subtitle: ngL.ng_edit_schedules_prompts_and_delivery,
-                  onTap: () => push(CronScreen(connection: conn)),
+                  onTap: () => push(
+                    CronScreen(
+                      connection: conn,
+                      onOpenSession: (session) {
+                        if (!context.mounted ||
+                            !identical(
+                              NgScope.of(context).gateway,
+                              scope.gateway,
+                            )) {
+                          return;
+                        }
+                        Navigator.of(
+                          context,
+                        ).popUntil((route) => route.isFirst);
+                        onOpenSession(session);
+                      },
+                    ),
+                  ),
                 ),
                 NgRow(
                   icon: Icons.event_note_outlined,
@@ -356,7 +381,20 @@ class NgMorePage extends StatelessWidget {
                   icon: Icons.key_outlined,
                   title: ngL.ng_provider_sign_in,
                   subtitle: ngL.ng_connect_provider_accounts_with_oauth,
-                  onTap: () => push(ProviderOAuthScreen(connection: conn)),
+                  onTap: () => push(
+                    ProviderOAuthScreen(
+                      connection: conn,
+                      dashboardClient: scope.gateway.dashboard,
+                      flowStore: ProviderOAuthFlowStore(scope.prefs),
+                      onProviderChanged: () {
+                        unawaited(
+                          NgModelCapabilities.of(
+                            scope.gateway.dashboard,
+                          ).invalidate(),
+                        );
+                      },
+                    ),
+                  ),
                 ),
                 NgRow(
                   icon: Icons.account_balance_wallet_outlined,
@@ -402,19 +440,50 @@ class NgMorePage extends StatelessWidget {
               ],
             ),
           ),
-          NgSectionLabel(ngL.ng_interface),
+          NgSectionLabel(context.l10n.system),
           NgCard(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: NgRow(
-              icon: Icons.history_toggle_off,
-              title: ngL.ng_switch_to_the_classic_interface,
-              subtitle: ngL.ng_turns_nextgen_off_you_can_turn,
-              onTap: () => NextGenPreferences.setEnabled(scope.prefs, false),
+              key: const Key('ng-more-open-dashboard'),
+              icon: Icons.open_in_new,
+              title: context.l10n.open_the_hermes_dashboard,
+              subtitle: context
+                  .l10n
+                  .everything_not_yet_native_in_the_authenticated_web_dashboard,
+              onTap: () => unawaited(
+                _openDashboard(context, scope.gateway.dashboard.baseUrl),
+              ),
+            ),
+          ),
+          // Last, so nothing above moves: a game for a spare minute.
+          const SizedBox(height: 12),
+          NgCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: NgRow(
+              key: const ValueKey('ng-more-skate'),
+              icon: Icons.skateboarding,
+              title: ngL.ng_skate,
+              subtitle: ngL.ng_skate_subtitle,
+              onTap: () => unawaited(openSkateFromMenu(context)),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _openDashboard(BuildContext context, String url) async {
+    final launcher = onOpenDashboard;
+    if (launcher != null) {
+      await launcher(url);
+      return;
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      ngToast(context, context.l10n.could_not_open_the_hermes_dashboard);
+    }
   }
 }
 

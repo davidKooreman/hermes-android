@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Xcode Run Script build phase for the experimental iOS Local Hermes runtime.
+#
+# In normal App Store / default builds (Debug, Profile, Release),
+# ARES_LOCAL_RUNTIME_ENABLED is unset/0 and this script exits 0 immediately
+# without copying, linking, or signing anything.
+#
+# In *-localruntime builds, embeds:
+#   - Frameworks/Python.framework (CPython 3.14 from Python-Apple-support)
+#   - Frameworks/AresLlama.framework (llama.cpp + Metal C-ABI shim)
+#   - python/lib/python3.14/ (pruned stdlib, excluding test/idlelib/tkinter/ensurepip)
+#   - app/ares_local_runtime/
+#   - app_packages/ (locked iOS wheels)
+#   - hermes/ (verified hermes-mobile-runtime.tgz + manifest)
+# and converts every .so in lib-dynload and app_packages into a signed
+# Frameworks/<dotted.module>.framework + .fwork/.origin per PEP 730 / BeeWare rules.
+set -euo pipefail
+
+if [[ "${ARES_LOCAL_RUNTIME_ENABLED:-0}" != "1" ]]; then
+  exit 0
+fi
+
+CACHE_DIR="${ARES_IOS_LOCAL_CACHE:-/Volumes/Storage/Hermes/workspace/ares-ios-local-cache}"
+PYTHON_XCFW="${CACHE_DIR}/python/ios-b14/Python.xcframework"
+LLAMA_XCFW="${CACHE_DIR}/llama/AresLlama.xcframework"
+
+if [[ "${EFFECTIVE_PLATFORM_NAME:-}" == "-iphonesimulator" ]]; then
+  PY_SLICE="ios-arm64_x86_64-simulator"
+  LLAMA_SLICE="ios-arm64-simulator"
+  STAGE_TARGET="iphonesimulator"
+elif [[ "${EFFECTIVE_PLATFORM_NAME:-}" == "-iphoneos" ]]; then
+  PY_SLICE="ios-arm64"
+  LLAMA_SLICE="ios-arm64"
+  STAGE_TARGET="iphoneos"
+else
+  echo "ERROR: Unsupported EFFECTIVE_PLATFORM_NAME='${EFFECTIVE_PLATFORM_NAME:-}'" >&2
+  exit 1
+fi
+
+STAGED_DIR="${CACHE_DIR}/staged/${STAGE_TARGET}"
+for required in \
+  "${PYTHON_XCFW}/${PY_SLICE}/Python.framework" \
+  "${LLAMA_XCFW}/${LLAMA_SLICE}/AresLlama.framework" \
+  "${STAGED_DIR}/app/ares_local_runtime" \
+  "${STAGED_DIR}/app_packages" \
+  "${STAGED_DIR}/hermes/hermes-mobile-runtime.tgz"; do
+  if [[ ! -e "${required}" ]]; then
+    echo "ERROR: Missing staged iOS Local Hermes input: ${required}" >&2
+    echo "Run: python3.14 -m tools.local_runtime.ios.prepare_ios_local_runtime stage --target ${STAGE_TARGET}" >&2
+    exit 1
+  fi
+done
+
+APP_BUNDLE="${CODESIGNING_FOLDER_PATH}"
+FW_DIR="${APP_BUNDLE}/Frameworks"
+mkdir -p "${FW_DIR}" "${APP_BUNDLE}/python/lib"
+
+sign_framework() {
+  local fw="$1"
+  local identity="${EXPANDED_CODE_SIGN_IDENTITY:-}"
+  if [[ -z "${identity}" ]]; then
+    identity="-"
+  fi
+  /usr/bin/codesign --force --sign "${identity}" ${OTHER_CODE_SIGN_FLAGS:-} \
+    --timestamp=none --preserve-metadata=identifier,entitlements,flags \
+    "${fw}"
+}
+
+echo "==> Embedding Python.framework (${PY_SLICE}) and AresLlama.framework (${LLAMA_SLICE})..."
+rsync -a --delete "${PYTHON_XCFW}/${PY_SLICE}/Python.framework/" "${FW_DIR}/Python.framework/"
+# Remove Headers from embedded Python.framework to save space in the app bundle.
+rm -rf "${FW_DIR}/Python.framework/Headers"
+# Thin Python.framework to active arch (arm64) if fat.
+if lipo -info "${FW_DIR}/Python.framework/Python" 2>/dev/null | grep -q "Architectures in the fat file"; then
+  lipo -thin arm64 "${FW_DIR}/Python.framework/Python" -output "${FW_DIR}/Python.framework/Python.arm64"
+  mv "${FW_DIR}/Python.framework/Python.arm64" "${FW_DIR}/Python.framework/Python"
+fi
+sign_framework "${FW_DIR}/Python.framework"
+
+rsync -a --delete "${LLAMA_XCFW}/${LLAMA_SLICE}/AresLlama.framework/" "${FW_DIR}/AresLlama.framework/"
+rm -rf "${FW_DIR}/AresLlama.framework/Headers" "${FW_DIR}/AresLlama.framework/Modules"
+sign_framework "${FW_DIR}/AresLlama.framework"
+
+echo "==> Installing pruned CPython 3.14 stdlib..."
+rsync -a --delete \
+  --exclude 'libpython*.dylib' \
+  --exclude 'python3.14/test' \
+  --exclude 'python3.14/idlelib' \
+  --exclude 'python3.14/tkinter' \
+  --exclude 'python3.14/turtledemo' \
+  --exclude 'python3.14/ensurepip' \
+  --exclude 'python3.14/pydoc_data' \
+  "${PYTHON_XCFW}/lib/" "${APP_BUNDLE}/python/lib/"
+
+rsync -a --exclude 'libpython*.dylib' \
+  "${PYTHON_XCFW}/${PY_SLICE}/lib-arm64/" "${APP_BUNDLE}/python/lib/"
+
+echo "==> Installing app, app_packages, and Hermes runtime archive..."
+rsync -a --delete "${STAGED_DIR}/app/" "${APP_BUNDLE}/app/"
+rsync -a --delete "${STAGED_DIR}/app_packages/" "${APP_BUNDLE}/app_packages/"
+rsync -a --delete "${STAGED_DIR}/hermes/" "${APP_BUNDLE}/hermes/"
+
+# Convert every .so in lib-dynload and app_packages into a signed .framework + .fwork + .origin
+# matching BeeWare Python-Apple-support/build/utils.sh (PEP 730).
+PLIST_TEMPLATE="${PYTHON_XCFW}/build/iOS-dylib-Info-template.plist"
+
+convert_so_to_framework() {
+  local install_base="$1"
+  local full_ext="$2"
+  local ext module_path module_name rel_ext py_ext full_module_name fw_bundle_id fw_rel
+
+  ext="$(basename "${full_ext}")"
+  module_path="$(dirname "${full_ext}")"
+  module_name="${ext%%.*}"
+  rel_ext="${full_ext#${APP_BUNDLE}/}"
+  py_ext="${rel_ext#${install_base}/}"
+  full_module_name="$(printf '%s' "${py_ext}" | cut -d '.' -f 1 | tr '/' '.')"
+  fw_bundle_id="$(printf '%s.%s' "${PRODUCT_BUNDLE_IDENTIFIER}" "${full_module_name}" | tr '_' '-')"
+  fw_rel="Frameworks/${full_module_name}.framework"
+
+  mkdir -p "${APP_BUNDLE}/${fw_rel}"
+  cp "${PLIST_TEMPLATE}" "${APP_BUNDLE}/${fw_rel}/Info.plist"
+  plutil -replace CFBundleExecutable -string "${full_module_name}" "${APP_BUNDLE}/${fw_rel}/Info.plist"
+  plutil -replace CFBundleIdentifier -string "${fw_bundle_id}" "${APP_BUNDLE}/${fw_rel}/Info.plist"
+
+  mv "${full_ext}" "${APP_BUNDLE}/${fw_rel}/${full_module_name}"
+  # Rewrite install_name so dyld matches the framework path cleanly.
+  install_name_tool -id "@rpath/${full_module_name}.framework/${full_module_name}" \
+    "${APP_BUNDLE}/${fw_rel}/${full_module_name}" 2>/dev/null || true
+
+  printf '%s\n' "${fw_rel}/${full_module_name}" > "${full_ext%.so}.fwork"
+  printf '%s\n' "${rel_ext%.so}.fwork" > "${APP_BUNDLE}/${fw_rel}/${full_module_name}.origin"
+
+  sign_framework "${APP_BUNDLE}/${fw_rel}"
+}
+
+echo "==> Wrapping stdlib and wheel .so extensions as signed iOS frameworks..."
+COUNT=0
+for base in "python/lib/python3.14/lib-dynload" "app_packages"; do
+  for so_file in $(find "${APP_BUNDLE}/${base}" -name "*.so"); do
+    convert_so_to_framework "${base}" "${so_file}"
+    COUNT=$((COUNT + 1))
+  done
+done
+echo "==> Embedded Local Hermes runtime (${COUNT} extension frameworks wrapped)."

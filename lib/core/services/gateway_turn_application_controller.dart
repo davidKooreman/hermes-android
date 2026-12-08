@@ -14,6 +14,7 @@ import 'connection_manager.dart';
 import 'chat_presentation_state.dart';
 import 'turn_notification_service.dart';
 import 'connection_mutation_barrier.dart';
+import 'server_profile_switcher.dart';
 
 typedef GatewayTurnApplicationSessionFactory =
     GatewayTurnApplicationSession Function(SavedConnection connection);
@@ -192,9 +193,84 @@ class GatewayTurnApplicationController {
   final Map<String, GatewayTurnApplicationSession> _sessions = {};
   final Map<String, Object?> _sessionMutations = {};
   final Map<String, NormalGatewayApplicationSession> _normalSessions = {};
-  final Map<String, String> _normalScopeByConnection = {};
+  final Map<String, String> _normalScopeBySlot = {};
   final Map<String, ChatPresentationRegistry> _presentations = {};
-  final Map<String, String> _presentationScopes = {};
+  final Map<String, String> _presentationScopeBySlot = {};
+
+  static String _profileSlotKey(SavedConnection connection) =>
+      connectionProfileScopeKey(connection.id, connection.gatewayProfile);
+
+  static bool _slotMatchesConnection(String slotKey, String connectionId) =>
+      slotKey == connectionId ||
+      slotKey.startsWith(connectionProfileScopePrefix(connectionId));
+
+  /// Closes idle sibling-profile scopes (or any sibling scope when the server
+  /// account itself changed) while preserving any single-login sibling profile
+  /// that still has an active running turn.
+  void _pruneSiblingProfileScopes(
+    SavedConnection next,
+    String nextSlot,
+    String nextKey,
+  ) {
+    final activeSiblingSlots = <String>{};
+    var removedSession = false;
+    for (final entry in _normalScopeBySlot.entries.toList(growable: false)) {
+      final slot = entry.key;
+      final scopeKey = entry.value;
+      if (!_slotMatchesConnection(slot, next.id)) continue;
+      if (slot == nextSlot && scopeKey == nextKey) continue;
+      final existing = _normalSessions[scopeKey];
+      final preserveRunningSibling =
+          slot != nextSlot &&
+          supportsServerProfileSwitching(next) &&
+          existing != null &&
+          existing.hasCurrentAccount &&
+          existing.hasActiveTurn &&
+          _sameServerAccessIgnoringProfile(existing.connection, next);
+      if (preserveRunningSibling) {
+        activeSiblingSlots.add(slot);
+        continue;
+      }
+      _normalScopeBySlot.remove(slot);
+      final removed = _normalSessions.remove(scopeKey);
+      if (removed != null) {
+        removedSession = true;
+        unawaited(removed.close());
+      }
+    }
+    for (final entry in _presentationScopeBySlot.entries.toList(
+      growable: false,
+    )) {
+      final slot = entry.key;
+      final scopeKey = entry.value;
+      if (!_slotMatchesConnection(slot, next.id)) continue;
+      if (slot == nextSlot && scopeKey == nextKey) continue;
+      if (activeSiblingSlots.contains(slot)) continue;
+      _presentationScopeBySlot.remove(slot);
+      _presentations.remove(scopeKey)?.close();
+    }
+    if (removedSession) _notifyActivityListeners();
+  }
+
+  static bool _sameServerAccessIgnoringProfile(
+    SavedConnection a,
+    SavedConnection b,
+  ) =>
+      a.id == b.id &&
+      a.singleLogin == b.singleLogin &&
+      a.host == b.host &&
+      a.port == b.port &&
+      a.useHttps == b.useHttps &&
+      a.gatewayPrefix == b.gatewayPrefix &&
+      a.dashboardPrefix == b.dashboardPrefix &&
+      a.dashboardPort == b.dashboardPort &&
+      a.dashboardProxied == b.dashboardProxied &&
+      a.desktopGatewayUrl == b.desktopGatewayUrl &&
+      a.dashboardUsername == b.dashboardUsername &&
+      a.dashboardPassword == b.dashboardPassword &&
+      a.apiKey == b.apiKey &&
+      a.deploymentToken == b.deploymentToken &&
+      a.clientCertificate == b.clientCertificate;
   bool _background = false;
   bool _backgroundWorkEnabled = true;
   final Map<Object, void Function()> _activityListeners = {};
@@ -244,11 +320,9 @@ class GatewayTurnApplicationController {
   ChatPresentationRegistry presentationFor(SavedConnection connection) {
     if (_closed) throw StateError('Gateway turn application owner is closed.');
     final key = _connectionScopeKey(connection);
-    final previous = _presentationScopes[connection.id];
-    if (previous != null && previous != key) {
-      _presentations.remove(previous)?.close();
-    }
-    _presentationScopes[connection.id] = key;
+    final slot = _profileSlotKey(connection);
+    _pruneSiblingProfileScopes(connection, slot, key);
+    _presentationScopeBySlot[slot] = key;
     return _presentations.putIfAbsent(
       key,
       () => ChatPresentationRegistry.forConnection(connection),
@@ -267,14 +341,16 @@ class GatewayTurnApplicationController {
   }) {
     if (_closed) throw StateError('Gateway turn application owner is closed.');
     final key = _connectionScopeKey(connection);
-    final old = _normalScopeByConnection[connection.id];
+    final slot = _profileSlotKey(connection);
+    final old = _normalScopeBySlot[slot];
     if (old != null &&
         (old != key || _normalSessions[old]?.hasCurrentAccount == false)) {
       final previous = _normalSessions.remove(old);
       if (previous != null) unawaited(previous.close());
       _notifyActivityListeners();
     }
-    _normalScopeByConnection[connection.id] = key;
+    _pruneSiblingProfileScopes(connection, slot, key);
+    _normalScopeBySlot[slot] = key;
     return _normalSessions.putIfAbsent(key, () {
       final session = submit == null
           ? NormalGatewayApplicationSession.fromConnection(
@@ -336,20 +412,45 @@ class GatewayTurnApplicationController {
   }
 
   void revokeConnection(String connectionId) {
-    _presentations.remove(_presentationScopes.remove(connectionId))?.close();
-    final scope = _normalScopeByConnection.remove(connectionId);
-    final session = _normalSessions.remove(scope);
-    if (session != null) unawaited(session.close());
-    _notifyActivityListeners();
+    for (final slot in _presentationScopeBySlot.keys.toList(growable: false)) {
+      if (_slotMatchesConnection(slot, connectionId)) {
+        _presentations.remove(_presentationScopeBySlot.remove(slot))?.close();
+      }
+    }
+    var removedSession = false;
+    for (final slot in _normalScopeBySlot.keys.toList(growable: false)) {
+      if (_slotMatchesConnection(slot, connectionId)) {
+        final scope = _normalScopeBySlot.remove(slot);
+        final session = _normalSessions.remove(scope);
+        if (session != null) {
+          removedSession = true;
+          unawaited(session.close());
+        }
+      }
+    }
+    if (removedSession) _notifyActivityListeners();
   }
 
   void retainConnections(Set<String> connectionIds) {
-    for (final id in _presentationScopes.keys.toList(growable: false)) {
-      if (!connectionIds.contains(id)) revokeConnection(id);
+    bool retained(String slot) =>
+        connectionIds.any((id) => _slotMatchesConnection(slot, id));
+    for (final slot in _presentationScopeBySlot.keys.toList(growable: false)) {
+      if (!retained(slot)) {
+        _presentations.remove(_presentationScopeBySlot.remove(slot))?.close();
+      }
     }
-    for (final id in _normalScopeByConnection.keys.toList(growable: false)) {
-      if (!connectionIds.contains(id)) revokeConnection(id);
+    var removedSession = false;
+    for (final slot in _normalScopeBySlot.keys.toList(growable: false)) {
+      if (!retained(slot)) {
+        final scope = _normalScopeBySlot.remove(slot);
+        final session = _normalSessions.remove(scope);
+        if (session != null) {
+          removedSession = true;
+          unawaited(session.close());
+        }
+      }
     }
+    if (removedSession) _notifyActivityListeners();
   }
 
   /// True while any retained session has an unresolved turn OR a legacy
@@ -426,11 +527,11 @@ class GatewayTurnApplicationController {
       presentation.close();
     }
     _presentations.clear();
-    _presentationScopes.clear();
+    _presentationScopeBySlot.clear();
     final sessions = _sessions.values.toList(growable: false);
     final normalSessions = _normalSessions.values.toList(growable: false);
     _normalSessions.clear();
-    _normalScopeByConnection.clear();
+    _normalScopeBySlot.clear();
     _legacyTurns.clear();
     _sessions.clear();
     _sessionMutations.clear();

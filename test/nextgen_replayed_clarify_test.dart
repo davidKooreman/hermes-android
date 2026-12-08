@@ -154,7 +154,13 @@ Future<({NgChatController chat, NextGenGateway gateway})> _open(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   test('opening a chat parked on a clarify shows its five questions', () async {
     final server = await _server([_fixture()]);

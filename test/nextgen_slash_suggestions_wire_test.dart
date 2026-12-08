@@ -114,7 +114,13 @@ Future<WsClient> _socket(HttpServer server) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  HttpOverrides? savedHttpOverrides;
+  setUp(() {
+    savedHttpOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() => HttpOverrides.global = savedHttpOverrides);
 
   Future<(_LiveGateway, List<Map<String, dynamic>>)> open(
     Map<String, _Reply> replies,

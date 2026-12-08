@@ -92,12 +92,35 @@ Future<void> drain(WidgetTester tester) async {
   }
 }
 
+void _setLifecycle(WidgetTester tester, AppLifecycleState target) {
+  if (tester.binding.lifecycleState == target) return;
+  if (target == AppLifecycleState.paused) {
+    if (tester.binding.lifecycleState == AppLifecycleState.resumed) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    }
+    if (tester.binding.lifecycleState == AppLifecycleState.inactive) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    }
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  } else if (target == AppLifecycleState.resumed) {
+    if (tester.binding.lifecycleState == AppLifecycleState.paused) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    }
+    if (tester.binding.lifecycleState == AppLifecycleState.hidden) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    }
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  } else {
+    tester.binding.handleAppLifecycleStateChanged(target);
+  }
+}
+
 Future<MobilePushService> _mountBackground(
   WidgetTester tester,
   _Activities owner,
   _FaultSink sink,
 ) async {
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  _setLifecycle(tester, AppLifecycleState.resumed);
   final prefs = await SharedPreferences.getInstance();
   final push = MobilePushService(supported: false);
   await tester.pumpWidget(
@@ -109,7 +132,7 @@ Future<MobilePushService> _mountBackground(
     ),
   );
   await drain(tester);
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+  _setLifecycle(tester, AppLifecycleState.paused);
   await drain(tester);
   return push;
 }
@@ -220,7 +243,7 @@ void main() {
   testWidgets(
     'QUALITY partial show failure must not lose first-chat cleanup ownership',
     (tester) async {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      _setLifecycle(tester, AppLifecycleState.resumed);
       final prefs = await SharedPreferences.getInstance();
       final owner = _Activities()..activities = [activity('a'), activity('b')];
       final sink = _FaultSink()..failLocal = 'b';
@@ -235,13 +258,13 @@ void main() {
         ),
       );
       await drain(tester);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      _setLifecycle(tester, AppLifecycleState.paused);
       await drain(tester);
       expect(sink.attempts, containsAllInOrder(['a', 'b']));
       expect(sink.live.values.map((n) => n.title), ['Chat a']);
       owner.replace([]); // Both actual turns settle; foreground service stops.
       await drain(tester);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      _setLifecycle(tester, AppLifecycleState.resumed);
       await drain(tester);
       await tester.pumpWidget(const SizedBox());
       await drain(tester);

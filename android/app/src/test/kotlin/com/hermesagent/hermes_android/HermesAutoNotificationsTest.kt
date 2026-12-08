@@ -60,6 +60,29 @@ class HermesAutoNotificationsTest {
         assertFalse(n.actions[0].extras.getBoolean("android.support.action.showsUserInterface", true))
         assertEquals(android.app.Notification.Action.SEMANTIC_ACTION_MARK_AS_READ, n.actions[1].semanticAction)
     }
+    @Test fun notificationTargetsThePackagedReceiverAndOnlyDefaultHasCarExtras() {
+        assertTrue(post())
+        val n = manager.activeNotifications.single().notification
+        val action = org.robolectric.Shadows.shadowOf(n.actions[1].actionIntent).savedIntent
+        val expected = if (BuildConfig.PLAY_BUILD) PhoneMessageReceiver::class.java else AutoMessageReceiver::class.java
+        assertEquals(expected.name, action.component!!.className)
+        assertEquals(!BuildConfig.PLAY_BUILD, n.extras.containsKey("android.car.EXTENSIONS"))
+        // Exercise the actual packaged receiver, not a direct handler call.
+        if (BuildConfig.PLAY_BUILD) PhoneMessageReceiver().onReceive(context, action)
+        else AutoMessageReceiver().onReceive(context, action)
+        assertEquals("read", HermesAutoNotifications.claim(context)!!["kind"])
+    }
+    @Test fun phoneReplyReceiverUsesTheSameSealedValidation() {
+        assertTrue(post())
+        val intent = Intent(context, PhoneMessageReceiver::class.java).setAction(HermesAutoNotifications.REPLY)
+            .setData(android.net.Uri.parse("ares-auto://action/${token()}"))
+        RemoteInput.addResultsToIntent(arrayOf(RemoteInput.Builder("reply").build()), intent,
+            android.os.Bundle().apply { putCharSequence("reply", "Phone reply") })
+        PhoneMessageReceiver().onReceive(context, intent)
+        assertEquals("Phone reply", HermesAutoNotifications.claim(context)!!["text"])
+        PhoneMessageReceiver().onReceive(context, intent)
+        assertNull(HermesAutoNotifications.claim(context))
+    }
     @Test fun exactTokenClaimIsDurableSingleUseAndNeverPlaintext() {
         post(); val token = token(); receive(token)
         val claim = HermesAutoNotifications.claim(context)!!

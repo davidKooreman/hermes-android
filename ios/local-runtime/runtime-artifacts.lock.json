@@ -1,0 +1,350 @@
+{
+  "schema": 1,
+  "scope": "experimental-ios-arm64-local-runtime-phase1",
+  "python_support": {
+    "name": "Python-Apple-support",
+    "python_version": "3.14.10",
+    "build": "b14",
+    "min_ios_version": "13.0",
+    "filename": "Python-3.14-iOS-support.b14.tar.gz",
+    "url": "https://github.com/beeware/Python-Apple-support/releases/download/3.14-b14/Python-3.14-iOS-support.b14.tar.gz",
+    "license": "PSF-2.0 (CPython); OpenSSL Apache-2.0; libFFI MIT; BZip2 bzip2-1.0.6; XZ 0BSD; Zstandard BSD-3-Clause; mpdecimal BSD-2-Clause",
+    "bytes": 37299470,
+    "sha256": "703ff822529f46edcbcd8b88096b2544f6990f3109ad38b4b4b61bb489a7c1ee"
+  },
+  "hermes_fork": {
+    "upstream_repository": "https://github.com/NousResearch/hermes-agent",
+    "upstream_base_commit": "13bed071c448c7b2d63a89cc1db1eae2005aaf35",
+    "fork_branch": "feat/ares-mobile-full",
+    "fork_commit": "dc723f2eb5654229d6c9c0cbd9a4ce9f709bfcc9",
+    "published_upstream": false,
+    "archive_name": "hermes-mobile-runtime.tgz",
+    "archive_bytes": 17568899,
+    "archive_sha256": "c4f7eb3e75c77bce8a9c1bb98839596127c1b086ac5bceac84d6ba76307c6ccc",
+    "file_count": 3400,
+    "license": "MIT",
+    "bundled_plugins": {
+      "ares_phone": "5559b8691c1de1b478db7f75d26cd72ab526d80a4424131a46df463de6daeac9"
+    }
+  },
+  "llama_xcframework": {
+    "name": "llama.cpp",
+    "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "url": "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/1579b02545274244eb159d204218d8dfab37baf0",
+    "archive_sha256": "4dbb399c78926173db017bf6305c2293193d6701def327ecb886790ec8016862",
+    "license": "MIT",
+    "metal": true,
+    "slices": {
+      "iphonesimulator": {
+        "path": "ios-arm64-simulator/AresLlama.framework/AresLlama",
+        "bytes": 12124200,
+        "sha256": "5979c3c15caced15beff15154c88f17f73cec3bc9095ad7350e47137fea59ca5"
+      },
+      "iphoneos": {
+        "path": "ios-arm64/AresLlama.framework/AresLlama",
+        "bytes": 11980856,
+        "sha256": "149065181aa3e06d6f767d65902cbba3f1ee8edcf9b875f3d75b408239098c80"
+      }
+    }
+  },
+  "wheel_counts": {
+    "iphonesimulator": 84,
+    "iphoneos": 84
+  },
+  "native_wheels": {
+    "iphonesimulator": [
+      {
+        "package": "aiohttp",
+        "version": "3.14.5",
+        "filename": "aiohttp-3.14.5-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 529682,
+        "sha256": "755933b107ea7a6a9ac916f635a70595a5b1a32fac10a8ff0b9f2ab88555550c",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/aiohttp/3.14.5/",
+        "source_sha256": "755933b107ea7a6a9ac916f635a70595a5b1a32fac10a8ff0b9f2ab88555550c",
+        "license": "Apache-2.0 AND MIT",
+        "extensions": [
+          "aiohttp/_http_parser.cpython-314-iphonesimulator.so",
+          "aiohttp/_http_writer.cpython-314-iphonesimulator.so",
+          "aiohttp/_websocket/mask.cpython-314-iphonesimulator.so",
+          "aiohttp/_websocket/reader_c.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "cffi",
+        "version": "2.1.1",
+        "filename": "cffi-2.1.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 196720,
+        "sha256": "f24fb43132a4c6b4cb4eb029492919b2db645be6808d738f244fd146c03c32cb",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/cffi/2.1.1/",
+        "source_sha256": "f24fb43132a4c6b4cb4eb029492919b2db645be6808d738f244fd146c03c32cb",
+        "license": "MIT-0",
+        "extensions": [
+          "_cffi_backend.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "charset-normalizer",
+        "version": "3.5.3",
+        "filename": "charset_normalizer-3.5.3-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 227968,
+        "sha256": "581d6e7df9b58d34147e21efde42a480b5087fe54f31e42550c26321566ba1e4",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/charset-normalizer/3.5.3/",
+        "source_sha256": "581d6e7df9b58d34147e21efde42a480b5087fe54f31e42550c26321566ba1e4",
+        "license": "MIT",
+        "extensions": [
+          "charset_normalizer/cd.cpython-314-iphonesimulator.so",
+          "charset_normalizer/md.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "cryptography",
+        "version": "47.0.0",
+        "filename": "cryptography-47.0.0-cp313-abi3-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 3005115,
+        "sha256": "3d9650d49dfd995971d79201800e5dc46a1c0bf35391c4e7af8266efb6bf8262",
+        "origin": "beeware-anaconda",
+        "source_url": "https://pypi.anaconda.org/beeware/simple/cryptography/cryptography-47.0.0-cp313-abi3-ios_13_0_arm64_iphonesimulator.whl",
+        "source_sha256": "3d9650d49dfd995971d79201800e5dc46a1c0bf35391c4e7af8266efb6bf8262",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "extensions": [
+          "cryptography/hazmat/bindings/_rust.abi3.so"
+        ]
+      },
+      {
+        "package": "jiter",
+        "version": "0.17.0",
+        "filename": "jiter-0.17.0-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 271418,
+        "sha256": "4e03bcf3b7e27efb4a9af40abde1daae49d94f599608e5aa31738de60e7c0b94",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/9c/1f/8176d92e001f86505424b41664032ae26a882bc9ca41a32c803f373f9195/jiter-0.17.0.tar.gz",
+        "source_sha256": "03e432f226a453851079fb84cd17c6da9991eab723e28d716f14ae3d906e0c12",
+        "license": "MIT",
+        "extensions": [
+          "jiter/jiter.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "MarkupSafe",
+        "version": "3.0.4",
+        "filename": "markupsafe-3.0.4-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 11801,
+        "sha256": "971a3bbb75d97ae4e2e8f7d4834236f86f85f0c85e04ab2e191db1123b04f80b",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/markupsafe/3.0.4/",
+        "source_sha256": "971a3bbb75d97ae4e2e8f7d4834236f86f85f0c85e04ab2e191db1123b04f80b",
+        "license": "BSD-3-Clause",
+        "extensions": [
+          "markupsafe/_speedups.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "multidict",
+        "version": "7.2.1",
+        "filename": "multidict-7.2.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 103677,
+        "sha256": "a9cc121b5ee2c8b4bd4b6b526d5a26bb782f4d620463f73707691b2004b8c349",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/multidict/7.2.1/",
+        "source_sha256": "a9cc121b5ee2c8b4bd4b6b526d5a26bb782f4d620463f73707691b2004b8c349",
+        "license": "Apache-2.0",
+        "extensions": [
+          "multidict/_multidict.cpython-314-iphonesimulator.so",
+          "multidict/_testcapi.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "psutil",
+        "version": "8.0.0",
+        "filename": "psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 105904,
+        "sha256": "e4970fc7118ca22bf54465057ba43e1e70e635fba7d6847767a7076bd717712e",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://codeload.github.com/giampaolo/psutil/tar.gz/380bd2b59c67b0e1b04bbf3a90b11744f4f96644",
+        "source_sha256": "81edb4d4fc8eed2fbaedaf776061104edf9c902722c59628b0149c0712c1ddc8",
+        "license": "BSD-3-Clause",
+        "extensions": [
+          "psutil/_psutil.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "pydantic_core",
+        "version": "2.50.1",
+        "filename": "pydantic_core-2.50.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 1961584,
+        "sha256": "e8194a3976ffd4c8cfa6fda169326df25a0ebd2c1d11ede2ecda06a29531b070",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/a6/24/af4ec4be49fbc810f35b0bdcacc3d433b56bbfa469fd3bfd4ae116cd9bf1/pydantic_core-2.50.1.tar.gz",
+        "source_sha256": "e50d7b94baac6c7d09927fa5ca5800a0c7ee5015c7fcff65beb3a1931b5a6e09",
+        "license": "MIT",
+        "extensions": [
+          "pydantic_core/_pydantic_core.cpython-314-iphonesimulator.so"
+        ]
+      },
+      {
+        "package": "rpds-py",
+        "version": "2026.9.1",
+        "filename": "rpds_py-2026.9.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+        "bytes": 332245,
+        "sha256": "64cd5d6a54e01cae8d8ae1f4f7b082b181a2b3574acd32c427e6301c811f3443",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz",
+        "source_sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+        "license": "MIT",
+        "extensions": [
+          "rpds/rpds.cpython-314-iphonesimulator.so"
+        ]
+      }
+    ],
+    "iphoneos": [
+      {
+        "package": "aiohttp",
+        "version": "3.14.5",
+        "filename": "aiohttp-3.14.5-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 522613,
+        "sha256": "1b438b73c38111818d0c9d6a5c2bfed8584c8e503a49ef085d70e874ec846738",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/aiohttp/3.14.5/",
+        "source_sha256": "1b438b73c38111818d0c9d6a5c2bfed8584c8e503a49ef085d70e874ec846738",
+        "license": "Apache-2.0 AND MIT",
+        "extensions": [
+          "aiohttp/_http_parser.cpython-314-iphoneos.so",
+          "aiohttp/_http_writer.cpython-314-iphoneos.so",
+          "aiohttp/_websocket/mask.cpython-314-iphoneos.so",
+          "aiohttp/_websocket/reader_c.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "cffi",
+        "version": "2.1.1",
+        "filename": "cffi-2.1.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 194064,
+        "sha256": "7dbb61fe3a7699468030f71bbe5f8a0e326a151daa91beb11a6fc1f980c55e1c",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/cffi/2.1.1/",
+        "source_sha256": "7dbb61fe3a7699468030f71bbe5f8a0e326a151daa91beb11a6fc1f980c55e1c",
+        "license": "MIT-0",
+        "extensions": [
+          "_cffi_backend.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "charset-normalizer",
+        "version": "3.5.3",
+        "filename": "charset_normalizer-3.5.3-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 224040,
+        "sha256": "5f86753952f7de3abc7ce871f8239ce4e0d32a91c84d22f3a667e669907c3897",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/charset-normalizer/3.5.3/",
+        "source_sha256": "5f86753952f7de3abc7ce871f8239ce4e0d32a91c84d22f3a667e669907c3897",
+        "license": "MIT",
+        "extensions": [
+          "charset_normalizer/cd.cpython-314-iphoneos.so",
+          "charset_normalizer/md.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "cryptography",
+        "version": "47.0.0",
+        "filename": "cryptography-47.0.0-cp313-abi3-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 2945408,
+        "sha256": "e62eec90567173553046e20e05c8e190dd785e002cca300e01b8202788bee948",
+        "origin": "beeware-anaconda",
+        "source_url": "https://pypi.anaconda.org/beeware/simple/cryptography/cryptography-47.0.0-cp313-abi3-ios_13_0_arm64_iphoneos.whl",
+        "source_sha256": "e62eec90567173553046e20e05c8e190dd785e002cca300e01b8202788bee948",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "extensions": [
+          "cryptography/hazmat/bindings/_rust.abi3.so"
+        ]
+      },
+      {
+        "package": "jiter",
+        "version": "0.17.0",
+        "filename": "jiter-0.17.0-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 266151,
+        "sha256": "e547b4ff64e6f537164c869cb749e10be102f26ee627b72d5545de86fdd6d764",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/9c/1f/8176d92e001f86505424b41664032ae26a882bc9ca41a32c803f373f9195/jiter-0.17.0.tar.gz",
+        "source_sha256": "03e432f226a453851079fb84cd17c6da9991eab723e28d716f14ae3d906e0c12",
+        "license": "MIT",
+        "extensions": [
+          "jiter/jiter.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "MarkupSafe",
+        "version": "3.0.4",
+        "filename": "markupsafe-3.0.4-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 11589,
+        "sha256": "8781a792a070cf2bd1b86d3aa943894115faaba6e88122a7bf32d62072742453",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/markupsafe/3.0.4/",
+        "source_sha256": "8781a792a070cf2bd1b86d3aa943894115faaba6e88122a7bf32d62072742453",
+        "license": "BSD-3-Clause",
+        "extensions": [
+          "markupsafe/_speedups.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "multidict",
+        "version": "7.2.1",
+        "filename": "multidict-7.2.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 101581,
+        "sha256": "1d369ed297e79b417766327ece16bb7e89306c588df63c364a85d90d4aeac843",
+        "origin": "pypi-pep730",
+        "source_url": "https://pypi.org/project/multidict/7.2.1/",
+        "source_sha256": "1d369ed297e79b417766327ece16bb7e89306c588df63c364a85d90d4aeac843",
+        "license": "Apache-2.0",
+        "extensions": [
+          "multidict/_multidict.cpython-314-iphoneos.so",
+          "multidict/_testcapi.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "psutil",
+        "version": "8.0.0",
+        "filename": "psutil-8.0.0-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 105628,
+        "sha256": "62a1584c49f5fa768dc12db1b4286410e4d1c7f2e6467698873137d5a1ba6ad4",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://codeload.github.com/giampaolo/psutil/tar.gz/380bd2b59c67b0e1b04bbf3a90b11744f4f96644",
+        "source_sha256": "81edb4d4fc8eed2fbaedaf776061104edf9c902722c59628b0149c0712c1ddc8",
+        "license": "BSD-3-Clause",
+        "extensions": [
+          "psutil/_psutil.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "pydantic_core",
+        "version": "2.50.1",
+        "filename": "pydantic_core-2.50.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 1928225,
+        "sha256": "1eda1e4190f46ad0735ea5789219675566f7e03676cbb4ce68017d30912e8ce6",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/a6/24/af4ec4be49fbc810f35b0bdcacc3d433b56bbfa469fd3bfd4ae116cd9bf1/pydantic_core-2.50.1.tar.gz",
+        "source_sha256": "e50d7b94baac6c7d09927fa5ca5800a0c7ee5015c7fcff65beb3a1931b5a6e09",
+        "license": "MIT",
+        "extensions": [
+          "pydantic_core/_pydantic_core.cpython-314-iphoneos.so"
+        ]
+      },
+      {
+        "package": "rpds-py",
+        "version": "2026.9.1",
+        "filename": "rpds_py-2026.9.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+        "bytes": 324599,
+        "sha256": "9285072d93354328720976e1042596af991c75f9d49f07706842c4b40391985e",
+        "origin": "built-locally-from-sdist",
+        "source_url": "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz",
+        "source_sha256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+        "license": "MIT",
+        "extensions": [
+          "rpds/rpds.cpython-314-iphoneos.so"
+        ]
+      }
+    ]
+  }
+}

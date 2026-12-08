@@ -1,11 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/chat_presentation_state.dart';
 import 'package:hermes_android/core/services/composer_draft_store.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'chat_draft_lifecycle_test.dart' as fixture;
 
 Future<String?> read(String id, {String connection = 'handoff'}) =>
     ComposerDraftStore.read(connectionId: connection, sessionId: id);
@@ -105,66 +102,6 @@ void main() {
     );
   }
 
-  for (final canonicalText in ['Canonical newest', '']) {
-    testWidgets(
-      'real canonical remount: latest canonical text/clear "$canonicalText" survives alias',
-      (tester) async {
-        final controller = GatewayTurnApplicationController();
-        addTearDown(controller.close);
-        final remote = fixture.Remote();
-        await fixture.open(tester, controller, remote, draft: true);
-        await tester.enterText(find.byType(TextField), 'Stale local draft');
-        await fixture.open(
-          tester,
-          controller,
-          remote,
-          id: 'stored',
-          push: true,
-        );
-        await tester.enterText(
-          find.byType(TextField),
-          'Canonical intermediate',
-        );
-        await tester.enterText(find.byType(TextField), canonicalText);
-        Navigator.of(tester.element(find.byType(TextField))).pop();
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
-        await fixture.open(
-          tester,
-          controller,
-          remote,
-          id: 'stored',
-          push: true,
-        );
-        expect(
-          tester.widget<TextField>(find.byType(TextField)).controller!.text,
-          canonicalText,
-        );
-        controller.presentationFor(fixture.connection).bind('local', 'stored');
-        for (var i = 0; i < 6; i++) {
-          await tester.pump();
-        }
-        final during = await read('stored', connection: fixture.connection.id);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.reload();
-        await fixture.open(tester, controller, remote, id: 'stored');
-        final reopened = tester
-            .widget<TextField>(find.byType(TextField))
-            .controller!
-            .text;
-        debugPrint(
-          'CANONICAL_NAV expected="$canonicalText" during="$during" reopened="$reopened" submits=${remote.submissions}',
-        );
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-        expect(reopened, canonicalText);
-        expect(remote.submissions, 0);
-      },
-    );
-  }
-
   test(
     'canonical current explicit edit is a passing handoff control',
     () async {
@@ -184,48 +121,6 @@ void main() {
       await local.close();
       await canonical.close();
       registry.close();
-    },
-  );
-
-  testWidgets(
-    'real Navigator return: latest local edit survives delayed alias',
-    (tester) async {
-      final controller = GatewayTurnApplicationController();
-      addTearDown(controller.close);
-      final remote = fixture.Remote();
-      await fixture.open(tester, controller, remote, draft: true);
-      await tester.enterText(find.byType(TextField), 'Local initial');
-      await fixture.open(tester, controller, remote, id: 'stored', push: true);
-      await tester.enterText(find.byType(TextField), 'Canonical prior');
-      Navigator.of(tester.element(find.byType(TextField))).pop();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.enterText(
-        find.byType(TextField),
-        'Newest resumed local draft',
-      );
-      controller.presentationFor(fixture.connection).bind('local', 'stored');
-      for (var i = 0; i < 6; i++) {
-        await tester.pump();
-      }
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'Newest resumed local draft',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      await fixture.open(tester, controller, remote, id: 'stored');
-      final reopened = tester
-          .widget<TextField>(find.byType(TextField))
-          .controller!
-          .text;
-      debugPrint(
-        'NAV_HANDOFF reopened="$reopened" submits=${remote.submissions}',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(reopened, 'Newest resumed local draft');
-      expect(remote.submissions, 0);
     },
   );
 }

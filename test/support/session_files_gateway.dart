@@ -14,6 +14,7 @@ class SessionFilesGateway {
   SessionFilesGateway._(this._server);
   final HttpServer _server;
   final _sockets = <WebSocket>[];
+  bool _closing = false;
   final methods = <String>[];
   final requests = <(String, Uri)>[];
   final replacements = <Map<String, dynamic>>[];
@@ -141,6 +142,9 @@ class SessionFilesGateway {
           }),
         );
         ws.listen((raw) {
+          // A composer diagnostic can already be queued when fixture teardown
+          // closes this socket. Never write a reply into a closing server sink.
+          if (_closing || ws.readyState != WebSocket.open) return;
           final frame = jsonDecode(raw as String) as Map;
           final method = frame['method'] as String?;
           if (method == null) return;
@@ -318,6 +322,7 @@ class SessionFilesGateway {
   }
 
   Future<void> close() async {
+    _closing = true;
     for (final ws in _sockets) {
       await ws.close();
     }

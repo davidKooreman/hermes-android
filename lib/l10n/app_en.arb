@@ -344,6 +344,14 @@
   "chat_actions": "Chat actions",
   "chats": "Chats",
   "chats_from_this_gateway_are_not_grouped_yet_grouping_stays": "Chats from this gateway are not grouped yet. Grouping stays on this phone until the gateway can host projects.",
+  "chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop": "Chats from this gateway are not grouped yet. Grouping stays on this {device} until the gateway can host projects.",
+  "@chats_from_this_gateway_are_not_grouped_yet_grouping_stays_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "chats_in_this_project_will_show_their_state_and_last": "Chats in this project will show their state and last activity here.",
   "chats_that_are_not_assigned_to_a_project": "Chats that are not assigned to a Project",
   "chats_you_start_in_this_project_will_appear_here_on": "Chats you start in this project will appear here, on every device signed in to this Hermes.",
@@ -841,6 +849,14 @@
   "there_are_no_visible_files_in_this_server_folder": "There are no visible files in this server folder.",
   "thinking_effort": "Thinking effort",
   "this_hermes_gateway_does_not_support_opening_a_project_yet": "This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from your phone.",
+  "this_hermes_gateway_does_not_support_opening_a_project_yet_desktop": "This Hermes gateway does not support opening a project yet. Update Hermes on the server to browse a project from this {device}.",
+  "@this_hermes_gateway_does_not_support_opening_a_project_yet_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "this_hermes_gateway_is_older_than_server_side_projects_so": "This Hermes gateway is older than server-side projects, so chats stay grouped on this device only. Update Hermes to share the same projects across your devices.",
   "this_project_has_no_folder_to_open_the_chat_in": "This Project needs a folder before you can start a chat in it. Add a folder and try again.",
   "this_chat_has_no_messages_available_in_the_desktop_session": "This chat has no messages available in the Desktop session yet.",
@@ -1022,6 +1038,29 @@
   "chat_density_label_description": "{label} — {description}",
   "compact_removes_the_you_and_hermes_labels_and_trims_bubble_padding_spacing_and_side_margins": "Compact removes the You and Hermes labels and trims bubble padding, spacing, and side margins.",
   "client_certificate_mtls": "Client certificate (mTLS)",
+  "tailnet_title": "Embedded Tailscale",
+  "tailnet_subtitle": "Route only this saved Hermes host and port through an in-process node. No Android VPN is used.",
+  "tailnet_enable": "Use embedded Tailscale for this connection",
+  "tailnet_unavailable": "Native Tailscale support is not present in this build. The connection remains unchanged.",
+  "tailnet_auth_key": "Tailscale auth key",
+  "tailnet_auth_key_hint": "Required for first registration; cleared after success",
+  "tailnet_auth_key_masked": "Auth key stored securely: ",
+  "tailnet_control_url": "Control URL (optional, for Headscale)",
+  "tailnet_control_url_hint": "https://headscale.example",
+  "tailnet_hostname": "Tailnet hostname",
+  "tailnet_ephemeral": "Ephemeral node",
+  "tailnet_ephemeral_hint": "Remove this node automatically after it goes offline.",
+  "tailnet_status": "Node status",
+  "tailnet_retry": "Retry start",
+  "tailnet_forget": "Forget node",
+  "tailnet_forget_title": "Forget this Tailscale node?",
+  "tailnet_forget_body": "Ares will log the node out, close its proxy, disable this connection’s opt-in, and erase the saved auth key. Reusable node state cannot be restored after a successful logout.",
+  "tailnet_forget_confirm": "Forget node",
+  "tailnet_cancel": "Cancel",
+  "tailnet_acl_guidance": "Use a tagged, reusable auth key restricted to this device. The tailnet ACL must allow this node to reach only the Hermes host and port. External URLs, browser sign-in, WebRTC, and radio are not routed.",
+  "tailnet_validation": "Check the hostname, control URL, and tskey- auth key. The control URL cannot contain credentials, a query, or a fragment.",
+  "tailnet_save_first": "Save this connection before configuring embedded Tailscale.",
+  "tailnet_operation_failed": "The Tailscale settings could not be changed. No direct-network fallback was enabled.",
   "client_certificate_mtls_description": "Present a certificate when an HTTPS proxy requires mutual TLS.",
   "client_certificate_https_only": "Client certificates are only used for HTTPS connections.",
   "choose_certificate": "Choose certificate",
@@ -1191,6 +1230,39 @@
   "provider_oauth_more_subtitle": "Manage provider login on your Hermes host",
   "provider_oauth_settings_subtitle": "Sign in on your Hermes host; provider tokens stay off this device",
   "provider_oauth_intro": "Sign in with your provider in an external browser. Tokens are stored only on your Hermes host, not this device. Signing in does not select a chat model in this app.",
+  "provider_oauth_browser_instruction": "Authorize {provider} in the browser. If Ares does not reopen automatically, copy the full redirect URL or authorization code and paste it below.",
+  "@provider_oauth_browser_instruction": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "provider_oauth_anthropic_instruction": "After authorizing, copy the complete code shown by Anthropic, including # and all text after it, and paste it below.",
+  "provider_oauth_paste_label": "Redirect URL or authorization code",
+  "provider_oauth_submit_code": "Complete sign-in",
+  "provider_oauth_connected": "Connected. Model list refreshed.",
+  "provider_oauth_model_refresh_failed": "Connected, but the model list could not be refreshed. Retry.",
+  "provider_oauth_code_required": "Paste the redirect URL or authorization code first.",
+  "provider_oauth_done": "Done",
+  "provider_oauth_computer_required": "This provider requires its CLI on a computer: {command}",
+  "@provider_oauth_computer_required": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "provider_oauth_qwen_discontinued": "Qwen legacy CLI OAuth login is discontinued. On this phone, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
+  "provider_oauth_qwen_discontinued_desktop": "Qwen legacy CLI OAuth login is discontinued. On this {device}, add a Qwen API key under Cloud providers → API keys, then choose a Qwen model.",
+  "@provider_oauth_qwen_discontinued_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "provider_oauth_claude_code_required": "This card requires the Claude Code CLI on a computer. Run claude setup-token there to create its credentials. For phone browser sign-in, use Anthropic Account instead.",
   "provider_oauth_defaults_notice": "Some host flows, including Nous free-tier account replacement, may update host defaults. Review your host settings after signing in.",
   "provider_oauth_transport_init_failed": "The selected secure dashboard transport could not be initialized. Check its TLS identity and connection settings.",
   "provider_oauth_https_required": "Provider sign-in requires an HTTPS Hermes dashboard connection.",
@@ -1277,6 +1349,14 @@
   "projects_root_title": "Projects folder on the server",
   "projects_root_more_subtitle": "Where new server-side Project folders are created",
   "projects_root_description": "Projects you create on this phone get their folder here. Point it at the folder Hermes itself uses so the phone and the server share the same Projects.",
+  "projects_root_description_desktop": "Projects you create on this {device} get their folder here. Point it at the folder Hermes itself uses so this {device} and the server share the same Projects.",
+  "@projects_root_description_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "projects_root_label": "Projects root path",
   "projects_root_default_hint": "Server default: {path}",
   "@projects_root_default_hint": {
@@ -1603,6 +1683,14 @@
   "ng_sign_in": "Sign-in",
   "ng_live_connection": "Live connection",
   "ng_check_that_tailscale_is_on_on": "Check that Tailscale is on, on this phone and on the server.",
+  "ng_check_that_tailscale_is_on_on_desktop": "Check that Tailscale is on, on this {device} and on the server.",
+  "@ng_check_that_tailscale_is_on_on_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_check_the_address_and_that_the": "Check the address and that the proxy forwards to the dashboard.",
   "ng_use_the_same_network_as_the": "Use the same network as the server, and start the dashboard with --host 0.0.0.0 so other devices can reach it.",
   "ng_check_the_address_vpn_or_tailscale": "Check the address, VPN or Tailscale connection.",
@@ -1978,6 +2066,14 @@
   "ng_client_id": "Client ID",
   "ng_client_secret": "Client Secret",
   "ng_stored_encrypted_on_this_phone_and": "Stored encrypted on this phone, and sent only to this address.",
+  "ng_stored_encrypted_on_this_phone_and_desktop": "Stored encrypted on this {device}, and sent only to this address.",
+  "@ng_stored_encrypted_on_this_phone_and_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_hermes_is_reachable": "Hermes is reachable",
   "ng_hermes_is_reachable_2": "Hermes {version} is reachable",
   "@ng_hermes_is_reachable_2": {
@@ -2074,6 +2170,14 @@
   "ng_use_the_server_s_local_address": "Use the server's local address and port, like 192.168.1.20:9119. Start the dashboard with --host 0.0.0.0 so other devices can reach it.",
   "ng_tailscale": "Tailscale",
   "ng_turn_on_tailscale_on_this_phone": "Turn on Tailscale on this phone and use the server's Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.",
+  "ng_turn_on_tailscale_on_this_phone_desktop": "Turn on Tailscale on this {device} and use the server's Tailscale address, like 100.64.0.1:9119 or its .ts.net name. Works away from home too.",
+  "@ng_turn_on_tailscale_on_this_phone_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_use_your_https_address_when_the": "Use your https:// address when the dashboard sits behind a proxy with a certificate. The proxy must also pass WebSocket upgrades on /api/ws.",
   "ng_start_the_dashboard_on_the_server": "Start the dashboard on the server:",
   "ng_enter_a_port_from_1_to": "Enter a port from 1 to 65535.",
@@ -2120,6 +2224,10 @@
   },
   "ng_model": "Model",
   "ng_thinking_2": "Thinking",
+  "ng_wheel_providers_hint": "Swipe sideways · Tap a provider",
+  "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
+  "ng_wheel_model_picker": "Wheel model picker",
+  "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "Search models",
   "ng_no_models_match": "No models match these filters.",
   "privacy_policy": "Privacy policy",
@@ -2335,6 +2443,14 @@
     }
   },
   "ng_this_gateway_and_its_saved_sign": "This gateway and its saved sign-in are removed from this phone, in both interfaces. Your chats stay on the gateway.",
+  "ng_this_gateway_and_its_saved_sign_desktop": "This gateway and its saved sign-in are removed from this {device}, in both interfaces. Your chats stay on the gateway.",
+  "@ng_this_gateway_and_its_saved_sign_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "ng_password_or_browser": "Password or browser",
   "ng_unsupported": "Unsupported",
   "ng_background_task_finished": "Background task finished",
@@ -2344,6 +2460,14 @@
   "classic_interface_only": "Classic interface only",
   "classic_only_settings_hint": "Sections marked Classic interface only change the classic look and chat, not NextGen. NextGen has its own appearance options in its Settings.",
   "attachment_preview_too_large": "Too large to preview here. Save or Share downloads it to your phone (up to 1 GB).",
+  "attachment_preview_too_large_desktop": "Too large to preview here. Save or Share downloads it to this {device} (up to 1 GB).",
+  "@attachment_preview_too_large_desktop": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "attachment_over_phone_limit": "This file is over 1 GB and exceeds the download limit. Open the dashboard to download it.",
   "attachment_downloading_percent": "Downloading… {percent}%",
   "@attachment_downloading_percent": {
@@ -3095,6 +3219,8 @@
   },
   "render_widget_runs_as_text": "Runs as text in this chat. Scripts and external frames are removed.",
   "render_load_widget": "Load widget",
+  "render_widget_open_browser": "Open in browser",
+  "render_widget_browser_failed": "Could not open the browser.",
   "render_not_html_widget": "This file is not an HTML widget.",
   "render_widget_sent": "Sent to this chat",
   "render_widget_not_sent": "Not sent to this chat",
@@ -4253,6 +4379,32 @@
   "ng_bots_viewer_backspace": "Backspace",
   "ng_more_kanban": "Kanban",
   "ng_more_kanban_subtitle": "Boards, task dependencies, worker assignment and logs",
+  "ng_agents": "Agents",
+  "ng_agents_title": "Agents · {connection}",
+  "@ng_agents_title": {
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_pantheon_change": "Change avatar",
+  "ng_pantheon_tone_theme": "Your theme",
+  "ng_pantheon_tone_mono": "Mono",
+  "ng_pantheon_suggested": "Suggested",
+  "ng_pantheon_publish": "Also save as a picture for other apps",
+  "ng_pantheon_saved_local": "Saved on this device only. This gateway cannot store avatars.",
+  "ng_pantheon_save_failed": "Couldn't save the avatar.",
+  "ng_agents_count": "{count, plural, =1{1 agent} other{{count} agents}}",
+  "@ng_agents_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_agents_pick": "Choose an agent to open its chat.",
+  "ng_agents_details": "Agent details",
   "ng_more_bots": "Bots",
   "ng_more_bots_subtitle": "Roster, rooms, routines and Bot Desktop",
   "ng_slash_kanban": "Open the Kanban board",
@@ -12973,6 +13125,25 @@
   "whats_new_dismiss": "Got it",
   "whats_new_501_sidebar": "Swiping back from the left edge now opens the sidebar and keeps it open.",
   "whats_new_501_popup": "After each update, Ares now shows you what changed.",
+  "whats_new_520_picker": "The model picker wheel has a new look: raised keys that slide into the screen, five models at a time, and a search for any model.",
+  "whats_new_520_widgets": "Widgets in replies now run live in the chat instead of showing as plain text.",
+  "whats_new_520_widgets_browser": "Widgets in replies can now be opened, running, in your browser.",
+  "whats_new_520_context": "The context meter is now a thicker bar with a moving starfield, with the word Context and the percentage inside it.",
+  "whats_new_520_local_hermes": "Ares can now install and run Hermes on this computer, with local models. Find it under Run Hermes on this computer when you add a connection, or in Settings.",
+  "whats_new_520_install_game": "Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.",
+  "whats_new_520_agents": "Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.",
+  "whats_new_520_skate": "Skate, a one-button skateboard game, is under More.",
+  "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
+  "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
+  "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",
+  "whats_new_510_picker": "New model picker wheel: spin to a provider, tap it, then pick a model. Back returns to the providers.",
+  "whats_new_510_slider": "The thinking-effort slider is taller, with an animated starfield that speeds up as effort rises.",
+  "whats_new_510_notifications": "Notification settings now fit on one page, and Android can receive server push through the Hermes Mobile connector.",
+  "whats_new_510_phone_use": "Phone use: with your permission, Hermes can read the screen, tap and type, check your calendar and contacts and draft messages, with approvals for every sensitive action.",
+  "whats_new_510_phone_use_ios": "Phone use: with your permission, Hermes can check your calendar and contacts, use your location, open links and apps and draft messages and calls, with approvals for every sensitive action.",
+  "whats_new_506_play_packaging": "The Play phone build no longer includes Android Auto support.",
+  "whats_new_505_context_meter": "Always-on live context meter near the composer in Classic and NextGen. Shows live context-window usage as a percentage (green, amber, or red as the window fills, ~ for estimates, and — when unavailable) with a tap-to-open category breakdown.",
+  "whats_new_504_profiles": "Switch server profiles directly in Classic and NextGen from one login on Dashboard-backed hosts that list profiles. Drafts, pins, projects, unread state and turn recovery stay separate per profile, and running turns and notification origins are preserved.",
   "whats_new_503_dictation": "When dictation ends, your text stays in the draft. Choose Continue to add more, then send when you're ready. Your speech service may still stop after a short pause.",
   "whats_new_502_drafts": "Unsent text is kept as a draft: switch to another chat and back, or leave a new chat, and what you typed is still there.",
   "whats_new_500_workspace": "Parallel workspace with tabs and side-by-side chats.",
@@ -12983,5 +13154,676 @@
   "whats_new_500_models": "Model picker settings to show or hide providers and models.",
   "whats_new_500_fixes": "Notification taps open the right chat, and queued prompts no longer run twice.",
   "whats_new_500_languages": "Arabic and Traditional Chinese.",
-  "dictation_paused_tap_to_continue": "Dictation paused — tap to continue"
+  "dictation_paused_tap_to_continue": "Dictation paused — tap to continue",
+  "server_profile_label": "Server profile",
+  "server_profile_switch": "Switch server profile",
+  "server_profile_sheet_title": "Server profiles",
+  "server_profile_server_default_subtitle": "Use the server's default profile ({profile})",
+  "@server_profile_server_default_subtitle": {
+    "description": "Subtitle for the server-default profile option showing the server's active launch profile.",
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "server_profile_server_default_hint": "Use the server's default profile",
+  "server_profile_unavailable_current": "Selected profile is no longer listed on this server",
+  "server_profile_load_failed": "Couldn't load server profiles",
+  "server_profile_unsupported": "This server doesn't support profile switching. Your current connection stays active.",
+  "server_profile_auth_failed": "Authentication was rejected while loading server profiles. Your current connection stays active.",
+  "server_profile_malformed": "The server returned an unexpected profile list. Your current connection stays active.",
+  "server_profile_network_failed": "Couldn't reach the server to load profiles. Your current connection stays active.",
+  "server_profile_save_failed": "Couldn't save the selected server profile.",
+  "server_profile_switch_connection": "Switch connection",
+  "server_profile_saved_connections": "Saved connections",
+  "ng_local_title": "Local Hermes",
+  "ng_local_run_on_device": "Run Hermes on this device",
+  "ng_local_run_on_device_subtitle": "Experimental offline basic chat using an on-device model. No cloud fallback.",
+  "ng_local_experimental_badge": "Experimental · Basic chat",
+  "ng_local_experimental_notice": "Experimental text-only local chat without agent tools or thinking mode. Runs only while Ares is in the foreground and never falls back to cloud or remote models.",
+  "ng_local_single_model_notice": "This experimental build supports a single pinned model only (no model catalogue or search). No Hugging Face sign-in is required.",
+  "ng_local_runtime_section": "Runtime & provenance",
+  "ng_local_fork_commit": "Hermes fork",
+  "ng_local_upstream_base": "Upstream base",
+  "ng_local_context_window": "Context window",
+  "ng_local_model_section": "Pinned model",
+  "ng_local_model_size_ram_note": "Download size is ~639 MB, but running inference requires significantly more RAM (typically ~1.5–1.8 GiB in memory for model weights, KV cache, and Python runtime).",
+  "ng_local_device_preflight": "Device check",
+  "ng_local_ram_summary": "{available} available of {total} RAM",
+  "@ng_local_ram_summary": {
+    "description": "Observed device available and total RAM.",
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_storage_summary": "{free} free storage",
+  "@ng_local_storage_summary": {
+    "description": "Observed free internal storage.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_storage_insufficient": "Not enough free storage to download and verify the model.",
+  "ng_local_memory_low": "Device memory is low; inference may be slow or unloaded by Android.",
+  "ng_local_download_model": "Download model (~639 MB)",
+  "ng_local_start_without_model": "Start without a local model",
+  "ng_connector_pair": "Pair this phone",
+  "ng_connector_unpair": "Unpair",
+  "ng_connector_pairing": "Pairing…",
+  "ng_connector_relay_missing": "Relay offline",
+  "ng_connector_relay_missing_hint": "The Ares push relay is not running on the server. Install it with {command}",
+  "@ng_connector_relay_missing_hint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_connector_this_phone": "This phone receives server push. {received} received, {shown} shown.",
+  "@ng_connector_this_phone": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_notify_section_device": "On this device",
+  "ng_notify_section_server": "Server push",
+  "ng_connector_title": "Hermes Mobile connector",
+  "ng_connector_hint": "Nous’s official plugin: push alerts when Hermes replies, needs an approval, asks a question or a cron job delivers.",
+  "ng_connector_checking": "Checking",
+  "ng_connector_paired": "Paired",
+  "ng_connector_not_paired": "Not paired",
+  "ng_connector_not_paired_hint": "Pair this phone to get notifications from the server, even when Ares is closed.",
+  "ng_connector_missing": "Not installed",
+  "ng_connector_unavailable": "Unavailable",
+  "ng_connector_plugin_page": "Plugin page",
+  "ng_connector_announcement": "Announcement",
+  "ng_connector_refresh": "Refresh",
+  "ng_connector_relay": "Relay {relay} ({source})",
+  "@ng_connector_relay": {
+    "placeholders": {
+      "relay": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_connector_missing_hint": "Install it on the server: {command}",
+  "@ng_connector_missing_hint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_download_offline": "Download for offline use ~{size}",
+  "@ng_local_download_offline": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_no_model_installed": "No on-device model installed",
+  "ng_local_import_model": "Import GGUF",
+  "ng_local_load_model": "Load on-device model",
+  "ng_local_resume_download": "Resume download",
+  "ng_local_pause_download": "Pause",
+  "ng_local_cancel_download": "Cancel",
+  "ng_local_retry_download": "Retry download",
+  "ng_local_delete_model": "Remove model",
+  "ng_local_verifying_model": "Verifying SHA-256 checksum…",
+  "ng_local_downloading": "Downloading",
+  "ng_skate_start": "Tap to skate while you wait",
+  "ng_skate_again": "Wiped out. Tap to go again",
+  "ng_skate_start_desktop": "Click or press Space to skate while you wait",
+  "ng_skate_again_desktop": "Wiped out. Click or press Space to go again",
+  "ng_skate_play": "Tap to play",
+  "ng_skate_play_desktop": "Click or press Space to play",
+  "ng_skate": "Skate",
+  "ng_skate_subtitle": "A one-button skateboard game",
+  "ng_skate_semantics": "Skateboard game. Tap to jump over obstacles.",
+  "ng_local_model_ready": "Model verified on device",
+  "ng_local_model_not_downloaded": "Not downloaded",
+  "ng_local_start": "Start Local Hermes",
+  "ng_local_stop": "Stop Local Hermes",
+  "ng_local_use_this_device": "Use this device",
+  "ng_local_starting": "Starting Local Hermes…",
+  "ng_local_stopping": "Stopping…",
+  "ng_local_running_status": "Running on device (private loopback)",
+  "ng_local_stopped_status": "Stopped",
+  "ng_local_device_account_label": "This device (Local Hermes)",
+  "ng_local_on_device_loopback": "On-device (private loopback)",
+  "ng_local_resuming_title": "Starting Local Hermes on this device",
+  "ng_local_resuming_body": "Waiting for the private on-device runtime and verified model to become ready. No cloud fallback will be used.",
+  "ng_local_open_setup": "Open Local Hermes settings",
+  "ng_local_switch_gateway": "Switch gateway",
+  "ng_local_unsupported_message": "On-device Local Hermes is unavailable on this build or device.",
+  "ng_local_badge_on_device": "On device",
+  "ng_local_full_subtitle": "Run Hermes on this phone. Chat offline with the on-device model, or connect a cloud provider for tools.",
+  "ng_local_full_notice": "Hermes runs on this device with its tools. The on-device model is text only and works only while Ares is open; cloud models can use tools and keep working in the background.",
+  "ng_local_greeting_checking": "Hermes is running on this device.",
+  "ng_local_greeting_provider_required": "No model is configured. Connect a cloud provider before starting a chat, or download the on-device model from Local Hermes settings.",
+  "ng_local_greeting_on_device": "This chat uses the on-device model: text only, no tools, and it works only while Ares is open. Pick a cloud model to use tools.",
+  "ng_local_greeting_tools": "{model} can use tools here: {toolsets}.",
+  "@ng_local_greeting_tools": {
+    "description": "Empty-chat greeting on the on-device Hermes account. model is a model id; toolsets is a comma-separated list of enabled tool set names from the server.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "toolsets": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_greeting_no_tools": "{model} has no tools turned on here, so it answers in text only.",
+  "@ng_local_greeting_no_tools": {
+    "description": "Empty-chat greeting when the server reports no enabled tool sets for the current model.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_local_context_tokens": "{tokens} tokens",
+  "@ng_local_context_tokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_model_badge_on_device": "On device · text only · foreground only",
+  "ng_model_badge_tools": "Tools: {toolsets}",
+  "@ng_model_badge_tools": {
+    "description": "Model picker badge listing enabled tool set names for a cloud model.",
+    "placeholders": {
+      "toolsets": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_model_badge_no_tools": "No tools",
+  "ng_cloud_providers": "Cloud providers",
+  "ng_cloud_providers_subtitle": "API keys and provider sign-in for Hermes on this device",
+  "ng_cloud_providers_intro": "Add a key or sign in so Hermes on this device can use cloud models. What you type goes straight to Hermes on this device; Ares doesn't keep a copy.",
+  "ng_cloud_api_keys": "API keys",
+  "ng_cloud_key_saved": "Saved",
+  "ng_cloud_key_not_set": "Not set",
+  "ng_cloud_key_title": "{provider} API key",
+  "@ng_cloud_key_title": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_cloud_key_field": "API key",
+  "ng_cloud_key_save": "Check and save",
+  "ng_cloud_key_remove": "Remove key",
+  "ng_cloud_key_saved_toast": "{provider} key saved",
+  "@ng_cloud_key_saved_toast": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_cloud_key_removed_toast": "{provider} key removed",
+  "@ng_cloud_key_removed_toast": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_cloud_key_rejected": "That key was rejected. Check it and try again.",
+  "ng_cloud_key_save_failed": "Couldn't save the key. Nothing was changed.",
+  "ng_cloud_keys_unavailable": "Couldn't load provider keys from Hermes on this device.",
+  "ng_cloud_no_keys": "This Hermes doesn't list any provider keys.",
+  "ng_cloud_more": "More",
+  "ng_cloud_default_model": "Default model",
+  "ng_cloud_default_model_subtitle": "Choose the model new chats use, local or cloud",
+  "ng_onboarding_cloud_title": "Connect a cloud provider (optional)",
+  "ng_onboarding_cloud_body": "The on-device model chats offline, text only. Connect a cloud provider to let Hermes use tools and keep working in the background. You can do this later in Settings → Local Hermes.",
+  "ng_onboarding_cloud_connect": "Connect a cloud provider",
+  "ng_onboarding_cloud_skip": "Skip for now",
+  "ng_local_background_title": "Keep working in background for cloud models",
+  "ng_local_background_subtitle": "Cloud-model chats keep running with a notification after you leave Ares. The on-device model only runs while Ares is open.",
+  "ng_local_background_permission_denied": "Allow notifications for Ares to keep working in the background.",
+  "ng_local_background_unavailable": "This build can't keep Hermes running in the background yet.",
+  "ng_local_background_failed": "Couldn't change background operation. Try again.",
+  "ng_phone_use_title": "Phone use",
+  "ng_phone_use_settings_subtitle": "Let Hermes (on this phone or a remote server) use this phone",
+  "ng_phone_use_search_terms": "phone use accessibility screen tap type calendar contacts remote server",
+  "ng_phone_use_unavailable": "Phone use is not available on this device or in this Ares build.",
+  "ng_phone_use_save_failed": "Could not save phone use settings.",
+  "ng_phone_use_intro_heading": "Let Hermes use this phone",
+  "ng_phone_use_intro_body": "Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.",
+  "ng_phone_use_intro_body_ios": "Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.",
+  "ng_phone_use_intro_servers": "On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
+  "ng_phone_use_intro_servers_ios": "Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
+  "ng_phone_use_remote_guide_link": "How to set up phone use on a remote Hermes server",
+  "ng_phone_use_master_on": "On. New chats can use the categories below.",
+  "ng_phone_use_master_off": "Off. Hermes cannot use this phone.",
+  "ng_phone_use_section_android_access": "Android access",
+  "ng_phone_use_section_permissions": "Permissions",
+  "ng_phone_use_reset_disclosures": "Reset disclosures",
+  "ng_phone_use_section_categories": "What Hermes may use",
+  "ng_phone_use_section_activity": "Activity",
+  "ng_phone_use_clear_activity": "Clear",
+  "ng_phone_use_no_activity": "No phone actions yet.",
+  "ng_phone_use_allow_without_asking": "Allow without asking",
+  "ng_phone_use_access_open": "Open",
+  "ng_phone_use_status_on": "On",
+  "ng_phone_use_status_granted": "Granted",
+  "ng_phone_use_access_a11y_title": "Accessibility service",
+  "ng_phone_use_access_a11y_fix": "Needed to read and control the screen. Turn on \"Ares phone use\".",
+  "ng_phone_use_access_notifications_title": "Notification access",
+  "ng_phone_use_access_notifications_fix": "Optional: needed only to read notifications.",
+  "ng_phone_use_access_calendar_title": "Calendar permission",
+  "ng_phone_use_access_calendar_fix": "Optional: needed to read events.",
+  "ng_phone_use_access_contacts_title": "Contacts permission",
+  "ng_phone_use_access_contacts_fix": "Optional: needed to search contacts.",
+  "ng_phone_use_access_location_title": "Location permission",
+  "ng_phone_use_access_location_fix": "Optional: needed for location.",
+  "ng_phone_use_location_precise": "Precise",
+  "ng_phone_use_location_approximate": "Approximate",
+  "ng_phone_use_cat_screen_read_title": "Read the screen",
+  "ng_phone_use_cat_screen_read_desc": "What is on screen and screenshots (needs the accessibility service)",
+  "ng_phone_use_cat_screen_control_title": "Control the screen",
+  "ng_phone_use_cat_screen_control_desc": "Tap, type, swipe, scroll, back/home",
+  "ng_phone_use_cat_apps_title": "Open apps and links",
+  "ng_phone_use_cat_apps_desc": "Launch apps by name, open web links",
+  "ng_phone_use_cat_apps_desc_ios": "Open apps by URL scheme, open web links",
+  "ng_phone_use_cat_calendar_title": "Calendar",
+  "ng_phone_use_cat_calendar_desc": "Read events; new events open in your calendar to save",
+  "ng_phone_use_cat_contacts_title": "Contacts",
+  "ng_phone_use_cat_contacts_desc": "Search names, numbers and emails",
+  "ng_phone_use_cat_messaging_title": "SMS and call drafts",
+  "ng_phone_use_cat_messaging_desc": "Opens a draft or the dialer; you press Send/Call",
+  "ng_phone_use_cat_alarms_title": "Alarms and timers",
+  "ng_phone_use_cat_alarms_desc": "Opens the Clock app with the alarm or timer",
+  "ng_phone_use_cat_location_title": "Location",
+  "ng_phone_use_cat_location_desc": "Last known location (no GPS is switched on)",
+  "ng_phone_use_cat_location_desc_ios": "One-shot location while in use (no background tracking)",
+  "ng_phone_use_cat_notifications_title": "Notifications",
+  "ng_phone_use_cat_notifications_desc": "Read current notifications (needs notification access)",
+  "ng_phone_use_cat_clipboard_title": "Clipboard",
+  "ng_phone_use_cat_clipboard_desc": "Read and copy text",
+  "ng_phone_use_disclosure_accessibility_title": "Accessibility access disclosure",
+  "ng_phone_use_disclosure_accessibility_body": "When you ask Hermes to read or control your screen, Ares uses Android Accessibility to read on-screen text, interactive elements, the foreground app name, and (if requested) screenshots, and to perform taps, typing, swipes, scrolls, and navigation on your behalf. Password fields and Ares's own screens are always blocked.",
+  "ng_phone_use_disclosure_notifications_title": "Notification access disclosure",
+  "ng_phone_use_disclosure_notifications_body": "When you ask Hermes to check your notifications, Ares reads your currently active notifications. Notifications are never buffered or collected in the background.",
+  "ng_phone_use_disclosure_calendar_title": "Calendar access disclosure",
+  "ng_phone_use_disclosure_calendar_body": "When you ask Hermes to check your schedule, Ares reads events from your device calendar (read-only; creating an event opens your calendar app for you to save).",
+  "ng_phone_use_disclosure_contacts_title": "Contacts access disclosure",
+  "ng_phone_use_disclosure_contacts_body": "When you ask Hermes to find a contact, Ares searches contact names, phone numbers, and email addresses on your device.",
+  "ng_phone_use_disclosure_location_title": "Location access disclosure",
+  "ng_phone_use_disclosure_location_body": "When you ask Hermes for your location, Ares reads your device's last known location (without turning on continuous GPS tracking).",
+  "ng_phone_use_disclosure_location_body_ios": "When you ask Hermes for your location, Ares requests a one-shot location fix while the app is in use (without continuous or background tracking).",
+  "ng_phone_use_disclosure_usage_note": "How this data is used: it is accessed only while Phone use and its category are switched on, and only when needed to carry out your request. It is sent only to the Hermes server you connected (or processed on-device by your local Hermes) and is not shared with third parties by Ares.",
+  "ng_phone_use_disclosure_not_now": "Not now",
+  "ng_phone_use_disclosure_agree": "Agree & continue",
+  "ng_phone_use_remote_guide_title": "Remote server setup",
+  "ng_phone_use_remote_guide_open_github": "Open on GitHub",
+  "ng_phone_use_remote_guide_browser_error": "Could not open the browser.",
+  "ng_phone_use_remote_guide_load_error": "The setup guide could not be loaded.",
+  "ng_phone_use_approval_title": "Allow this phone action?",
+  "ng_phone_use_desc_tap_element": "Tap element {elementId}",
+  "@ng_phone_use_desc_tap_element": {
+    "placeholders": {
+      "elementId": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_long_press_element": "Long-press element {elementId}",
+  "@ng_phone_use_desc_long_press_element": {
+    "placeholders": {
+      "elementId": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_tap_at": "Tap at ({x}, {y})",
+  "@ng_phone_use_desc_tap_at": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_long_press_at": "Long-press at ({x}, {y})",
+  "@ng_phone_use_desc_long_press_at": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_type": "{count, plural, =1{Type {count} character: “{text}”} other{Type {count} characters: “{text}”}}",
+  "@ng_phone_use_desc_type": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_swipe": "Swipe from ({x1}, {y1}) to ({x2}, {y2})",
+  "@ng_phone_use_desc_swipe": {
+    "placeholders": {
+      "x1": {
+        "type": "String"
+      },
+      "y1": {
+        "type": "String"
+      },
+      "x2": {
+        "type": "String"
+      },
+      "y2": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_scroll": "Scroll {direction}",
+  "@ng_phone_use_desc_scroll": {
+    "placeholders": {
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_navigate": "Press {action}",
+  "@ng_phone_use_desc_navigate": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_open_app": "Open the app “{app}”",
+  "@ng_phone_use_desc_open_app": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_open_url": "Open {url}",
+  "@ng_phone_use_desc_open_url": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_calendar_create": "Open Calendar with “{title}” (you still tap Save)",
+  "@ng_phone_use_desc_calendar_create": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_sms_draft": "Open an SMS draft to {recipient} (you still press Send)",
+  "@ng_phone_use_desc_sms_draft": {
+    "placeholders": {
+      "recipient": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_call_draft": "Open the dialer with {number} (you still press Call)",
+  "@ng_phone_use_desc_call_draft": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_timer": "Start a {seconds} s timer",
+  "@ng_phone_use_desc_timer": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_show_alarms": "Show alarms",
+  "ng_phone_use_desc_set_alarm": "Set an alarm for {time}",
+  "@ng_phone_use_desc_set_alarm": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_phone_use_desc_clipboard_write": "{count, plural, =1{Copy {count} character to the clipboard} other{Copy {count} characters to the clipboard}}",
+  "@ng_phone_use_desc_clipboard_write": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_phone_use_desc_generic": "Run {tool}",
+  "@ng_phone_use_desc_generic": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_not_installed": "Hermes is not installed on this computer yet.",
+  "ng_desktop_local_error_exited": "Hermes exited during startup (exit code {code}).",
+  "@ng_desktop_local_error_exited": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_crashed": "Hermes stopped unexpectedly (exit code {code}).",
+  "@ng_desktop_local_error_crashed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_error_health_timeout": "Hermes took too long to become ready.",
+  "ng_desktop_local_error_spawn_failed": "Could not start Hermes on this computer.",
+  "ng_desktop_local_account_label": "This computer (Local Hermes)",
+  "ng_desktop_local_run_on_computer": "Run Hermes on this computer",
+  "ng_desktop_local_run_subtitle": "Install and run Hermes locally with local models or cloud providers.",
+  "ng_desktop_local_badge_computer": "This computer",
+  "ng_desktop_local_use_this_computer": "Use this computer",
+  "ng_desktop_local_running_on_port": "Running on this computer (port {port})",
+  "@ng_desktop_local_running_on_port": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_resuming_title": "Starting Local Hermes on this computer",
+  "ng_desktop_local_resuming_body": "Waiting for Local Hermes on this computer to become ready.",
+  "ng_desktop_local_connect_this_mac": "Connect to Hermes on this Mac",
+  "ng_desktop_local_connect_this_mac_subtitle": "Look for a Hermes dashboard already running on this computer (port 9119).",
+  "ng_desktop_local_connect_this_mac_not_found": "No Hermes dashboard was found on localhost port 9119. Start Hermes on this computer first, then try again.",
+  "ng_desktop_local_connect_this_mac_found": "Found Hermes on localhost port 9119.",
+  "ng_desktop_local_hermes_section": "Hermes on this computer",
+  "ng_desktop_local_notice": "Ares manages a private Hermes installation in its own folder, separate from any existing Hermes setup on this computer.",
+  "ng_desktop_local_checking": "Checking local Hermes installation…",
+  "ng_desktop_local_not_installed": "Not installed",
+  "ng_desktop_local_not_installed_body": "Download and install the latest official Hermes release into Ares’s private folder.",
+  "ng_desktop_local_install": "Install Hermes",
+  "ng_desktop_local_installing": "Installing Hermes…",
+  "ng_desktop_local_updating": "Updating Hermes…",
+  "ng_desktop_local_cancel_install": "Cancel",
+  "ng_desktop_local_installed_version": "Installed (v{version})",
+  "@ng_desktop_local_installed_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_installed_unknown": "Installed",
+  "ng_desktop_local_update_available": "Update available (v{version})",
+  "@ng_desktop_local_update_available": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_update": "Update",
+  "ng_desktop_local_install_failed": "Installation failed",
+  "ng_desktop_local_install_failed_code": "Installation failed (exit code {code})",
+  "@ng_desktop_local_install_failed_code": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_retry_install": "Try again",
+  "ng_desktop_local_view_log": "View log",
+  "ng_desktop_local_log_title": "Local Hermes logs",
+  "ng_desktop_local_log_install_tab": "Installer",
+  "ng_desktop_local_log_server_tab": "Server",
+  "ng_desktop_local_log_empty": "No log output yet.",
+  "ng_desktop_local_log_copied": "Log copied",
+  "ng_desktop_local_models_section": "Local models",
+  "ng_desktop_local_models_start_hint": "Start Local Hermes above to check hardware fit, download models, and manage the local model server.",
+  "ng_desktop_local_models_unavailable": "This Hermes version does not expose the local models API. Update Hermes to manage local models here.",
+  "ng_desktop_local_hardware_title": "Hardware & engine",
+  "ng_desktop_local_hardware_unified": "Unified memory: {vram}",
+  "@ng_desktop_local_hardware_unified": {
+    "placeholders": {
+      "vram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hardware_vram": "GPU memory: {vram}",
+  "@ng_desktop_local_hardware_vram": {
+    "placeholders": {
+      "vram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hardware_ram": "System RAM: {available} free of {total}",
+  "@ng_desktop_local_hardware_ram": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_engine_installed": "Local model engine ready ({backend})",
+  "@ng_desktop_local_engine_installed": {
+    "placeholders": {
+      "backend": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_engine_not_installed": "Local model engine not installed yet",
+  "ng_desktop_local_engine_install": "Install engine",
+  "ng_desktop_local_server_running": "Model server running",
+  "ng_desktop_local_server_stopped": "Model server stopped",
+  "ng_desktop_local_server_start": "Start server",
+  "ng_desktop_local_server_stop": "Stop server",
+  "ng_desktop_local_catalog_section": "Model catalog",
+  "ng_desktop_local_catalog_empty": "No catalog models available.",
+  "ng_desktop_local_custom_models_section": "Downloaded & imported models",
+  "ng_desktop_local_phone_section": "Small models",
+  "ng_desktop_local_phone_ram": "{ram} RAM",
+  "@ng_desktop_local_phone_ram": {
+    "placeholders": {
+      "ram": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_phone_tools": "Tools",
+  "ng_desktop_local_phone_chat": "Basic chat only",
+  "ng_desktop_local_pill_recommended": "Recommended",
+  "ng_desktop_local_pill_active": "Active",
+  "ng_desktop_local_pill_loaded": "Loaded",
+  "ng_desktop_local_pill_downloaded": "Downloaded",
+  "ng_desktop_local_pill_too_big": "Too large",
+  "ng_desktop_local_pill_needs_ram": "Uses RAM",
+  "ng_desktop_local_pill_fits_gpu": "Fits GPU",
+  "ng_desktop_local_pill_vision": "Vision",
+  "ng_desktop_local_pill_needs_engine": "Engine update needed",
+  "ng_desktop_local_action_download": "Download",
+  "ng_desktop_local_action_activate": "Activate",
+  "ng_desktop_local_action_eject": "Unload",
+  "ng_desktop_local_action_delete": "Delete",
+  "ng_desktop_local_delete_confirm": "Delete {model} from this computer?",
+  "@ng_desktop_local_delete_confirm": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_job_paused": "Paused",
+  "ng_desktop_local_hf_section": "Search Hugging Face GGUFs",
+  "ng_desktop_local_hf_hint": "Search GGUF models (e.g. Qwen3, Llama, Gemma)…",
+  "ng_desktop_local_hf_search": "Search",
+  "ng_desktop_local_hf_no_results": "No matching GGUF repositories found.",
+  "ng_desktop_local_hf_files_title": "GGUF files in {repo}",
+  "@ng_desktop_local_hf_files_title": {
+    "placeholders": {
+      "repo": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_hf_no_files": "No servable GGUF files found in this repository.",
+  "ng_desktop_local_sideload_title": "Import a local GGUF file",
+  "ng_desktop_local_sideload_subtitle": "Register a .gguf file already on this computer without copying it when possible.",
+  "ng_desktop_local_sideload_button": "Import GGUF",
+  "ng_desktop_local_sideload_success": "Imported {model}",
+  "@ng_desktop_local_sideload_success": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  }
 }

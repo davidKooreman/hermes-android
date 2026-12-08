@@ -18,7 +18,6 @@ import 'package:hermes_android/core/presentation/inline_embeds.dart';
 import 'package:hermes_android/core/presentation/presentation_scope.dart';
 import 'package:hermes_android/core/presentation/presentation_settings.dart';
 import 'package:hermes_android/core/presentation/reading_controls.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -27,11 +26,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'support/fake_voice_composer_adapter.dart';
-import 'support/pump_chat_updates.dart';
 
 // ------------------------------------------------------ recording network --
 
@@ -214,125 +209,62 @@ Map<String, Object> _reading(InlineEmbedMode mode, {Set<String>? allowed}) => {
   }),
 };
 
-class _History extends http.BaseClient {
-  _History(this.rows);
-  final List<Map<String, dynamic>> rows;
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    if (request.method == 'GET' && request.url.path.endsWith('/messages')) {
-      return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode({'data': rows}))),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-}
-
-/// Mounts the reply in the real chat view of [layout], tall enough that the
-/// whole reply is laid out at once.
-Future<void> _pumpChat(
-  WidgetTester tester,
-  String layout,
-  SharedPreferences prefs,
-) async {
+/// Mounts the reply in the real chat view, tall enough that the whole reply is
+/// laid out at once.
+Future<void> _pumpChat(WidgetTester tester, SharedPreferences prefs) async {
   tester.view.physicalSize = const Size(1000, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (layout == 'nextgen') {
-    final gateway = NextGenGateway(
-      SavedConnection(
-        id: 'c1',
-        label: 'Home',
-        host: '10.0.0.5',
-        port: 9119,
-        apiKey: 'k',
-        desktopGatewayUrl: 'http://10.0.0.5:9119',
-        singleLogin: true,
-        signInMethod: 'none',
-      ),
-    );
-    final chat = NgChatController(gateway, sessionId: 's')
-      ..runtimeId = 'runtime-s'
-      ..debugApplyHistory([
-        {'role': 'user', 'content': 'Show me'},
-        {'role': 'assistant', 'content': _reply},
-      ]);
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
-        builder: (context, child) =>
-            PresentationRoot(preferences: prefs, child: child!),
-        home: NgScope(
-          connManager: ConnectionManager(prefs),
-          gateway: gateway,
-          connections: [gateway.connection],
-          switchTo: (_) async {},
-          addGateway: () async {},
-          signOut: (_) async {},
-          reload: () async {},
-          signInAgain: () async {},
-          child: Scaffold(
-            body: NgChatView(
-              key: ObjectKey(chat),
-              chat: chat,
-              onOpenSidebar: () {},
-              onNewChat: () {},
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    return;
-  }
-  mockChatImageRecovery();
-  final rows = [
-    {'id': '1', 'role': 'user', 'content': 'Show me'},
-    {'id': '2', 'role': 'assistant', 'content': _reply, 'completed': true},
-  ];
+  final gateway = NextGenGateway(
+    SavedConnection(
+      id: 'c1',
+      label: 'Home',
+      host: '10.0.0.5',
+      port: 9119,
+      apiKey: 'k',
+      desktopGatewayUrl: 'http://10.0.0.5:9119',
+      singleLogin: true,
+      signInMethod: 'none',
+    ),
+  );
+  final chat = NgChatController(gateway, sessionId: 's')
+    ..runtimeId = 'runtime-s'
+    ..debugApplyHistory([
+      {'role': 'user', 'content': 'Show me'},
+      {'role': 'assistant', 'content': _reply},
+    ]);
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
+  });
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: preferredSupportedLocales(),
-      localeListResolutionCallback: resolvePreferredLocale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
       builder: (context, child) =>
           PresentationRoot(preferences: prefs, child: child!),
-      home: ChatScreen(
-        connection: SavedConnection(
-          id: 'home',
-          label: 'Fixture',
-          host: 'embeds.fixture',
-          port: 8642,
-          apiKey: 'k',
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [gateway.connection],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: Scaffold(
+          body: NgChatView(
+            key: ObjectKey(chat),
+            chat: chat,
+            onOpenSidebar: () {},
+            onNewChat: () {},
+          ),
         ),
-        session: Session(
-          id: 'embeds',
-          title: 'Fixture',
-          model: 'fixture-model',
-          source: 'api_server',
-          messageCount: rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://embeds.fixture',
-          apiKey: 'k',
-          httpClient: _History(rows),
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
       ),
     ),
   );
-  await pumpChatUpdates(tester);
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -366,12 +298,8 @@ bool _tapProseLink(WidgetTester tester, String needle) {
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
-ReadingControls _controls(WidgetTester tester, String layout) =>
-    ReadingControls.maybeOf(
-      tester.element(
-        find.byType(layout == 'nextgen' ? NgChatView : ChatScreen),
-      ),
-    )!;
+ReadingControls _controls(WidgetTester tester) =>
+    ReadingControls.maybeOf(tester.element(find.byType(NgChatView)))!;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -700,176 +628,161 @@ void main() {
     });
   });
 
-  for (final layout in ['nextgen', 'classic']) {
-    group('$layout transcript', () {
-      testWidgets('Ask fetches nothing until Load or Always allow', (
-        tester,
-      ) async {
-        final opened = _launches();
-        SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
-        final prefs = await SharedPreferences.getInstance();
-        final network = _record();
-        await _pumpChat(tester, layout, prefs);
-        await _settle(tester);
+  group('nextgen transcript', () {
+    testWidgets('Ask fetches nothing until Load or Always allow', (
+      tester,
+    ) async {
+      final opened = _launches();
+      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.ask));
+      final prefs = await SharedPreferences.getInstance();
+      final network = _record();
+      await _pumpChat(tester, prefs);
+      await _settle(tester);
 
-        expect(network.requests, isEmpty, reason: 'nothing before a choice');
-        // Each placeholder names its host.
-        final image = _key('embed-placeholder-image:images.example.org');
-        final video = _key('embed-placeholder-youtube');
-        expect(image, findsOneWidget);
-        expect(video, findsOneWidget);
-        expect(
-          find.descendant(of: image, matching: find.text('images.example.org')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(of: video, matching: find.text('youtube.com')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: video,
-            matching: find.text('Always allow YouTube'),
-          ),
-          findsOneWidget,
-        );
-        // Plain http is a link, never a placeholder; labelled and hostile
-        // links are not embeds.
-        expect(
-          _key('embed-link-http://plain.example.org/p.png'),
-          findsOneWidget,
-        );
-        expect(_key('embed-placeholder-vimeo'), findsNothing);
-        expect(_key('embed-placeholder-tiktok'), findsNothing);
-        expect(_key('embed-placeholder-googlemaps'), findsNothing);
-        // Maps has no keyless preview endpoint: a local card, no consent,
-        // no request.
-        expect(
-          _key('embed-card-googlemaps:Sydney Opera House'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining('Google Maps · maps.google.com'),
-          findsOneWidget,
-        );
+      expect(network.requests, isEmpty, reason: 'nothing before a choice');
+      // Each placeholder names its host.
+      final image = _key('embed-placeholder-image:images.example.org');
+      final video = _key('embed-placeholder-youtube');
+      expect(image, findsOneWidget);
+      expect(video, findsOneWidget);
+      expect(
+        find.descendant(of: image, matching: find.text('images.example.org')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: video, matching: find.text('youtube.com')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: video, matching: find.text('Always allow YouTube')),
+        findsOneWidget,
+      );
+      // Plain http is a link, never a placeholder; labelled and hostile
+      // links are not embeds.
+      expect(_key('embed-link-http://plain.example.org/p.png'), findsOneWidget);
+      expect(_key('embed-placeholder-vimeo'), findsNothing);
+      expect(_key('embed-placeholder-tiktok'), findsNothing);
+      expect(_key('embed-placeholder-googlemaps'), findsNothing);
+      // Maps has no keyless preview endpoint: a local card, no consent,
+      // no request.
+      expect(_key('embed-card-googlemaps:Sydney Opera House'), findsOneWidget);
+      expect(
+        find.textContaining('Google Maps · maps.google.com'),
+        findsOneWidget,
+      );
 
-        // Load: this image only.
+      // Load: this image only.
 
-        await tester.tap(_key('embed-load-image:images.example.org'));
-        await _settle(tester);
-        expect(network.requests.map((u) => '$u'), [_image]);
-        expect(video, findsOneWidget, reason: 'YouTube still waits');
-        expect(
-          _controls(tester, layout).allowedEmbeds,
-          isEmpty,
-          reason: 'Load is not Always allow',
-        );
+      await tester.tap(_key('embed-load-image:images.example.org'));
+      await _settle(tester);
+      expect(network.requests.map((u) => '$u'), [_image]);
+      expect(video, findsOneWidget, reason: 'YouTube still waits');
+      expect(
+        _controls(tester).allowedEmbeds,
+        isEmpty,
+        reason: 'Load is not Always allow',
+      );
 
-        // Always allow YouTube: its oEmbed title and thumbnail, nothing else.
+      // Always allow YouTube: its oEmbed title and thumbnail, nothing else.
 
-        await tester.tap(_key('embed-allow-youtube'));
-        await _settle(tester);
-        expect(_controls(tester, layout).allowedEmbeds, {'youtube'});
-        expect(video, findsNothing);
-        expect(find.text('Fixture video title'), findsOneWidget);
-        expect(network.hosts, {
-          'images.example.org',
-          'www.youtube.com',
-          'i.ytimg.com',
-        });
-        expect(network.requests.every((u) => u.scheme == 'https'), isTrue);
-        final oembed = network.requests.singleWhere((u) => u.path == '/oembed');
-        expect(oembed.queryParameters['url'], _youtube);
-
-        // The preview opens the link in the browser.
-        await tester.tap(find.text('Fixture video title'));
-        await tester.pump();
-        expect(opened, contains(_youtube));
-
-        // The prose link itself stays tappable.
-        opened.clear();
-        expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
-        await tester.pump();
-        expect(opened, [_youtube]);
-
-        // Reset puts YouTube back behind its placeholder.
-        await _controls(tester, layout).resetAllowedEmbeds();
-        await _settle(tester);
-        expect(video, findsOneWidget);
-        await tester.pumpWidget(const SizedBox());
+      await tester.tap(_key('embed-allow-youtube'));
+      await _settle(tester);
+      expect(_controls(tester).allowedEmbeds, {'youtube'});
+      expect(video, findsNothing);
+      expect(find.text('Fixture video title'), findsOneWidget);
+      expect(network.hosts, {
+        'images.example.org',
+        'www.youtube.com',
+        'i.ytimg.com',
       });
+      expect(network.requests.every((u) => u.scheme == 'https'), isTrue);
+      final oembed = network.requests.singleWhere((u) => u.path == '/oembed');
+      expect(oembed.queryParameters['url'], _youtube);
 
-      testWidgets('Always fetches only allowed https hosts', (tester) async {
-        final opened = _launches();
-        SharedPreferences.setMockInitialValues(
-          _reading(InlineEmbedMode.always),
-        );
-        final prefs = await SharedPreferences.getInstance();
-        final network = _record();
-        await _pumpChat(tester, layout, prefs);
-        await _settle(tester);
+      // The preview opens the link in the browser.
+      await tester.tap(find.text('Fixture video title'));
+      await tester.pump();
+      expect(opened, contains(_youtube));
 
-        expect(network.hosts, {
-          'images.example.org',
-          'www.youtube.com',
-          'i.ytimg.com',
-        });
-        expect(network.requests.every((u) => u.scheme == 'https'), isTrue);
-        for (final never in [
-          'plain.example.org',
-          'vimeo.com',
-          'eviltiktok.com',
-          'maps.google.evil.example',
-        ]) {
-          expect(network.hosts, isNot(contains(never)), reason: never);
-        }
-        expect(find.byType(Image), findsWidgets);
-        expect(find.text('Fixture video title'), findsOneWidget);
-        expect(_key('embed-placeholder-youtube'), findsNothing);
-        // The prose link is still a link.
-        expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
-        await tester.pump();
-        expect(opened, [_youtube]);
-        await tester.pumpWidget(const SizedBox());
-      });
+      // The prose link itself stays tappable.
+      opened.clear();
+      expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
+      await tester.pump();
+      expect(opened, [_youtube]);
 
-      testWidgets('Off fetches nothing and keeps tappable links', (
-        tester,
-      ) async {
-        final opened = _launches();
-        SharedPreferences.setMockInitialValues(
-          _reading(InlineEmbedMode.off, allowed: {'youtube'}),
-        );
-        final prefs = await SharedPreferences.getInstance();
-        final network = _record();
-        await _pumpChat(tester, layout, prefs);
-        await _settle(tester);
-
-        expect(network.requests, isEmpty);
-        expect(_key('embed-placeholder-youtube'), findsNothing);
-        expect(
-          _key('embed-card-googlemaps:Sydney Opera House'),
-          findsNothing,
-          reason: 'Off keeps plain links',
-        );
-        expect(find.text('Fixture video title'), findsNothing);
-        // The image is a link to itself.
-        final link = _key('embed-link-$_image');
-        expect(link, findsOneWidget);
-        expect(
-          find.descendant(of: link, matching: find.text('pixel')),
-          findsOneWidget,
-        );
-        await tester.ensureVisible(link);
-        await tester.tap(link);
-        await tester.pump();
-        expect(opened, [_image]);
-        expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
-        await tester.pump();
-        expect(opened, [_image, _youtube]);
-        expect(network.requests, isEmpty);
-        await tester.pumpWidget(const SizedBox());
-      });
+      // Reset puts YouTube back behind its placeholder.
+      await _controls(tester).resetAllowedEmbeds();
+      await _settle(tester);
+      expect(video, findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
-  }
+
+    testWidgets('Always fetches only allowed https hosts', (tester) async {
+      final opened = _launches();
+      SharedPreferences.setMockInitialValues(_reading(InlineEmbedMode.always));
+      final prefs = await SharedPreferences.getInstance();
+      final network = _record();
+      await _pumpChat(tester, prefs);
+      await _settle(tester);
+
+      expect(network.hosts, {
+        'images.example.org',
+        'www.youtube.com',
+        'i.ytimg.com',
+      });
+      expect(network.requests.every((u) => u.scheme == 'https'), isTrue);
+      for (final never in [
+        'plain.example.org',
+        'vimeo.com',
+        'eviltiktok.com',
+        'maps.google.evil.example',
+      ]) {
+        expect(network.hosts, isNot(contains(never)), reason: never);
+      }
+      expect(find.byType(Image), findsWidgets);
+      expect(find.text('Fixture video title'), findsOneWidget);
+      expect(_key('embed-placeholder-youtube'), findsNothing);
+      // The prose link is still a link.
+      expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
+      await tester.pump();
+      expect(opened, [_youtube]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Off fetches nothing and keeps tappable links', (tester) async {
+      final opened = _launches();
+      SharedPreferences.setMockInitialValues(
+        _reading(InlineEmbedMode.off, allowed: {'youtube'}),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final network = _record();
+      await _pumpChat(tester, prefs);
+      await _settle(tester);
+
+      expect(network.requests, isEmpty);
+      expect(_key('embed-placeholder-youtube'), findsNothing);
+      expect(
+        _key('embed-card-googlemaps:Sydney Opera House'),
+        findsNothing,
+        reason: 'Off keeps plain links',
+      );
+      expect(find.text('Fixture video title'), findsNothing);
+      // The image is a link to itself.
+      final link = _key('embed-link-$_image');
+      expect(link, findsOneWidget);
+      expect(
+        find.descendant(of: link, matching: find.text('pixel')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pump();
+      expect(opened, [_image]);
+      expect(_tapProseLink(tester, 'youtube.com/watch'), isTrue);
+      await tester.pump();
+      expect(opened, [_image, _youtube]);
+      expect(network.requests, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }

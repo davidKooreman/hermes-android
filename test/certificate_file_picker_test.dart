@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/main.dart';
+import 'package:hermes_android/core/widgets/connection_editor_dialogs.dart';
+import 'package:hermes_android/l10n/app_localizations.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,16 +90,26 @@ Future<_FakeFilePicker> _openClientCertificateSection(
 
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(HermesApp(connManager: ConnectionManager(prefs)));
+  final manager = ConnectionManager(prefs);
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => IconButton(
+            tooltip: 'Add Connection',
+            icon: const Icon(Icons.add),
+            onPressed: () =>
+                showLegacyConnectionDialog(context, connManager: manager),
+          ),
+        ),
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 
   await tester.tap(find.byTooltip('Add Connection'));
-  await tester.pumpAndSettle();
-
-  // Add offers single login or a classic connection.
-
-  await tester.tap(find.byKey(const ValueKey('add-classic-connection')));
-
   await tester.pumpAndSettle();
 
   await tester.enterText(

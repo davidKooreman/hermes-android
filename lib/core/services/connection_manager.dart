@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:math' show Random;
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -18,8 +17,10 @@ import '../models/provider_oauth.dart';
 import '../models/fallback_config.dart';
 import '../utils/android_prompt_context.dart';
 import '../utils/platform_capabilities.dart' show isWindowsPlatform;
+import 'credential_store.dart';
 import 'windows_toast_ledger.dart';
 import 'client_certificate_service.dart';
+import 'composer_draft_store.dart';
 import 'connection_mutation_barrier.dart';
 import 'dashboard_api_client.dart';
 import 'desktop_gateway_client.dart';
@@ -27,91 +28,19 @@ import 'hermes_sign_in.dart';
 import 'tls_client_factory.dart';
 import 'main_model_route.dart';
 import 'gateway_headers.dart';
+import 'server_profile_switcher.dart';
+import 'tailnet_runtime.dart';
+import 'tailnet_settings.dart';
 
 // Re-export for convenience
 export '../models/connection.dart';
 export '../models/session.dart';
+export 'credential_store.dart';
 
 part 'profile_dashboard_transport.dart';
 part 'host_dashboard_transport.dart';
 part 'host_terminal_socket.dart';
 part 'kanban_dashboard_transport.dart';
-
-/// Injectable secret storage boundary used by [ConnectionManager].
-///
-/// The production implementation is backed by Android Keystore through
-/// `flutter_secure_storage`; tests use a deterministic in-memory fake.
-abstract interface class CredentialStore {
-  /// Last read-back only; callers needing authority must await [read].
-  String? readCached(String key);
-
-  /// Read physical storage and refresh the cache, including removal on null.
-  Future<String?> read(String key);
-
-  Future<void> write(String key, String value);
-
-  Future<void> delete(String key);
-}
-
-class FlutterSecureCredentialStore implements CredentialStore {
-  static const AndroidOptions _androidOptions = AndroidOptions(
-    resetOnError: false,
-    migrateWithBackup: true,
-    storageNamespace: 'hermes_android_connections',
-  );
-
-  /// macOS: use the login keychain, not the data-protection keychain. The
-  /// latter requires a Developer ID signature + keychain-access-group
-  /// entitlement; unsigned/ad-hoc local builds would fail with -34018.
-  static const MacOsOptions _macOsOptions = MacOsOptions(
-    usesDataProtectionKeychain: false,
-  );
-
-  final FlutterSecureStorage _storage;
-  final Map<String, String> _cache = <String, String>{};
-
-  FlutterSecureCredentialStore({FlutterSecureStorage? storage})
-    : _storage =
-          storage ??
-          FlutterSecureStorage(
-            aOptions: _androidOptions,
-            mOptions: _macOsOptions,
-          );
-
-  @override
-  String? readCached(String key) => _cache[key];
-
-  @override
-  Future<String?> read(String key) async {
-    final value = await _storage.read(key: key);
-    if (value == null) {
-      _cache.remove(key);
-    } else {
-      _cache[key] = value;
-    }
-    return value;
-  }
-
-  @override
-  Future<void> write(String key, String value) async {
-    await _storage.write(key: key, value: value);
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    await _storage.delete(key: key);
-    _cache.remove(key);
-  }
-}
-
-class CredentialStorageException implements Exception {
-  final String message;
-
-  const CredentialStorageException(this.message);
-
-  @override
-  String toString() => message;
-}
 
 /// The API server answered `session_not_found` for this exact stored id.
 class SessionNotFoundException implements Exception {
@@ -238,6 +167,10 @@ class _ConnectionCredentials {
 class ConnectionManager {
   static const String _key = 'saved_connections';
   static const String _credentialKeyPrefix = 'connection_credentials_v1.';
+
+  /// Stable on-device installation/account id independent of ephemeral port,
+  /// model reload, or worker restart. Never assignable via remote login or import.
+  static const String localDeviceConnectionId = 'local-device-hermes';
   static const Uuid _uuid = Uuid();
   static final CredentialStore _sharedCredentialStore =
       FlutterSecureCredentialStore();
@@ -256,6 +189,9 @@ class ConnectionManager {
   final CredentialStore _credentialStore;
   final bool _nativePushSupported;
   final ClientCertificateFileStore _certificateFiles;
+  late final TailnetSettingsStore _tailnetSettings = TailnetSettingsStore(
+    _credentialStore,
+  );
 
   ConnectionManager(
     this.prefs, {
@@ -422,6 +358,18 @@ class ConnectionManager {
     return hydrated;
   }
 
+  /// Tailscale settings share the credential store, so a failed read is a
+  /// credential read failure: never let a raw provider error escape.
+  Future<String?> _snapshotTailnetForRestore(String connectionId) async {
+    try {
+      return await _tailnetSettings.snapshotForRestore(connectionId);
+    } catch (_) {
+      throw const CredentialStorageException(
+        'Connection credentials could not be read safely.',
+      );
+    }
+  }
+
   Future<String?> _readEncodedCredentials(String connectionId) async {
     try {
       return await _credentialStore.read(_credentialKey(connectionId));
@@ -471,6 +419,64 @@ class ConnectionManager {
     );
   }
 
+  Future<TailnetStoredSettings> readTailnetSettings(String connectionId) =>
+      _tailnetSettings.read(connectionId);
+
+  Future<SavedConnection> updateTailnetConfiguration(
+    String connectionId,
+    TailnetConnectionSettings settings, {
+    String? authKey,
+    bool clearAuthKey = false,
+  }) async {
+    await _withSavedListTransaction([connectionId], () async {
+      final list = _connectionsFromMaps(_readConnectionMaps());
+      final index = list.indexWhere(
+        (connection) => connection.id == connectionId,
+      );
+      if (index < 0) throw StateError('Connection not found');
+      final previous = list[index];
+      if (settings.enabled) {
+        final reason = TailnetRuntime.unsupportedReason(previous);
+        if (reason != null) throw StateError(reason);
+        if (!TailnetRuntime.instance.nativeSupportPresent) {
+          throw StateError('Embedded Tailscale native support is unavailable');
+        }
+      }
+      final previousRaw = await _tailnetSettings.snapshotForRestore(
+        connectionId,
+      );
+      final previousMetadata = prefs.getStringList(_key);
+      list[index] = previous.copyWith(tailnetEnabled: settings.enabled);
+      await _withConnectionMutation([connectionId], () async {
+        try {
+          await _tailnetSettings.write(
+            connectionId,
+            settings,
+            authKey: authKey,
+            clearAuthKey: clearAuthKey,
+          );
+          await _saveAll(list);
+        } catch (_) {
+          var restored = true;
+          try {
+            await _tailnetSettings.restoreSnapshot(connectionId, previousRaw);
+            await _restoreMetadata(previousMetadata);
+          } catch (_) {
+            restored = false;
+          }
+          throw CredentialStorageException(
+            restored
+                ? 'Embedded Tailscale settings could not be saved safely.'
+                : 'Embedded Tailscale settings failed and rollback was incomplete.',
+          );
+        }
+      });
+    });
+    return getConnections().singleWhere(
+      (connection) => connection.id == connectionId,
+    );
+  }
+
   /// Writes a whole set of connections at once, preserving their ids.
   ///
   /// Every credential bundle is written and verified before the metadata list
@@ -481,22 +487,30 @@ class ConnectionManager {
     List<SavedConnection> incoming, {
     required bool replaceExisting,
   }) {
-    // A backup is not consent to start a socket on this device.
+    // A backup is not consent to start a socket on this device, and a remote
+    // backup can never create, overwrite, or impersonate the native local-device
+    // runtime identity.
     final ordered = [
-      for (final c in incoming) c.copyWith(fleetReconnect: false),
+      for (final c in incoming)
+        if (!c.isLocalDevice && c.id != localDeviceConnectionId)
+          c.copyWith(fleetReconnect: false, tailnetEnabled: false),
     ];
     return _withSavedListTransaction(ordered.map((c) => c.id), () async {
       final current = await _loadConnectionsWithSecrets();
       final previousMetadata = prefs.getStringList(_key);
+      final preservedLocal = current.where((c) => c.isLocalDevice).toList();
 
       final List<SavedConnection> next;
       final removed = <SavedConnection>[];
       if (replaceExisting) {
         final keep = ordered.map((connection) => connection.id).toSet();
         removed.addAll(
-          current.where((connection) => !keep.contains(connection.id)),
+          current.where(
+            (connection) =>
+                !connection.isLocalDevice && !keep.contains(connection.id),
+          ),
         );
-        next = ordered;
+        next = <SavedConnection>[...ordered, ...preservedLocal];
       } else {
         final incomingIds = ordered.map((connection) => connection.id).toSet();
         next = <SavedConnection>[
@@ -507,10 +521,14 @@ class ConnectionManager {
         ];
       }
 
+      await TailnetRuntime.instance.closeForImport(
+        [...ordered, ...removed].map((connection) => connection.id).toSet(),
+      );
       await _withConnectionMutation(
         [...ordered, ...removed].map((connection) => connection.id),
         () async {
           final previousCredentials = <String, String?>{};
+          final previousTailnet = <String, String?>{};
           final attemptedIds = <String>{};
           var metadataAttempted = false;
           // Capture every physical bundle before the first write, including absent
@@ -520,8 +538,14 @@ class ConnectionManager {
             final encoded = await _readEncodedCredentials(connection.id);
             if (encoded != null) _ConnectionCredentials.decode(encoded);
             previousCredentials[connection.id] = encoded;
+            previousTailnet[connection.id] = await _snapshotTailnetForRestore(
+              connection.id,
+            );
           }
           try {
+            for (final connection in [...ordered, ...removed]) {
+              await _tailnetSettings.clear(connection.id);
+            }
             for (final connection in ordered) {
               attemptedIds.add(
                 connection.id,
@@ -551,6 +575,13 @@ class ConnectionManager {
                   id,
                   previousCredentials[id],
                 );
+              } catch (_) {
+                restored = false;
+              }
+            }
+            for (final id in previousTailnet.keys.toList().reversed) {
+              try {
+                await _tailnetSettings.restoreSnapshot(id, previousTailnet[id]);
               } catch (_) {
                 restored = false;
               }
@@ -660,12 +691,18 @@ class ConnectionManager {
     bool clearDeploymentToken = false,
     bool clearCustomHeaders = false,
   }) async {
+    if (signInMethod == SavedConnection.localDeviceSignInMethod) {
+      throw ArgumentError(
+        'Use saveLocalDeviceConnection for native on-device Hermes accounts.',
+      );
+    }
     late SavedConnection saved;
     await _withSavedListTransaction([], () async {
       final current = await _loadConnectionsWithSecrets();
       final previousConnections = List<SavedConnection>.of(current);
       final existingIndex = current.indexWhere(
         (c) =>
+            !c.isLocalDevice &&
             c.singleLogin &&
             GatewayUrl.tryParse(c.desktopGatewayUrl ?? '')?.canonical ==
                 url.canonical,
@@ -753,6 +790,74 @@ class ConnectionManager {
     return saved;
   }
 
+  /// Creates or updates the single stable on-device Hermes account in place.
+  ///
+  /// Preserves [localDeviceConnectionId] across ephemeral loopback port and
+  /// session-token rotations so chat history, drafts, pins, and remote
+  /// accounts remain intact. [sessionToken] is persisted solely in the
+  /// platform secure store (never in plaintext SharedPreferences).
+  Future<SavedConnection> saveLocalDeviceConnection({
+    required int port,
+    required String sessionToken,
+    String label = 'This device (Local Hermes)',
+    bool Function()? isCurrent,
+  }) async {
+    if (port <= 0 || port > 65535) {
+      throw ArgumentError.value(port, 'port', 'Must be a valid TCP port');
+    }
+    final cleanToken = sessionToken.trim();
+    if (cleanToken.isEmpty) {
+      throw ArgumentError.value(
+        sessionToken,
+        'sessionToken',
+        'Local session token must be non-empty',
+      );
+    }
+    late SavedConnection saved;
+    await _withSavedListTransaction([localDeviceConnectionId], () async {
+      final current = await _loadConnectionsWithSecrets();
+      final previousConnections = List<SavedConnection>.of(current);
+      final existingIndex = current.indexWhere(
+        (c) => c.isLocalDevice || c.id == localDeviceConnectionId,
+      );
+      final existing = existingIndex >= 0 ? current[existingIndex] : null;
+      final cleanLabel = label.trim().isEmpty
+          ? (existing?.label ?? 'This device (Local Hermes)')
+          : label.trim();
+      final next = SavedConnection(
+        id: existing?.id ?? localDeviceConnectionId,
+        label: cleanLabel,
+        host: '127.0.0.1',
+        port: port,
+        apiKey: '',
+        useHttps: false,
+        desktopGatewayUrl: 'http://127.0.0.1:$port',
+        dashboardPortOverride: port,
+        singleLogin: true,
+        signInMethod: SavedConnection.localDeviceSignInMethod,
+        deploymentToken: cleanToken,
+      );
+      final previousCredentials = existing != null
+          ? _ConnectionCredentials.fromConnection(existing)
+          : const _ConnectionCredentials(apiKey: '', dashboardPassword: null);
+      if (existingIndex >= 0) {
+        current[existingIndex] = next;
+      } else {
+        current.insert(0, next);
+      }
+      await _commitCredentialAndMetadata(
+        connectionId: next.id,
+        previousCredentials: previousCredentials,
+        nextCredentials: _ConnectionCredentials.fromConnection(next),
+        connections: current,
+        previousConnections: previousConnections,
+        isCurrent: isCurrent,
+      );
+      saved = next;
+    });
+    return saved;
+  }
+
   /// Updates all editable fields on an existing connection while preserving its
   /// id and list position. Empty optional strings clear their saved values.
   Future<void> updateConnection(
@@ -786,6 +891,14 @@ class ConnectionManager {
     final previousConnections = List<SavedConnection>.of(current);
 
     final normalized = SavedConnection.normalizeHostAndPort(host, port);
+    if (current[idx].tailnetEnabled &&
+        (current[idx].host != normalized.host ||
+            current[idx].port != normalized.port ||
+            current[idx].useHttps != normalized.useHttps)) {
+      throw StateError(
+        'Disable embedded Tailscale before changing the gateway origin',
+      );
+    }
     final gateway = gatewayPrefix?.trim();
     final dashboard = dashboardPrefix?.trim();
     final dashUser = dashboardUsername?.trim();
@@ -908,6 +1021,61 @@ class ConnectionManager {
         );
       });
 
+  /// Persists the selected server profile on the existing saved connection
+  /// [connId] without creating duplicates or altering credentials, origin,
+  /// prefixes, mTLS identity, or custom headers.
+  ///
+  /// Does not fire [ConnectionMutationBarrier] because the server account and
+  /// credentials have not changed: any running turn in the original profile
+  /// scope keeps its recovery authority intact while browsing another profile.
+  Future<SavedConnection?> setGatewayProfile(
+    String connId,
+    String? gatewayProfile, {
+    SavedConnection? current,
+  }) async {
+    final normalized = normalizeServerProfile(gatewayProfile);
+    if (normalized != null && !isValidServerProfileName(normalized)) {
+      throw ArgumentError.value(
+        gatewayProfile,
+        'gatewayProfile',
+        'Invalid server profile name',
+      );
+    }
+    SavedConnection? updated;
+    await _withSavedListTransaction([], () async {
+      final list = _connectionsFromMaps(_readConnectionMaps());
+      final idx = list.indexWhere((c) => c.id == connId);
+      if (idx < 0) return;
+      // Migrate pre-upgrade unscoped drafts/aliases/held prompts once to the
+      // saved pre-switch profile before persisting the new profile selection.
+      await ComposerDraftStore.migrateLegacyConnectionDrafts(
+        connectionId: connId,
+        ownerProfile: list[idx].gatewayProfile,
+      );
+      final nextMeta = list[idx].copyWith(
+        gatewayProfile: normalized,
+        clearGatewayProfile: normalized == null,
+      );
+      list[idx] = nextMeta;
+      await _saveAll(list);
+      if (current != null && current.id == connId) {
+        updated = current.copyWith(
+          gatewayProfile: normalized,
+          clearGatewayProfile: normalized == null,
+        );
+      } else {
+        final encoded = await _readEncodedCredentials(connId);
+        updated = encoded == null
+            ? nextMeta
+            : _applyCredentials(
+                nextMeta,
+                _ConnectionCredentials.decode(encoded),
+              );
+      }
+    });
+    return updated;
+  }
+
   Future<void> deleteConnection(String id) =>
       _withSavedListTransaction([id], () async {
         final current = await _loadConnectionsWithSecrets();
@@ -917,6 +1085,8 @@ class ConnectionManager {
           current[index],
         );
         final previousConnections = List<SavedConnection>.of(current);
+        final previousTailnet = await _snapshotTailnetForRestore(id);
+        await TailnetRuntime.instance.closeForImport(<String>{id});
         current.removeWhere((c) => c.id == id);
         await _commitCredentialAndMetadata(
           connectionId: id,
@@ -927,6 +1097,9 @@ class ConnectionManager {
           ),
           connections: current,
           previousConnections: previousConnections,
+          clearExtra: () => _tailnetSettings.clear(id),
+          restoreExtra: () =>
+              _tailnetSettings.restoreSnapshot(id, previousTailnet),
         );
         // A forgotten single-login gateway also forgets its browser sign-in,
         // unless another saved connection still uses the same dashboard.
@@ -1210,16 +1383,48 @@ class ConnectionManager {
     required _ConnectionCredentials nextCredentials,
     required List<SavedConnection> connections,
     required List<SavedConnection> previousConnections,
+    bool Function()? isCurrent,
+    Future<void> Function()? clearExtra,
+    Future<void> Function()? restoreExtra,
   }) async {
     await _withConnectionMutation([connectionId], () async {
+      var metadataAttempted = false;
+      var extraCleared = false;
+      void requireCurrent() {
+        if (isCurrent != null && !isCurrent()) {
+          throw StateError('Local runtime binding superseded');
+        }
+      }
+
       try {
+        requireCurrent();
+        if (clearExtra != null) {
+          // Inside the fence: native push authority is already revoked.
+          extraCleared = true;
+          await clearExtra();
+        }
         await _writeAndVerifyCredentials(connectionId, nextCredentials);
+        requireCurrent();
+        metadataAttempted = true;
         await _saveAll(connections);
+        requireCurrent();
       } catch (_) {
         try {
           await _writeAndVerifyCredentials(connectionId, previousCredentials);
+          // Only the opt-in guarded local binding can be cancelled. Roll back
+          // its metadata too, under the saved-list lease, before another writer.
+          if (isCurrent != null && metadataAttempted) {
+            await _saveAll(previousConnections);
+          }
         } catch (_) {
           // Never attach platform errors: they may include storage secrets.
+        }
+        if (extraCleared && restoreExtra != null) {
+          try {
+            await restoreExtra();
+          } catch (_) {
+            // Same rule: the original failure is reported, sanitised.
+          }
         }
         throw const CredentialStorageException(
           'Connection credentials could not be saved safely.',
@@ -1478,7 +1683,13 @@ class ApiClient {
       gatewayProfile: connection.gatewayProfile,
       clientCertificate: connection.clientCertificate,
       customHeaders: connection.customHeaders,
-      httpClient: httpClient,
+      httpClient:
+          httpClient ??
+          (connection.tailnetEnabled
+              ? TailnetRuntime.factoryForConnection(
+                  connection,
+                ).createRestClient(connection.clientCertificate)
+              : null),
     );
   }
 
@@ -2779,9 +2990,11 @@ class DashboardClient {
   /// API-server Bearer credentials are deliberately not part of this client.
   factory DashboardClient.fromConnection(
     SavedConnection connection, {
-    TlsClientFactory tlsClientFactory = const TlsClientFactory(),
+    TlsClientFactory? tlsClientFactory,
     http.Client? httpClient,
   }) {
+    final effectiveFactory =
+        tlsClientFactory ?? TailnetRuntime.factoryForConnection(connection);
     final origin = Uri.parse(
       DesktopGatewayClient.normalizedGatewayBaseUrl(connection),
     );
@@ -2797,7 +3010,7 @@ class DashboardClient {
       clientCertificate: connection.clientCertificate,
       deploymentToken: connection.deploymentToken,
       customHeaders: connection.customHeaders,
-      tlsClientFactory: tlsClientFactory,
+      tlsClientFactory: effectiveFactory,
       httpClient: httpClient,
     );
   }
@@ -3995,6 +4208,8 @@ class DashboardClient {
     String method,
     String path, {
     bool retried = false,
+    Object? body,
+    Map<String, String>? queryParameters,
   }) async {
     if (providerOAuthUnavailableReason != null) {
       throw StateError('OAuth transport unavailable');
@@ -4003,16 +4218,26 @@ class DashboardClient {
     final headers = await _authHeaders();
     final uri = Uri.parse(
       '$_baseUrl/api/providers/oauth$path',
-    ).replace(queryParameters: _modelQuery());
+    ).replace(queryParameters: {...?_modelQuery(), ...?queryParameters});
     final request = http.Request(method, uri)
       ..followRedirects = false
       ..headers.addAll(headers);
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
     final response = await (() async => http.Response.fromStream(
       await _http.send(request),
     ))().timeout(ApiClient.requestTimeout);
     if (response.statusCode == 401 && !retried && _deploymentToken == null) {
       _resetAuth(ifGeneration: generation);
-      return _oauthRequest(method, path, retried: true);
+      return _oauthRequest(
+        method,
+        path,
+        retried: true,
+        body: body,
+        queryParameters: queryParameters,
+      );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       // Never expose provider response bodies, codes, tokens or auth errors.
@@ -4024,9 +4249,35 @@ class DashboardClient {
   Future<Map<String, dynamic>> getProviderOAuthCatalog() =>
       _oauthRequest('GET', '');
 
-  Future<Map<String, dynamic>> startProviderOAuth(String providerId) {
+  Future<Map<String, dynamic>> startProviderOAuth(
+    String providerId, {
+    bool mobileBrowserReturn = false,
+  }) {
     _validateOAuthId(providerId);
-    return _oauthRequest('POST', '/$providerId/start');
+    return _oauthRequest(
+      'POST',
+      '/$providerId/start',
+      queryParameters: mobileBrowserReturn
+          ? const {'mobile_return': 'true'}
+          : null,
+    );
+  }
+
+  Future<Map<String, dynamic>> submitProviderOAuth(
+    String providerId,
+    String sessionId,
+    String codeOrCallback,
+  ) {
+    _validateOAuthId(providerId);
+    _validateOAuthId(sessionId);
+    if (codeOrCallback.isEmpty || codeOrCallback.length > 16384) {
+      throw ArgumentError('Invalid OAuth callback');
+    }
+    return _oauthRequest(
+      'POST',
+      '/$providerId/submit',
+      body: {'session_id': sessionId, 'code': codeOrCallback},
+    );
   }
 
   Future<Map<String, dynamic>> pollProviderOAuth(

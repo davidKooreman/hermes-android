@@ -6,22 +6,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/chat_timeline.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
 import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'normal_gateway_alias_handoff_wire_test.dart'
-    show BindingServer, send, until, widgetUntil;
-import 'support/fake_voice_composer_adapter.dart';
+    show BindingServer, send, until;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -133,76 +128,6 @@ void main() {
         },
       );
     }
-  }
-
-  for (final width in [400.0, 1000.0]) {
-    testWidgets(
-      'mounted canonical received tail survives original handoff at $width',
-      (tester) async {
-        const picker = MethodChannel('plugins.flutter.io/image_picker');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          picker,
-          (_) async => null,
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            picker,
-            null,
-          ),
-        );
-        await tester.binding.setSurfaceSize(Size(width, 1000));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final f = (await tester.runAsync(
-          () => _Handoff.start(history: 'known', trackFlights: false),
-        ))!;
-        addTearDown(f.close);
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: ChatScreen(
-              connection: f.wire.connection,
-              session: const Session(
-                id: 'stored',
-                title: 'Canonical',
-                model: 'fixture',
-                source: 'test',
-                messageCount: 1,
-                isActive: false,
-                preview: '',
-                startedAt: 1,
-              ),
-              turnApplicationController: f.controller,
-              testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-            ),
-          ),
-        );
-        await widgetUntil(
-          tester,
-          () => f.canonical.snapshot.historyRows.isNotEmpty,
-        );
-        final mounted = tester.state(find.byType(ChatScreen));
-        send(f.canonical, 'Donor prompt').ignore();
-        await widgetUntil(tester, () => f.wire.prompts.length == 1);
-        f.wire.finishReceived('Donor answer');
-        await widgetUntil(tester, () => !f.canonical.snapshot.hasActiveTurn);
-        await widgetUntil(
-          tester,
-          () => find
-              .text('Donor answer', findRichText: true)
-              .evaluate()
-              .isNotEmpty,
-        );
-        f.wire.releaseCreate();
-        await widgetUntil(tester, () => f.wire.prompts.length == 2);
-        expect(tester.state(find.byType(ChatScreen)), same(mounted));
-        expect(find.text('Donor answer', findRichText: true), findsOneWidget);
-        expect(_contents(f.source.snapshot), contains('Original prompt'));
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.runAsync(f.close);
-        await tester.pump(const Duration(seconds: 16));
-      },
-    );
   }
 
   for (final newer in ['99', 'empty', 'unidentified', 'compressed']) {

@@ -7,8 +7,8 @@ import 'package:hermes_android/core/services/config_backup.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/widgets/connection_editor_dialogs.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
-import 'package:hermes_android/main.dart';
 import 'package:hermes_android/nextgen/data/connection_check.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
@@ -439,23 +439,29 @@ void main() {
       addTearDown(tester.view.reset);
 
       final prefs = await SharedPreferences.getInstance();
-      await NextGenPreferences.setEnabled(prefs, false);
       final secrets = _MemoryCredentialStore();
       final manager = ConnectionManager(prefs, credentialStore: secrets);
 
-      await tester.pumpWidget(HermesApp(connManager: manager));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.add),
+                onPressed: () =>
+                    showLegacyConnectionDialog(context, connManager: manager),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // Open Add Connection -> Classic API + Dashboard dialog.
+      // Open Add Connection -> legacy API + Dashboard dialog.
       await tester.tap(find.byIcon(Icons.add).first);
       await tester.pumpAndSettle();
-      if (find
-          .byKey(const ValueKey('add-classic-connection'))
-          .evaluate()
-          .isNotEmpty) {
-        await tester.tap(find.byKey(const ValueKey('add-classic-connection')));
-        await tester.pumpAndSettle();
-      }
 
       await tester.enterText(
         find.widgetWithText(TextField, 'Host'),

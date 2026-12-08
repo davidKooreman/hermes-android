@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -10,7 +9,6 @@ import 'package:hermes_android/core/services/notification_prefs.dart';
 import 'package:shared_preferences_platform_interface/method_channel_shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-import 'home_config_restore_test.dart' show pumpHome;
 import 'mobile_push_service_test.dart' as fixture;
 
 const _providerCode = 'fixture-keystore-read-unavailable';
@@ -456,57 +454,5 @@ void main() {
         'Native push account change could not be completed safely. Retry the connection change.',
       );
     });
-  }
-
-  for (final source in ['credential', 'preference']) {
-    testWidgets(
-      'real Home Delete shows safe feedback after $source read fails',
-      (tester) async {
-        await pumpHome(tester, manager);
-        final a = manager.getConnections().single;
-        final metadataBefore = copyMetadata();
-        final secretsBefore = Map<String, String>.of(secrets);
-        resetObservations();
-        if (source == 'credential') {
-          failSecureReadAt = 1;
-        } else {
-          failPrefsReadAt = 1;
-        }
-        final callback = tester
-            .widget<PopupMenuButton<String>>(
-              find.byType(PopupMenuButton<String>),
-            )
-            .onSelected!;
-        final uncaught = await _captureFailure(() async {
-          // Await the exact production callback, not a mock catching consumer.
-          await (callback as dynamic)('delete');
-        });
-        await tester.pumpAndSettle();
-        final feedbackVisible = find
-            .text('The connection could not be deleted safely.')
-            .evaluate()
-            .isNotEmpty;
-        final visibleText = tester
-            .widgetList<Text>(find.byType(Text))
-            .map((text) => text.data ?? '')
-            .join('\n');
-        expect(metadata, metadataBefore);
-        expect(secrets, secretsBefore);
-        expect(ConnectionMutationBarrier.isPending(a.id), isFalse);
-        await expectSuccessor(a);
-        await tester.pumpWidget(const SizedBox.shrink());
-
-        expect(uncaught, isNull);
-        expect(tester.takeException(), isNull);
-        expect(feedbackVisible, isTrue);
-        for (final payload in [
-          _providerCode,
-          _providerMessage,
-          _providerDetails,
-        ]) {
-          expect(visibleText, isNot(contains(payload)));
-        }
-      },
-    );
   }
 }

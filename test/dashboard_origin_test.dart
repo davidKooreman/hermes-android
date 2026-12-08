@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,24 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/models/client_certificate.dart';
 import 'package:hermes_android/core/screens/cron_screen.dart';
 import 'package:hermes_android/core/screens/nous_portal_screen.dart';
-import 'package:hermes_android/core/screens/model_management_screen.dart';
-import 'package:hermes_android/core/screens/session_list_screen.dart';
 import 'package:hermes_android/core/screens/skills_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/services/mobile_push_api.dart';
 import 'package:hermes_android/core/services/mobile_push_service.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/session_search_preferences.dart';
-import 'package:hermes_android/main.dart';
 import 'package:hermes_android/core/services/session_search_client.dart';
 import 'package:hermes_android/core/services/tls_client_factory.dart';
+import 'package:hermes_android/core/widgets/connection_editor_dialogs.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/l10n_test_utils.dart';
-import 'support/inert_turn_application_session.dart';
 
 SavedConnection connection() => SavedConnection(
   id: 'separate-dashboard',
@@ -84,60 +78,6 @@ class LoopbackOverrides extends HttpOverrides {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  testWidgets(
-    'session search consumer keeps API and dashboard subdomains separate',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final selected = connection().copyWith(dashboardProxied: true);
-      final preferences = await SessionSearchPreferences.open();
-      await preferences.saveMode(
-        connectionIdentity: sessionSearchIdentity(selected),
-        mode: SessionSearchMode.server,
-      );
-      final requests = <http.Request>[];
-      final transport = MockClient((request) async {
-        requests.add(request);
-        if (request.url.path.endsWith('/sessions/search')) {
-          expect(request.url.host, 'agent.example.com');
-          expect(request.url.port, 9443);
-          expect(request.url.path, '/dashboard/api/sessions/search');
-          expect(request.headers['authorization'], isNull);
-          expect(request.headers['cookie'], isNull);
-          return http.Response('{"results":[]}', 200);
-        }
-        expect(request.url.host, 'agent-api.example.com');
-        expect(request.url.path, startsWith('/api-proxy/'));
-        if (request.url.path.endsWith('/health')) {
-          return http.Response('{}', 200);
-        }
-        expect(request.headers['authorization'], 'Bearer synthetic-api-only');
-        return http.Response('{"data":[],"has_more":false}', 200);
-      });
-      final controller = GatewayTurnApplicationController(
-        sessionFactory: (_) => InertTurnApplicationSession(),
-      );
-      addTearDown(controller.close);
-      await tester.pumpWidget(
-        testAppWithL10n(
-          SessionListScreen(
-            connection: selected,
-            turnApplicationController: controller,
-            testHttpClient: transport,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(SearchBar), 'needle');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(
-        requests.where((r) => r.url.path.endsWith('/sessions/search')),
-        hasLength(1),
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
 
   test(
     'distinct dashboard authority preserves login, profile, TLS and API split',
@@ -298,14 +238,7 @@ void main() {
     },
   );
 
-  for (final screen in [
-    'skills',
-    'cron',
-    'models',
-    'portal',
-    'validation',
-    'push',
-  ]) {
+  for (final screen in ['skills', 'cron', 'portal', 'validation', 'push']) {
     testWidgets(
       '$screen default consumer sends real HTTP to distinct dashboard host',
       (tester) async {
@@ -356,7 +289,6 @@ void main() {
         final Widget view = switch (screen) {
           'skills' => SkillsScreen(connection: selected),
           'cron' => CronScreen(connection: selected),
-          'models' => ModelManagementScreen(connection: selected),
           _ => NousPortalScreen(connection: selected),
         };
         if (screen == 'validation') {
@@ -366,25 +298,24 @@ void main() {
             credentialStore: MemoryCredentials(),
             nativePushSupported: false,
           );
-          final turns = GatewayTurnApplicationController(
-            sessionFactory: (_) => InertTurnApplicationSession(),
-          );
-          addTearDown(turns.close);
           await tester.pumpWidget(
             testAppWithL10n(
-              HomeScreen(
-                connManager: manager,
-                turnApplicationController: turns,
+              Scaffold(
+                body: Builder(
+                  builder: (context) => IconButton(
+                    tooltip: 'Add Connection',
+                    icon: const Icon(Icons.add),
+                    onPressed: () => showLegacyConnectionDialog(
+                      context,
+                      connManager: manager,
+                    ),
+                  ),
+                ),
               ),
             ),
           );
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Add Connection'));
-          await tester.pumpAndSettle();
-          // Add offers single login or a classic connection.
-          await tester.tap(
-            find.byKey(const ValueKey('add-classic-connection')),
-          );
           await tester.pumpAndSettle();
           Future<void> enter(String label, String value) async {
             final field = find.widgetWithText(TextField, label);
@@ -449,18 +380,6 @@ void main() {
                 .timeout(const Duration(seconds: 3));
           });
           push.dispose();
-        } else if (screen == 'models') {
-          final prefs = await SharedPreferences.getInstance();
-          await tester.pumpWidget(
-            HermesApp(connManager: ConnectionManager(prefs)),
-          );
-          await tester.pumpAndSettle();
-          unawaited(
-            Navigator.of(
-              tester.element(find.byType(HomeScreen)),
-            ).push(MaterialPageRoute<void>(builder: (_) => view)),
-          );
-          await tester.pump();
         } else {
           await tester.pumpWidget(testAppWithL10n(view));
         }

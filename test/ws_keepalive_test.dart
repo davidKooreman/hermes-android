@@ -28,7 +28,10 @@ void main() {
     addTearDown(client.close);
     await client.connect().timeout(const Duration(seconds: 5));
 
-    await _waitFor(() => gateway.pingCount >= 2, timeout: const Duration(seconds: 3));
+    await _waitFor(
+      () => gateway.pingCount >= 2,
+      timeout: const Duration(seconds: 3),
+    );
     expect(client.isConnected, isTrue);
     // Heartbeats must not leak into the request-response pending map: a
     // normal RPC still completes normally while pings flow.
@@ -49,11 +52,17 @@ void main() {
     );
     addTearDown(client.close);
     await client.connect().timeout(const Duration(seconds: 5));
-    await _waitFor(() => gateway.pingCount >= 1, timeout: const Duration(seconds: 2));
+    await _waitFor(
+      () => gateway.pingCount >= 1,
+      timeout: const Duration(seconds: 2),
+    );
 
     // Simulate the half-open case: the gateway stops answering anything.
     gateway.silencePings = true;
-    await _waitFor(() => !client.isConnected, timeout: const Duration(seconds: 3));
+    await _waitFor(
+      () => !client.isConnected,
+      timeout: const Duration(seconds: 3),
+    );
     expect(client.isConnected, isFalse);
   });
 
@@ -84,7 +93,10 @@ void main() {
     await gateway.dropSocket();
 
     // The client must reopen WITHOUT any explicit call from the UI.
-    await _waitFor(() => gateway.connectionCount >= 2, timeout: const Duration(seconds: 8));
+    await _waitFor(
+      () => gateway.connectionCount >= 2,
+      timeout: const Duration(seconds: 8),
+    );
 
     // Rebind-on-reconnect: the fresh socket must resume the stored key
     // proactively — no explicit call — so a reply that completed detached
@@ -178,8 +190,8 @@ class _KeepAliveFakeGateway {
           }
           switch (method) {
             case 'session.resume':
-              final requested =
-                  (request['params']?['session_id'] ?? '').toString();
+              final requested = (request['params']?['session_id'] ?? '')
+                  .toString();
               gw.resumedStoredIds.add(requested);
               if (requested == 'mob-ka') {
                 // First touch: the mobile id is not a stored key yet —
@@ -188,10 +200,7 @@ class _KeepAliveFakeGateway {
                   jsonEncode({
                     'jsonrpc': '2.0',
                     'id': id,
-                    'error': {
-                      'code': 4007,
-                      'message': 'session not found',
-                    },
+                    'error': {'code': 4007, 'message': 'session not found'},
                   }),
                 );
               } else {

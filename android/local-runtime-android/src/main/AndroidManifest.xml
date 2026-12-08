@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Cloud providers: the embedded Hermes needs outbound network (V1 was offline-only). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <!-- Private, non-exported worker service isolated in :local_hermes process. No root, no
+             all-storage. It is promoted to a foreground service ONLY while a cloud-model turn,
+             cron job or other Hermes background task is active (persistent "Hermes is working"
+             notification); the local llama.cpp model itself is foreground-only and is unloaded
+             whenever the app is not visible. -->
+        <service
+            android:name="com.hermesagent.ares.localruntime.LocalRuntimeService"
+            android:exported="false"
+            android:process=":local_hermes"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Lets the user's on-device Hermes agent finish a user-started cloud model reply, scheduled job or task while the app is in the background; runs only while such work is active and stops when it finishes" />
+        </service>
+    </application>
+</manifest>

@@ -15,12 +15,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/models/projects_tree_overview.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
-import 'package:hermes_android/core/services/desktop_gateway_client.dart';
-import 'package:hermes_android/core/services/gateway_turn_application_controller.dart';
-import 'package:hermes_android/core/services/normal_gateway_application_session.dart';
+import 'package:hermes_android/core/services/remote_workspace.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
@@ -29,35 +25,17 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:hermes_android/core/services/gateway_turn_coordinator.dart';
-import 'package:hermes_android/core/services/remote_workspace.dart';
-import 'package:hermes_android/core/services/turn_notification_service.dart';
-import 'package:hermes_android/core/theme/hermes_theme.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_history_owner.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
-const _classicId = 'probe-history-classic';
 const _storedId = 'stored-1';
 const _runtimeId = 'rt-confirm';
 
 /// Two user turns + two replies so editing the first archives the second.
-List<Map<String, dynamic>> _historyRows() => [
-  {'id': 7, 'role': 'user', 'content': 'Keep this'},
-  {'id': 8, 'role': 'assistant', 'content': 'Noted', 'finish_reason': 'stop'},
-  {'id': 9, 'role': 'user', 'content': 'Another question'},
-  {
-    'id': 10,
-    'role': 'assistant',
-    'content': 'Another answer',
-    'finish_reason': 'stop',
-  },
-];
-
 List<Map<String, dynamic>> _historyRowsNextGen() => [
   {'id': 7, 'role': 'user', 'content': 'Keep this', 'timestamp': 1000.0},
   {'id': 8, 'role': 'assistant', 'content': 'Noted', 'timestamp': 1001.0},
@@ -76,153 +54,6 @@ List<Map<String, dynamic>> _historyRpcRows() => [
   {'row_id': 9, 'role': 'user', 'text': 'Another question'},
   {'row_id': 10, 'role': 'assistant', 'text': 'Another answer'},
 ];
-
-/// Mirrors DesktopGatewayClient for the Classic path: records every wire
-/// call so the probe can assert the exact submit payload and the interrupt.
-class _RecordingDesktopClient implements DesktopGatewayClient {
-  _RecordingDesktopClient(this.workspace);
-
-  @override
-  final RemoteWorkspaceOwner workspace;
-
-  final List<Map<String, dynamic>> submits = [];
-  final List<Map<String, dynamic>> interrupts = [];
-  final List<({String method, Map<String, dynamic> params})> rpcCalls = [];
-  DesktopAsyncEventCallback? _sessionEvents;
-
-  @override
-  bool get sessionAuthority => true;
-
-  @override
-  bool get slashCommandsSupported => false;
-
-  @override
-  void setSessionBoundListener(
-    GatewayTurnSessionBoundCallback? listener, {
-    GatewayTurnSessionBoundCallback? onCreated,
-  }) {}
-
-  @override
-  void setSessionEventListener(DesktopAsyncEventCallback? listener) {
-    _sessionEvents = listener;
-  }
-
-  @override
-  void setAsyncEventListener(
-    DesktopAsyncEventCallback? listener, {
-    DesktopAsyncEventSessionPredicate? acceptsSession,
-  }) {}
-
-  @override
-  void setConnectionListener(DesktopConnectionCallback? listener) {}
-
-  @override
-  void setReconnectAllowed(bool allowed) {}
-
-  @override
-  void bindStoredSession(String localSessionId, String storedSessionId) {}
-
-  @override
-  void close() {}
-
-  @override
-  String? storedSessionKeyFor(String mobileSessionId) => mobileSessionId;
-
-  @override
-  String? boundTerminalBackend(String storedSessionId) => null;
-
-  @override
-  bool hasLiveSession(String mobileSessionId) => true;
-
-  @override
-  Future<Map<String, dynamic>> requestSessionRpc(
-    String method,
-    Map<String, dynamic> params,
-  ) async {
-    rpcCalls.add((method: method, params: Map<String, dynamic>.from(params)));
-    if (method == 'session.history') {
-      return {'messages': _historyRpcRows()};
-    }
-    return const <String, dynamic>{};
-  }
-
-  @override
-  Future<bool> interruptPrompt({required String sessionId}) async {
-    interrupts.add({'sessionId': sessionId});
-    return true;
-  }
-
-  @override
-  Future<void> submitPrompt({
-    required String sessionId,
-    required String text,
-    required StreamCallback onEvent,
-    required void Function() onSent,
-    bool Function()? maySend,
-    Future<bool> Function()? beforeSend,
-    void Function()? onAccepted,
-    String? submissionId,
-    Future<void> Function()? beforeLegacy,
-    Future<void> Function(Object?, String)? onReceipt,
-    Map<String, Object?> extraParams = const {},
-  }) async {
-    submits.add({
-      'sessionId': sessionId,
-      'text': text,
-      'extraParams': Map<String, Object?>.of(extraParams),
-    });
-    onSent();
-    onAccepted?.call();
-    _sessionEvents?.call(
-      sessionId,
-      StreamEvent(type: 'message.start', data: const {}),
-    );
-    _sessionEvents?.call(
-      sessionId,
-      StreamEvent(type: 'message.delta', data: const {'text': 'Edited reply'}),
-    );
-    _sessionEvents?.call(
-      sessionId,
-      StreamEvent(type: 'turn.end', data: const {}),
-    );
-  }
-
-  @override
-  Future<void> ensureSession(
-    String sessionId, {
-    String? workingDirectory,
-  }) async {}
-
-  @override
-  bool ownsApprovalRequest(String sessionId, {String? requestId}) => false;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected DesktopGatewayClient.${invocation.memberName}',
-  );
-}
-
-class _OwnerController extends GatewayTurnApplicationController {
-  _OwnerController(this.normal);
-
-  final NormalGatewayApplicationSession normal;
-
-  @override
-  NormalGatewayApplicationSession normalSessionFor(
-    SavedConnection connection, {
-    NormalGatewayPromptSubmit? submit,
-    NormalGatewaySteer? steer,
-    NormalGatewayResume? resume,
-    NormalGatewayHistory? history,
-    TurnNotificationService? notifications,
-  }) => normal;
-
-  @override
-  Future<void> close() async {
-    await normal.close();
-    await super.close();
-  }
-}
 
 /// Records every prompt.submit and answers canned RPCs for the NextGen path.
 class _NextGenBranchGateway extends NextGenGateway {
@@ -291,53 +122,6 @@ Future<void> _typeEditedProbe(WidgetTester tester) async {
   await _settle(tester);
 }
 
-Widget _classicApp({
-  required FakeHistoryBackend backend,
-  required _RecordingDesktopClient client,
-  required _OwnerController controller,
-}) => MaterialApp(
-  theme: hermesTheme(Brightness.light),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: ChatScreen(
-    connection: backend.connection,
-    session: Session(
-      id: _classicId,
-      title: 'Branch probe',
-      model: 'fixture',
-      source: 'desktop',
-      messageCount: 2,
-      isActive: true,
-      preview: '',
-      startedAt: 1,
-      isLocalDraft: false,
-    ),
-    turnApplicationController: controller,
-    testProjectOverviewLoader: () async => ProjectsTreeOverview.empty,
-    testApiClient: ApiClient(
-      baseUrl: backend.dashboard.baseUrl,
-      apiKey: '',
-      httpClient: MockClient((req) async {
-        if (req.url.path.contains('/messages')) {
-          return http.Response(
-            jsonEncode({'data': _historyRows()}),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }
-        return http.Response(
-          jsonEncode({
-            'session': {'id': _classicId, 'archived': false},
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }),
-    ),
-    testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-  ),
-);
-
 Widget _nextGenApp({
   required _NextGenBranchGateway gateway,
   required NgChatController chat,
@@ -358,16 +142,6 @@ Widget _nextGenApp({
     child: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
   ),
 );
-
-Future<void> _openClassicEditFlow(WidgetTester tester) async {
-  await tester.longPress(find.text('Keep this', findRichText: true));
-  await _settle(tester);
-  await tester.tap(find.text('Edit and resend'));
-  await _settle(tester);
-  await _typeEditedProbe(tester);
-  await tester.tap(find.byKey(const Key('edit-turn-send')));
-  await _settle(tester);
-}
 
 Future<void> _openNextGenEditFlow(WidgetTester tester) async {
   // NextGen's chat ListView uses reverse: true, so the earliest stored user
@@ -390,78 +164,6 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.textInput, null);
-  });
-
-  testWidgets('Classic: edit confirm appears on later turns; cancel sends '
-      'nothing; confirm sends one truncating submit', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final backend = FakeHistoryBackend(profile: 'field-work');
-    addTearDown(backend.close);
-    final client = _RecordingDesktopClient(backend.owner);
-    final normal = NormalGatewayApplicationSession(
-      connection: backend.connection,
-      scope: 'history-branch-confirm-classic',
-      client: client,
-      resume: ({required localSessionId, required storedSessionId}) async =>
-          const ResumedGatewaySession(runtimeSessionId: _runtimeId),
-      history: (_) async => _historyRows(),
-    );
-    final controller = _OwnerController(normal);
-    addTearDown(controller.close);
-    await normal.ready;
-
-    await tester.pumpWidget(
-      _classicApp(backend: backend, client: client, controller: controller),
-    );
-    await _settle(tester);
-
-    // Rows render.
-    expect(find.text('Noted', findRichText: true), findsOneWidget);
-    expect(find.text('Another question', findRichText: true), findsOneWidget);
-
-    // Edit the FIRST user turn: later user turns would be archived.
-    await _openClassicEditFlow(tester);
-
-    // The destructive-cut confirm appears.
-    expect(
-      find.byKey(const Key('restore-turn-confirm')),
-      findsOneWidget,
-      reason: 'confirm must appear when later user turns would be archived',
-    );
-
-    // Cancel: nothing sent.
-    await tester.tap(find.byKey(const Key('restore-turn-cancel')));
-    await _settle(tester);
-    expect(client.submits, isEmpty, reason: 'cancel must send nothing');
-    expect(client.interrupts, isEmpty);
-
-    // Edit again and confirm this time.
-    await _openClassicEditFlow(tester);
-    await tester.tap(find.byKey(const Key('restore-turn-confirm')));
-    await _settle(tester);
-
-    expect(find.byKey(const Key('restore-turn-confirm')), findsNothing);
-    expect(
-      client.interrupts,
-      hasLength(1),
-      reason: 'the live turn must be interrupted before the truncation',
-    );
-    expect(
-      client.submits,
-      hasLength(1),
-      reason: 'confirm must send exactly one prompt.submit',
-    );
-    final submit = client.submits.single;
-    expect(submit['text'], 'Edited probe');
-    final params = submit['extraParams'] as Map<String, Object?>;
-    expect(params['confirm_truncate'], isTrue);
-    expect(params['truncate_before_row_id'], 7);
-    expect(params['confirm_deep_truncate'], isTrue);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await controller.close();
-    await tester.pump();
   });
 
   testWidgets('NextGen: edit confirm appears on later turns; cancel sends '
@@ -551,71 +253,6 @@ void main() {
     expect(params['confirm_deep_truncate'], isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('Classic: narrow pane (<480 px) keeps history in More chat '
-      'tools', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 900);
-    addTearDown(tester.view.reset);
-
-    final backend = FakeHistoryBackend(profile: 'field-work');
-    addTearDown(backend.close);
-    final client = _RecordingDesktopClient(backend.owner);
-    final normal = NormalGatewayApplicationSession(
-      connection: backend.connection,
-      scope: 'history-narrow-classic',
-      client: client,
-      resume: ({required localSessionId, required storedSessionId}) async =>
-          const ResumedGatewaySession(runtimeSessionId: _runtimeId),
-      history: (_) async => _historyRows(),
-    );
-    final controller = _OwnerController(normal);
-    addTearDown(controller.close);
-
-    await tester.pumpWidget(
-      _classicApp(backend: backend, client: client, controller: controller),
-    );
-    await _settle(tester);
-
-    expect(find.byKey(const ValueKey('session-history')), findsNothing);
-    expect(find.byKey(const ValueKey('chat-tools-menu')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('chat-tools-menu')));
-    await _settle(tester);
-    await tester.tap(find.text('Session history'));
-    await _settle(tester);
-
-    expect(
-      find.byKey(const ValueKey('history-refresh')),
-      findsOneWidget,
-      reason: 'the history page must open from the narrow-pane menu',
-    );
-
-    // Select saved row 7: Cancel sends no branch mutation; Continue sends one.
-    await tester.tap(find.byKey(const ValueKey('history-message-7')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('history-branch')));
-    await _settle(tester);
-    expect(find.byKey(const ValueKey('history-confirm')), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await _settle(tester);
-    expect(backend.mutations, isEmpty);
-
-    await tester.tap(find.byKey(const ValueKey('history-branch')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('history-confirm')));
-    await _settle(tester);
-    expect(backend.mutations, hasLength(1));
-    expect(backend.mutations.single['operation'], 'branch');
-    expect(
-      (backend.mutations.single['payload'] as Map)['through_message_id'],
-      7,
-    );
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await controller.close();
-    await tester.pump();
   });
 
   testWidgets('NextGen: narrow pane (<480 px) keeps history in More chat '

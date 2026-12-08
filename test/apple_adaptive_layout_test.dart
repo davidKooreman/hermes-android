@@ -7,15 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
-import 'package:hermes_android/core/screens/workspace_sessions_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/utils/adaptive_layout.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/utils/platform_capabilities.dart';
 import 'package:hermes_android/core/widgets/desktop_shortcuts.dart';
-import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
 import 'package:hermes_android/nextgen/ui/main_page.dart';
@@ -115,72 +110,6 @@ void main() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       expect(isApplePlatform, isFalse);
       expect(supportsAndroidBackgroundWork, isTrue);
-    });
-  });
-
-  group('Classic adaptive shell', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
-
-    Future<void> pumpWorkspace(WidgetTester tester, Size size) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceScreen(
-            connection: SavedConnection(
-              id: 'adaptive',
-              label: 'Ares',
-              host: 'example.invalid',
-              port: 8642,
-              apiKey: 'test',
-            ),
-            sessionsLoader: () async => [
-              Session(
-                id: 'chat-1',
-                title: 'Wide chat',
-                source: 'gateway',
-                model: 'test',
-                messageCount: 1,
-                isActive: false,
-                preview: '',
-                startedAt: 1,
-                lastActive: 1,
-                endedAt: 1,
-              ),
-            ],
-            turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('phone width keeps the bottom NavigationBar', (tester) async {
-      await pumpWorkspace(tester, const Size(400, 800));
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byType(NavigationRail), findsNothing);
-    });
-
-    testWidgets('wide window is list+detail and keeps the list mounted', (
-      tester,
-    ) async {
-      await pumpWorkspace(tester, const Size(1000, 800));
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.text('Wide chat'), findsOneWidget);
-      // No chat selected yet: the detail pane is an empty placeholder.
-      expect(find.byType(ChatScreen), findsNothing);
-
-      await tester.tap(find.text('Wide chat').last);
-      await tester.pumpAndSettle();
-
-      // Both panes are alive: the list keeps filters/scroll while the chat is
-      // shown inline rather than pushed as a route.
-      expect(find.byType(ChatScreen), findsOneWidget);
-      expect(find.byType(WorkspaceSessionsScreen), findsOneWidget);
     });
   });
 

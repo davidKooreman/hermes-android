@@ -42,6 +42,7 @@ import 'history_rows.dart';
 import 'nextgen_gateway.dart';
 import 'session_control.dart';
 import 'slash_exec.dart';
+import 'phone_tool_requests.dart';
 import '../nextgen_l10n.dart';
 
 /// The gateway outcome for a per-chat model pick.
@@ -493,6 +494,22 @@ class NgInputRequest {
     final p = request.params;
     String s(String key) => p[key]?.toString() ?? '';
     switch (request.method) {
+      case 'client.tool':
+        if (s('toolset') != PhoneToolRequestBroker.toolset) return null;
+        final rawArgs = p['args'];
+        final args = <String, Object?>{
+          if (rawArgs is Map)
+            for (final e in rawArgs.entries)
+              if (e.key != '_timeout_ms') e.key.toString(): e.value,
+        };
+        return NgInputRequest._(
+          request,
+          kind: NgRequestKind.approval,
+          title: ngL.ng_phone_use_approval_title,
+          body: PhoneToolRequestBroker.describe(s('tool'), args),
+          command: 'phone_${s('tool')}',
+          choices: const ['once', 'deny'],
+        );
       case 'approval':
         final offered = _strings(p['choices']);
         final choices = <String>{'once'};
@@ -652,6 +669,7 @@ class NgUsage {
   final double? cost;
   final int? contextUsed;
   final int? contextMax;
+  final int? contextPercent;
   final int calls;
   final double? cacheHitPct;
   final double? avgTps;
@@ -665,6 +683,7 @@ class NgUsage {
     this.cost,
     this.contextUsed,
     this.contextMax,
+    this.contextPercent,
     this.calls = 0,
     this.cacheHitPct,
     this.avgTps,
@@ -674,25 +693,30 @@ class NgUsage {
 
   static int _i(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 
+  static int? _nonNegativeInt(Object? v) {
+    if (v is! num || !v.isFinite) return null;
+    final rounded = v.round();
+    return rounded >= 0 ? rounded : null;
+  }
+
   static NgUsage? parse(Object? raw) {
     if (raw is! Map) return null;
     final cost = raw['estimated_cost_usd'] ?? raw['cost_usd'] ?? raw['cost'];
+    final used = _nonNegativeInt(raw['context_used'] ?? raw['context_tokens']);
+    final rawMax = _nonNegativeInt(raw['context_max'] ?? raw['context_length']);
+    final max = rawMax != null && rawMax > 0 ? rawMax : null;
+    final percent = raw.containsKey('context_percent')
+        ? _nonNegativeInt(raw['context_percent'])
+        : null;
     return NgUsage(
       input: _i(raw['input_tokens'] ?? raw['input']),
       output: _i(raw['output_tokens'] ?? raw['output']),
       reasoning: _i(raw['reasoning_tokens'] ?? raw['reasoning']),
       cacheRead: _i(raw['cache_read_tokens'] ?? raw['cache_read']),
       cost: cost is num ? cost.toDouble() : double.tryParse('$cost'),
-      contextUsed: raw['context_used'] is num
-          ? (raw['context_used'] as num).toInt()
-          : raw['context_tokens'] is num
-          ? (raw['context_tokens'] as num).toInt()
-          : null,
-      contextMax: raw['context_max'] is num
-          ? (raw['context_max'] as num).toInt()
-          : raw['context_length'] is num
-          ? (raw['context_length'] as num).toInt()
-          : null,
+      contextUsed: used,
+      contextMax: max,
+      contextPercent: percent,
       calls: _i(raw['api_calls'] ?? raw['calls']),
       cacheHitPct:
           raw.containsKey('cache_hit_pct') && raw['cache_hit_pct'] is num
@@ -710,7 +734,7 @@ class NgUsage {
   }
 }
 
-class NgChatController extends ChangeNotifier {
+class NgChatController extends ChangeNotifier implements NgTrackedChat {
   NgChatController(
     this.gateway, {
     String? sessionId,
@@ -736,6 +760,7 @@ class NgChatController extends ChangeNotifier {
     // Answered on another device, withdrawn, or no longer open per the server.
     _subs.add(gateway.withdrawnRequests.listen(forgetRequest));
     SystemSleepGate.instance.addListener(_onSleepGate);
+    gateway.registerChat(this);
   }
 
   /// The computer slept or the session locked with this turn running: the
@@ -749,6 +774,7 @@ class NgChatController extends ChangeNotifier {
   }
 
   final NextGenGateway gateway;
+  @override
   final String draftKey;
 
   /// One-shot composer prefill (used by validated `hermes://` deep links).
@@ -819,6 +845,7 @@ class NgChatController extends ChangeNotifier {
   final AttachmentDraftService attachmentService;
 
   /// The stored session id (`/api/sessions`), null until the first send.
+  @override
   String? storedId;
 
   /// The live session id on the current socket.
@@ -833,7 +860,17 @@ class NgChatController extends ChangeNotifier {
   /// rows in their original order.
   String? editingLocalKey;
   bool _drainScheduled = false;
-  bool running = false;
+  bool _running = false;
+  @override
+  bool get running => _running;
+  set running(bool value) {
+    if (_running == value) return;
+    _running = value;
+    gateway.noteChatActivityChanged();
+  }
+
+  @override
+  bool get hasOpenRequest => request != null;
   bool loadingHistory = false;
 
   /// Earlier rows remain on the gateway; [loadOlder] fetches the next page.
@@ -981,8 +1018,8 @@ class NgChatController extends ChangeNotifier {
 
   bool _controlUnsupported = false;
 
-  final void Function(String storedId)? onCreated;
-  final void Function()? onTurnFinished;
+  void Function(String storedId)? onCreated;
+  void Function()? onTurnFinished;
 
   final List<StreamSubscription<dynamic>> _subs = [];
   int _seq = 0;
@@ -2490,6 +2527,7 @@ class NgChatController extends ChangeNotifier {
   void forgetRequest(String id) {
     if (request?.request.id != id) return;
     request = null;
+    gateway.noteChatActivityChanged();
     _changed();
   }
 
@@ -2497,9 +2535,14 @@ class NgChatController extends ChangeNotifier {
     if (_disposed) return;
     final id = req.sessionId;
     if (id == null || (id != runtimeId && id != storedId)) return;
+    if (PhoneToolRequestBroker.handles(req)) {
+      _acceptPhoneTool(req);
+      return;
+    }
     final parsed = NgInputRequest.parse(req);
     if (parsed == null) return;
     request = parsed;
+    gateway.noteChatActivityChanged();
     _changedNow();
   }
 
@@ -3729,11 +3772,85 @@ class NgChatController extends ChangeNotifier {
     final ok = current.request.raw.respond(result);
     gateway.forgetRequest(current.request.id);
     request = null;
+    gateway.noteChatActivityChanged();
     _changed();
     return ok;
   }
 
-  bool answerApproval(String choice) => _answer({'choice': choice});
+  bool answerApproval(String choice, {NgInputRequest? expected}) {
+    final current = request;
+    if (current != null && PhoneToolRequestBroker.handles(current.request)) {
+      return _answerPhoneTool(current, choice, expected);
+    }
+    if (expected != null && !identical(current, expected)) return false;
+    return _answer({'choice': choice});
+  }
+
+  // ── Phone use (client.tool) ──────────────────────────────────────────
+  // The broker owns policy/execution; this chat only proves ownership and
+  // shows the approval card (the same card and fences as a command approval).
+
+  void _acceptPhoneTool(NgServerRequest req) {
+    bool current() =>
+        !_disposed &&
+        draftOwnerCurrent &&
+        (req.sessionId == runtimeId || req.sessionId == storedId);
+    unawaited(
+      PhoneToolRequestBroker.instance.accept(
+        req,
+        PhoneToolOwner(
+          isCurrent: current,
+          isOpen: (r) => identical(gateway.openRequests[r.id]?.raw, r.raw),
+          present: (_) {
+            final parsed = NgInputRequest.parse(req);
+            if (parsed == null ||
+                !current() ||
+                !identical(gateway.openRequests[req.id]?.raw, req.raw)) {
+              return false;
+            }
+            request = parsed;
+            gateway.noteChatActivityChanged();
+            _changedNow();
+            return true;
+          },
+          withdraw: (requestId) {
+            if (_disposed) return;
+            if (request?.request.id == requestId) request = null;
+            gateway.noteChatActivityChanged();
+            _changed();
+          },
+          settled: gateway.forgetRequest,
+        ),
+      ),
+    );
+  }
+
+  bool _answerPhoneTool(
+    NgInputRequest current,
+    String choice,
+    NgInputRequest? expected,
+  ) {
+    if (_disposed ||
+        !draftOwnerCurrent ||
+        current.kind != NgRequestKind.approval ||
+        (expected != null && !identical(current, expected)) ||
+        !identical(
+          gateway.openRequests[current.request.id]?.raw,
+          current.request.raw,
+        )) {
+      return false;
+    }
+    request = null;
+    unawaited(
+      PhoneToolRequestBroker.instance.decide(
+        current.request.id,
+        allow: choice == 'once',
+      ),
+    );
+    gateway.noteChatActivityChanged();
+    _changed();
+    return true;
+  }
 
   /// Answers this chat's waiting setup card [requestId] on the socket it
   /// arrived on. False when that card is no longer the one waiting here
@@ -3756,6 +3873,7 @@ class NgChatController extends ChangeNotifier {
     if (!current.request.raw.respond(result)) return SetupBeatSend.failed;
     gateway.forgetRequest(current.request.id);
     request = null;
+    gateway.noteChatActivityChanged();
     _changed();
     return SetupBeatSend.sent;
   }
@@ -4125,6 +4243,7 @@ class NgChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    gateway.unregisterChat(this);
     SystemSleepGate.instance.removeListener(_onSleepGate);
     SystemSleepGate.instance.releaseReconcile(this);
     for (final sub in _subs) {

@@ -6,25 +6,22 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hermes_android/core/capabilities/capability_pages.dart';
 import 'package:hermes_android/core/desktop/desktop_integration.dart';
 import 'package:hermes_android/core/desktop/desktop_os.dart';
 import 'package:hermes_android/core/desktop/quick_entry.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/screens/settings_screen.dart';
-import 'package:hermes_android/core/screens/workspace_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/keep_awake.dart';
 import 'package:hermes_android/core/services/shortcuts_store.dart';
-import 'package:hermes_android/core/utils/home_turn_signals.dart';
 import 'package:hermes_android/core/widgets/command_palette.dart';
 import 'package:hermes_android/core/widgets/desktop_shortcuts.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/main.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/capabilities_page.dart';
@@ -166,59 +163,6 @@ class _ShellGatewayFixture {
   Future<void> close() => server.close(force: true);
 }
 
-ApiClient _offlineClassicApiClient() => ApiClient(
-  baseUrl: 'http://offline.test:8642',
-  apiKey: 'fixture',
-  httpClient: MockClient((req) async {
-    if (req.url.path.contains('/sessions/')) {
-      return http.Response(
-        jsonEncode({
-          'session': {
-            'id': 's-alpha',
-            'title': 'Alpha Investigation',
-            'model': 'gpt-test',
-          },
-          'messages': <Object>[],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    }
-    return http.Response(
-      jsonEncode({'sessions': <Object>[], 'has_more': false}),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
-  }),
-);
-
-List<Session> _fixtureSessions() => [
-  Session(
-    id: 's-alpha',
-    title: 'Alpha Investigation',
-    source: 'desktop',
-    model: 'gpt-test',
-    messageCount: 2,
-    isActive: false,
-    preview: 'investigating',
-    startedAt: 1700000000,
-    lastActive: 1700000100,
-    endedAt: null,
-  ),
-  Session(
-    id: 's-beta',
-    title: 'Beta Notes',
-    source: 'desktop',
-    model: 'gpt-test',
-    messageCount: 1,
-    isActive: false,
-    preview: 'notes',
-    startedAt: 1700000050,
-    lastActive: 1700000060,
-    endedAt: null,
-  ),
-];
-
 /// A running desktop integration whose quick-entry window is a fake child.
 Future<DesktopIntegration> _quickEntryIntegration(
   List<FakeChildProcess> spawned,
@@ -291,296 +235,6 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
   });
-
-  group(
-    'Classic layout: command palette, shortcuts, narrow More chat tools, and deep links',
-    () {
-      testWidgets(
-        'Classic palette opens desktop quick entry; its hand-back opens the chosen chat with a prefill and never sends',
-        (tester) async {
-          tester.view.physicalSize = const Size(1200, 800);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.reset);
-          final spawned = <FakeChildProcess>[];
-          // Created outside the test clock so its own futures can complete
-          // inside runAsync at the end.
-          final integration = (await tester.runAsync(
-            () => _quickEntryIntegration(spawned),
-          ))!;
-          // Async teardown does not run microtasks under the fake clock;
-          // dispose in the body, and only the synchronous part on failure.
-          addTearDown(integration.quickEntry.dispose);
-          final openedSessions = <String>[];
-
-          await tester.pumpWidget(
-            MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: DesktopShortcuts(
-                forceEnabled: true,
-                store: ShortcutsStore(await SharedPreferences.getInstance()),
-                child: WorkspaceScreen(
-                  connection: SavedConnection(
-                    id: 'classic-hud',
-                    label: 'Classic Host',
-                    host: 'offline.test',
-                    port: 8642,
-                    apiKey: 'test-key',
-                  ),
-                  sessionsLoader: () async => _fixtureSessions(),
-                  turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-                  onOpenSession: (s) => openedSessions.add(s.id),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          await _openQuickEntryFromPalette(tester);
-          expect(spawned, hasLength(1));
-          final frame = QuickEntryLaunch.decode(
-            jsonDecode(spawned.single.stdinLines.single)
-                as Map<String, dynamic>,
-          );
-          expect(frame.chats.map((c) => c.id), ['s-alpha', 's-beta']);
-          expect(frame.chats.last.title, 'Beta Notes');
-
-          spawned.single.emit(quickEntryReady);
-          spawned.single.emit(
-            jsonEncode({'prefill': 'From the HUD', 'session': 's-beta'}),
-          );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(openedSessions, ['s-beta']);
-          expect(HermesDeepLinkService.shared.pendingLink.value, isNull);
-
-          // PROBE-4: a hand-back owned by another connection (the window
-          // was offered that connection's chats) is never opened here, even
-          // for a chat id this list also has.
-          HermesDeepLinkService.shared.handleRawLink(
-            'hermes://session/s-alpha?prefill=Not+for+this+connection',
-            owner: HermesLinkOwner(connectionId: 'another-connection'),
-          );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-          expect(openedSessions, ['s-beta']);
-          expect(
-            HermesDeepLinkService.shared.pendingLink.value?.owner?.connectionId,
-            'another-connection',
-          );
-          HermesDeepLinkService.shared.takePendingLink();
-          await tester.runAsync(integration.dispose);
-          expect(DesktopIntegration.current, isNull);
-        },
-      );
-
-      testWidgets(
-        'wide Classic WorkspaceScreen opens palette via shortcut and button, switches sessions by ID, and honors rebound/conflicted chords',
-        (tester) async {
-          tester.view.physicalSize = const Size(1200, 800);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.reset);
-
-          final prefs = await SharedPreferences.getInstance();
-          final store = ShortcutsStore(prefs);
-          final openedSessions = <String>[];
-
-          await tester.pumpWidget(
-            MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: DesktopShortcuts(
-                forceEnabled: true,
-                store: store,
-                child: WorkspaceScreen(
-                  connection: SavedConnection(
-                    id: 'classic-wide',
-                    label: 'Classic Host',
-                    host: 'offline.test',
-                    port: 8642,
-                    apiKey: 'fixture',
-                  ),
-                  sessionsLoader: () async => _fixtureSessions(),
-                  turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-                  onOpenSession: (s) => openedSessions.add(s.id),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          // Default Ctrl+K mirror opens the dialog CommandPalette on desktop.
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-          await tester.pumpAndSettle();
-          expect(find.byType(CommandPalette), findsOneWidget);
-          expect(find.byType(Dialog), findsOneWidget);
-
-          // Filter by session ID and select.
-          await tester.enterText(
-            find.byKey(const Key('app-command-palette-query')),
-            's-beta',
-          );
-          await tester.pumpAndSettle();
-          final betaInPalette = find.descendant(
-            of: find.byType(CommandPalette),
-            matching: find.text('Beta Notes'),
-          );
-          expect(betaInPalette, findsOneWidget);
-          await tester.tap(betaInPalette);
-          await tester.pumpAndSettle();
-          expect(openedSessions, ['s-beta']);
-
-          // Rebind commandPalette to Ctrl+Shift+P -> live DesktopShortcuts updates.
-          await store.setChord(
-            ShortcutAction.commandPalette,
-            const KeyChord(
-              key: LogicalKeyboardKey.keyP,
-              ctrl: true,
-              shift: true,
-            ),
-          );
-          await tester.pump();
-
-          // Old Ctrl+K no longer opens the palette.
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-          await tester.pumpAndSettle();
-          expect(find.byType(CommandPalette), findsNothing);
-
-          // New Ctrl+Shift+P opens the palette.
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-          await tester.pumpAndSettle();
-          expect(find.byType(CommandPalette), findsOneWidget);
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pumpAndSettle();
-
-          // Conflict check: binding newChat to the SAME Ctrl+Shift+P chord causes
-          // both conflicting custom bindings to fall back to safe defaults.
-          await store.setChord(
-            ShortcutAction.newChat,
-            const KeyChord(
-              key: LogicalKeyboardKey.keyP,
-              ctrl: true,
-              shift: true,
-            ),
-          );
-          expect(store.conflicts(), isNotEmpty);
-          await tester.pump();
-
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-          await tester.pumpAndSettle();
-          expect(find.byType(CommandPalette), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'narrow Classic (<480 px) exposes App command palette in More chat tools and handles cold-start/install deep links without executing',
-        (tester) async {
-          tester.view.physicalSize = const Size(390, 844);
-          tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.reset);
-
-          // Queue cold-start session deep link with prefill BEFORE mounting WorkspaceScreen.
-          expect(
-            HermesDeepLinkService.shared.handleRawLink(
-              'hermes://session/s-alpha?prefill=Check+logs',
-            ),
-            isTrue,
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: WorkspaceScreen(
-                connection: SavedConnection(
-                  id: 'classic-narrow',
-                  label: 'Classic Phone',
-                  host: 'offline.test',
-                  port: 8642,
-                  apiKey: 'fixture',
-                ),
-                sessionsLoader: () async => _fixtureSessions(),
-                turnSignalsLoader: (_) async => HomeTurnSignals.empty,
-                testChatApiClientFactory: _offlineClassicApiClient,
-                testDashboardHttpClient: MockClient(
-                  (_) async => http.Response(
-                    jsonEncode({'sessions': <Object>[], 'total': 0}),
-                    200,
-                    headers: {'content-type': 'application/json'},
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          // Cold-start deep link opened ChatScreen for s-alpha and prefilled composer, NEVER sent.
-          expect(find.byType(ChatScreen), findsOneWidget);
-          final composer = tester.widget<TextField>(
-            find.byKey(const Key('chat-message-composer')),
-          );
-          expect(composer.controller?.text, 'Check logs');
-          expect(tester.takeException(), isNull);
-
-          // On <480 px, App command palette lives inside 'More chat tools'.
-          await tester.tap(find.byTooltip('More chat tools'));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
-          expect(find.text('App command palette'), findsOneWidget);
-          await tester.tap(find.text('App command palette'));
-          await tester.pumpAndSettle();
-
-          // Narrow command palette is a full-screen takeover, not a Dialog.
-          expect(find.byType(CommandPalette), findsOneWidget);
-          expect(find.byType(Dialog), findsNothing);
-          await tester.tap(find.byIcon(Icons.close));
-          await tester.pumpAndSettle();
-
-          // Pop back to WorkspaceScreen and verify hermes://launch & hermes://skill/install.
-          Navigator.of(tester.element(find.byType(ChatScreen))).pop();
-          await tester.pumpAndSettle();
-
-          HermesDeepLinkService.shared.handleRawLink('hermes://launch');
-          await tester.pumpAndSettle();
-          expect(HermesDeepLinkService.shared.launchCount, 1);
-          expect(find.byType(ChatScreen), findsNothing);
-
-          // Unknown session id does not open or fabricate a chat; surfaces notice.
-          HermesDeepLinkService.shared.handleRawLink(
-            'hermes://session/missing-session-99?prefill=ignored',
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(ChatScreen), findsNothing);
-          expect(
-            find.textContaining('Chat not found in the list'),
-            findsOneWidget,
-          );
-
-          HermesDeepLinkService.shared.handleRawLink(
-            'hermes://skill/install?identifier=demo-skill',
-          );
-          for (var i = 0; i < 10; i++) {
-            await tester.pump(const Duration(milliseconds: 50));
-          }
-          expect(find.byType(CapabilityAdminScreen), findsOneWidget);
-        },
-      );
-    },
-  );
 
   group(
     'NextGen layout: command palette, shortcuts, narrow More chat tools, and deep links',
@@ -664,7 +318,6 @@ void main() {
             fixture,
             const Size(390, 844),
           );
-          final before = nextGenEnabled.value;
           expect(
             HermesDeepLinkService.shared.handleRawLink(
               'hermes://settings/appearance',
@@ -687,7 +340,6 @@ void main() {
             find.byKey(const ValueKey('settings-category-appearance')),
             findsOneWidget,
           );
-          expect(nextGenEnabled.value, before);
           expect(prefs.getBool(NextGenPreferences.enabledKey), isNull);
           expect(tester.takeException(), isNull);
           await unmountNextGen(tester, gateway);
@@ -1041,7 +693,6 @@ void main() {
           );
 
           final prefs = await SharedPreferences.getInstance();
-          await NextGenPreferences.setEnabled(prefs, false);
           final manager = ConnectionManager(prefs);
 
           await tester.pumpWidget(HermesApp(connManager: manager));
@@ -1054,9 +705,9 @@ void main() {
           await tester.pump();
           expect(powerCalls, isEmpty);
 
-          // Open Classic SettingsScreen and select 'While working'.
+          // Open SettingsScreen and select 'While working'.
           unawaited(
-            Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
+            Navigator.of(tester.element(find.byType(NextGenHome))).push<void>(
               MaterialPageRoute<void>(
                 builder: (_) => SettingsScreen(
                   connection: SavedConnection(

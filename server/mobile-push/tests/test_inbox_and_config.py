@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -192,3 +193,27 @@ def test_exceptions_never_log_endpoint_or_keys(env, caplog):
     env.runtime.sender = Broken()
     assert env.runtime.deliver_one()
     assert "PRIVATE" not in caplog.text and "subscription secret" not in caplog.text
+
+
+def test_worker_survives_operational_error_without_sqlite_errorcode(env, caplog):
+    """Only errors raised by the sqlite3 module carry sqlite_errorcode. A plain
+    OperationalError raised further up the stack must not turn into an AttributeError
+    inside the handler: that escapes Runtime.run and kills the worker thread, after
+    which the outbox never drains again."""
+    activate(env)
+    end(env)
+
+    attempts = []
+
+    def explode():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise sqlite3.OperationalError("no sqlite_errorcode attached")
+        env.runtime.stopping.set()
+        return False
+
+    env.runtime.deliver_one = explode
+    assert not hasattr(sqlite3.OperationalError("x"), "sqlite_errorcode")
+    env.runtime.run()
+    assert len(attempts) == 2, "worker stopped after a codeless OperationalError"
+    assert "mobile-push worker attempt failed" in caplog.text

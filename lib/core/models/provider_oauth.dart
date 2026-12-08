@@ -11,12 +11,14 @@ class OAuthProvider {
   final String flow;
   final bool loggedIn;
   final bool statusKnown;
+  final String? cliCommand;
   const OAuthProvider({
     required this.id,
     required this.name,
     required this.flow,
     this.loggedIn = false,
     this.statusKnown = false,
+    this.cliCommand,
   });
 
   static bool validId(String value) =>
@@ -34,12 +36,20 @@ class OAuthProvider {
       throw const FormatException('Invalid provider catalog');
     }
     final status = json['status'];
+    final cliCommand = json['cli_command'];
     return OAuthProvider(
       id: id,
       name: name,
       flow: flow,
       loggedIn: status is Map && status['logged_in'] == true,
       statusKnown: status is Map && status['logged_in'] is bool,
+      cliCommand:
+          cliCommand is String &&
+              cliCommand.isNotEmpty &&
+              cliCommand.length <= 512 &&
+              !cliCommand.contains(RegExp(r'[\x00-\x1f\x7f]'))
+          ? cliCommand
+          : null,
     );
   }
 
@@ -52,12 +62,17 @@ Uri? safeProviderOAuthUrl(String value) {
   // No whitespace/control-character normalization or non-HTTPS schemes.
   if (value.contains(RegExp(r'[\s\x00-\x1f\x7f\\]'))) return null;
   final uri = Uri.tryParse(value);
-  if (uri == null ||
-      uri.scheme != 'https' ||
+  if (uri == null) return null;
+  final loopback = const {
+    'localhost',
+    '127.0.0.1',
+    '::1',
+  }.contains(uri.host.toLowerCase());
+  if (uri.scheme != 'https' ||
       !uri.hasAuthority ||
       uri.host.isEmpty ||
       uri.userInfo.isNotEmpty ||
-      (uri.hasPort && uri.port != 443) ||
+      (uri.hasPort && uri.port != 443 && !loopback) ||
       uri.hasFragment) {
     return null;
   }

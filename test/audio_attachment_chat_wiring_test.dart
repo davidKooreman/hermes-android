@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/composer/os_intake.dart';
 import 'package:hermes_android/core/models/attachment_draft.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/attachment_draft_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/remote_files_client.dart';
@@ -26,7 +25,6 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/audio_preview_fixture.dart';
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 SavedConnection _connection() => SavedConnection(
@@ -116,8 +114,7 @@ class _Files extends Fake implements RemoteFilesDataSource {
 
 Future<void> _pump(
   WidgetTester tester,
-  AudioFixture audio,
-  bool nextgen, {
+  AudioFixture audio, {
   required _Drafts drafts,
   List<Map<String, dynamic>> rows = const [],
   _Files? files,
@@ -154,75 +151,48 @@ Future<void> _pump(
     }
     return http.Response('{}', 200);
   });
-  Widget home;
-  if (nextgen) {
-    final gateway = _Gateway(
-      DashboardClient(
-        host: 'audio.fixture',
-        proxied: true,
-        httpClient: client,
-        deploymentToken: 'fixture-deployment-only',
-      ),
-    );
-    final chat =
-        NgChatController(
-            gateway,
-            sessionId: 'audio-chat',
-            attachmentService: drafts,
-          )
-          ..runtimeId = 'runtime-audio'
-          ..debugApplyHistory(rows);
-    onChat?.call(chat);
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    home = NgScope(
-      connManager: ConnectionManager(prefs),
-      gateway: gateway,
-      connections: [gateway.connection],
-      switchTo: (_) async {},
-      addGateway: () async {},
-      signOut: (_) async {},
-      reload: () async {},
-      signInAgain: () async {},
-      child: Scaffold(
-        body: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
-      ),
-    );
-    addTearDown(() => expect(gateway.calls, isNot(contains('prompt.submit'))));
-    addTearDown(() => expect(gateway.calls, isNot(contains('file.attach'))));
-  } else {
-    home = ChatScreen(
-      connection: _connection(),
-      session: const Session(
-        id: 'audio-chat',
-        title: 'Audio',
-        model: 'fixture',
-        source: 'desktop',
-        messageCount: 2,
-        isActive: false,
-        preview: '',
-        startedAt: 1,
-      ),
-      testApiClient: ApiClient(
-        baseUrl: 'http://audio.fixture',
-        apiKey: 'synthetic',
-        httpClient: client,
-      ),
-      testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      testAttachmentDraftService: drafts,
-      testMediaFilesClient: files == null ? null : (_) => files,
-    );
-  }
+  final gateway = _Gateway(
+    DashboardClient(
+      host: 'audio.fixture',
+      proxied: true,
+      httpClient: client,
+      deploymentToken: 'fixture-deployment-only',
+    ),
+  );
+  final chat =
+      NgChatController(
+          gateway,
+          sessionId: 'audio-chat',
+          attachmentService: drafts,
+        )
+        ..runtimeId = 'runtime-audio'
+        ..debugApplyHistory(rows);
+  onChat?.call(chat);
+  addTearDown(() {
+    chat.dispose();
+    gateway.dispose();
+  });
+  final home = NgScope(
+    connManager: ConnectionManager(prefs),
+    gateway: gateway,
+    connections: [gateway.connection],
+    switchTo: (_) async {},
+    addGateway: () async {},
+    signOut: (_) async {},
+    reload: () async {},
+    signInAgain: () async {},
+    child: Scaffold(
+      body: NgChatView(chat: chat, onOpenSidebar: () {}, onNewChat: () {}),
+    ),
+  );
+  addTearDown(() => expect(gateway.calls, isNot(contains('prompt.submit'))));
+  addTearDown(() => expect(gateway.calls, isNot(contains('file.attach'))));
   await tester.pumpWidget(
     audio.wrap(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: nextgen
-            ? nextGenTheme(Brightness.dark, NextGenLook.instance)
-            : null,
+        theme: nextGenTheme(Brightness.dark, NextGenLook.instance),
         home: home,
       ),
     ),
@@ -242,7 +212,6 @@ void main() {
       await _pump(
         tester,
         audio,
-        true,
         drafts: _Drafts(),
         files: files,
         onChat: (value) => chat = value,
@@ -303,7 +272,6 @@ void main() {
       await _pump(
         tester,
         audio,
-        true,
         drafts: _Drafts(),
         files: _Files(),
         onChat: (value) => chat = value,
@@ -360,104 +328,88 @@ void main() {
     },
   );
 
-  for (final nextgen in [false, true]) {
-    final layout = nextgen ? 'NextGen' : 'Classic';
+  testWidgets(
+    'NextGen actual composer: picked audio preview preserves draft and removal releases player',
+    (tester) async {
+      final audio = AudioFixture();
+      final drafts = _Drafts();
+      await _pump(tester, audio, drafts: drafts);
+      final field = find.byKey(const ValueKey('ng-composer-field'));
+      await tester.enterText(field, 'Keep this unsent text');
+      tester.widget<OsFileDropTarget>(find.byType(OsFileDropTarget)).onFiles([
+        const OsIntakeFile('/picked/clip.wav'),
+      ]);
+      await pumpChatUpdates(tester);
+      expect(drafts.prepares, 1);
+      expect(find.byType(AttachmentAudioPreview), findsOneWidget);
+      expect(audio.players, isEmpty);
+      await tester.tap(find.byKey(const Key('attachment-audio-play-pause')));
+      await tester.pumpAndSettle();
+      expect(audio.players.single.plays, 1);
+      expect(audio.store.reads, ['/private/cache/picked-1.bin']);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'Keep this unsent text',
+      );
+      tester.widget<InputChip>(find.byType(InputChip)).onDeleted!();
+      await tester.pumpAndSettle();
+      expect(find.byType(AttachmentAudioPreview), findsNothing);
+      expect(drafts.removes, 1);
+      expect(audio.players.single.disposals, 1);
+      expect(audio.store.files.single.closes, 1);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'Keep this unsent text',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+  for (final user in [true, false]) {
     testWidgets(
-      '$layout actual composer: picked audio preview preserves draft and removal releases player',
+      'NextGen ${user ? "user attachment" : "assistant delivery"} actual history wires authenticated file playback',
       (tester) async {
         final audio = AudioFixture();
-        final drafts = _Drafts();
-        await _pump(tester, audio, nextgen, drafts: drafts);
-        final field = find.byKey(
-          nextgen
-              ? const ValueKey('ng-composer-field')
-              : const Key('chat-message-composer'),
+        final files = _Files();
+        await _pump(
+          tester,
+          audio,
+          drafts: _Drafts(),
+          files: files,
+          rows: [
+            {
+              'id': 1,
+              'role': 'user',
+              'content': user
+                  ? 'Listen\n@file:/gateway/clip.wav'
+                  : 'Make audio',
+            },
+            {
+              'id': 2,
+              'role': 'assistant',
+              'content': user ? 'Acknowledged' : 'MEDIA:/gateway/clip.wav',
+              'finish_reason': 'stop',
+            },
+          ],
         );
-        await tester.enterText(field, 'Keep this unsent text');
-        tester.widget<OsFileDropTarget>(find.byType(OsFileDropTarget)).onFiles([
-          const OsIntakeFile('/picked/clip.wav'),
-        ]);
-        await pumpChatUpdates(tester);
-        expect(drafts.prepares, 1);
+        expect(find.byType(MediaArtifactCard), findsOneWidget);
         expect(find.byType(AttachmentAudioPreview), findsOneWidget);
+        expect(files.paths, isEmpty);
         expect(audio.players, isEmpty);
         await tester.tap(find.byKey(const Key('attachment-audio-play-pause')));
-        await tester.pumpAndSettle();
+        // The bounded HTTP stream joins root-zone cancellation before the
+        // player can initialize; global animation idle alone cannot join it.
+        await pumpChatUpdates(tester);
+        expect(files.paths, ['/gateway/clip.wav']);
         expect(audio.players.single.plays, 1);
-        expect(audio.store.reads, ['/private/cache/picked-1.bin']);
-        expect(
-          tester.widget<TextField>(field).controller!.text,
-          'Keep this unsent text',
-        );
-        if (nextgen) {
-          tester.widget<InputChip>(find.byType(InputChip)).onDeleted!();
-        } else {
-          await tester.tap(find.byTooltip('Remove attachment'));
-        }
+        await tester.tap(find.byKey(const Key('attachment-audio-play-pause')));
         await tester.pumpAndSettle();
-        expect(find.byType(AttachmentAudioPreview), findsNothing);
-        expect(drafts.removes, 1);
-        expect(audio.players.single.disposals, 1);
-        expect(audio.store.files.single.closes, 1);
-        expect(
-          tester.widget<TextField>(field).controller!.text,
-          'Keep this unsent text',
-        );
+        expect(audio.players.single.pauses, 1);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
+        expect(audio.players.single.disposals, 1);
+        expect(tester.takeException(), isNull);
       },
     );
-    for (final user in [true, false]) {
-      testWidgets(
-        '$layout ${user ? "user attachment" : "assistant delivery"} actual history wires authenticated file playback',
-        (tester) async {
-          final audio = AudioFixture();
-          final files = _Files();
-          await _pump(
-            tester,
-            audio,
-            nextgen,
-            drafts: _Drafts(),
-            files: files,
-            rows: [
-              {
-                'id': 1,
-                'role': 'user',
-                'content': user
-                    ? 'Listen\n@file:/gateway/clip.wav'
-                    : 'Make audio',
-              },
-              {
-                'id': 2,
-                'role': 'assistant',
-                'content': user ? 'Acknowledged' : 'MEDIA:/gateway/clip.wav',
-                'finish_reason': 'stop',
-              },
-            ],
-          );
-          expect(find.byType(MediaArtifactCard), findsOneWidget);
-          expect(find.byType(AttachmentAudioPreview), findsOneWidget);
-          expect(files.paths, isEmpty);
-          expect(audio.players, isEmpty);
-          await tester.tap(
-            find.byKey(const Key('attachment-audio-play-pause')),
-          );
-          // The bounded HTTP stream joins root-zone cancellation before the
-          // player can initialize; global animation idle alone cannot join it.
-          await pumpChatUpdates(tester);
-          expect(files.paths, ['/gateway/clip.wav']);
-          expect(audio.players.single.plays, 1);
-          await tester.tap(
-            find.byKey(const Key('attachment-audio-play-pause')),
-          );
-          await tester.pumpAndSettle();
-          expect(audio.players.single.pauses, 1);
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
-          expect(audio.players.single.disposals, 1);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
   }
 }

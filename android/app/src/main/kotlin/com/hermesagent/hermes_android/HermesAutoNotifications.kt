@@ -15,7 +15,7 @@ import androidx.core.app.RemoteInput
 import org.json.JSONObject
 import java.util.UUID
 
-/** Notification/reply-only Android Auto integration. Tokens contain no credentials.
+/** Phone conversations, with Android Auto extensions only outside Play. Tokens contain no credentials.
  * Action text and provenance use the existing Keystore-sealed native store.
  * No Activity, microphone, TTS, boot listener, sticky service or raw network client. */
 internal object HermesAutoNotifications {
@@ -94,7 +94,8 @@ internal object HermesAutoNotifications {
         MobilePushStore.write(c, state) // write authority BEFORE exposing PendingIntents
         val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
         fun action(kind: String, flags: Int) = PendingIntent.getBroadcast(c, 0,
-            Intent(c, AutoMessageReceiver::class.java).setAction(kind).setData(Uri.parse("ares-auto://action/$token")),
+            Intent(c, if (BuildConfig.PLAY_BUILD) PhoneMessageReceiver::class.java else AutoMessageReceiver::class.java)
+                .setAction(kind).setData(Uri.parse("ares-auto://action/$token")),
             PendingIntent.FLAG_UPDATE_CURRENT or flags)
         val replyLabel = (args["replyLabel"] as? String) ?: "Reply"
         val readLabel = (args["readLabel"] as? String) ?: "Mark as read"
@@ -122,13 +123,18 @@ internal object HermesAutoNotifications {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
         val readAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, readLabel, read)
             .setShowsUserInterface(false).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).build()
-        val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares").addMessage(body)
-            .setReadPendingIntent(read).setReplyAction(reply, remote).setLatestTimestamp(System.currentTimeMillis()).build()
-        manager(c).notify(id, NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_mobile_push)
+        val notification = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_mobile_push)
             .setContentTitle(title).setContentText(chunks.first()).setStyle(style).setContentIntent(open)
             .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).addAction(replyAction).addAction(readAction)
-            .extend(NotificationCompat.CarExtender().setUnreadConversation(car)).build())
+        // Play keeps ordinary phone conversations/actions, never car extensions.
+        if (!BuildConfig.PLAY_BUILD) {
+            val car = NotificationCompat.CarExtender.UnreadConversation.Builder("Ares")
+                .apply { chunks.forEach { addMessage(it) } }
+                .setReadPendingIntent(read).setReplyAction(reply, remote).setLatestTimestamp(System.currentTimeMillis()).build()
+            notification.extend(NotificationCompat.CarExtender().setUnreadConversation(car))
+        }
+        manager(c).notify(id, notification.build())
         true
     }
 
@@ -322,9 +328,13 @@ internal object HermesAutoNotifications {
     }
 }
 
-/** Broadcast delivery never launches the phone UI or blindly starts a Flutter isolate.
- * A live app drains immediately; after process death, a sealed pending action waits
+/** Play-only phone component; identical sealed reply/read validation.
+ * Never launches the UI or starts a Flutter isolate. A sealed pending action waits
  * for ordinary foreground startup, subject to the same expiry/revocation checks. */
+class PhoneMessageReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) { runCatching { HermesAutoNotifications.receive(context, intent) } }
+}
+
 class AutoMessageReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) { runCatching { HermesAutoNotifications.receive(context, intent) } }
 }

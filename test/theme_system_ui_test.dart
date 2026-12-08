@@ -10,6 +10,7 @@ import 'package:hermes_android/core/utils/media_tags.dart';
 import 'package:hermes_android/core/widgets/media_artifact_card.dart';
 import 'package:hermes_android/core/widgets/hermes_system_ui.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:image/image.dart' as image;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +27,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets(
-    'all palettes keep app status bars and OS-compatible navigation bars readable',
+    'all NextGen accents keep app status bars and OS-compatible navigation bars readable',
     (tester) async {
       final prefs = await SharedPreferences.getInstance();
       final key = GlobalKey<HermesAppState>();
@@ -35,30 +36,33 @@ void main() {
       );
       await tester.pumpAndSettle();
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      for (final palette in HermesPalette.values) {
+      addTearDown(() async {
+        await NextGenPreferences.setAccent(prefs, NgAccent.blue);
+        await NextGenPreferences.setThemeMode(prefs, ThemeMode.system);
+      });
+      for (final accent in NgAccent.values) {
         for (final brightness in Brightness.values) {
           tester.platformDispatcher.platformBrightnessTestValue =
               brightness == Brightness.dark
               ? Brightness.light
               : Brightness.dark;
-          await key.currentState!.setThemePalette(palette);
-          await key.currentState!.setThemeMode(
+          await NextGenPreferences.setAccent(prefs, accent);
+          await NextGenPreferences.setThemeMode(
+            prefs,
             brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
           );
           await tester.pumpAndSettle();
-          final tokens = HermesTokens.of(
-            tester.element(find.text('No connections')),
-          );
+          final element = tester.element(find.text('Welcome to Ares'));
+          final tokens = HermesTokens.of(element);
           final style = SystemChrome.latestStyle!;
           final expectedIcons = brightness == Brightness.dark
               ? Brightness.light
               : Brightness.dark;
-          expect(tokens.palette, palette);
           expect(tokens.brightness, brightness);
           final nativeBrightness = tester.platformDispatcher.platformBrightness;
           final navigationScheme = hermesTheme(
             nativeBrightness,
-            palette: palette,
+            palette: tokens.palette,
           ).colorScheme;
           expect(style.systemNavigationBarColor, navigationScheme.surface);
           expect(
@@ -139,8 +143,10 @@ void main() {
     'fullscreen media overrides light app bars then restores them on close',
     (tester) async {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('theme_mode', 'light');
-      await prefs.setString('theme_palette', 'purple');
+      await NextGenPreferences.setThemeMode(prefs, ThemeMode.light);
+      addTearDown(
+        () => NextGenPreferences.setThemeMode(prefs, ThemeMode.system),
+      );
       final key = GlobalKey<HermesAppState>();
       await tester.pumpWidget(
         HermesApp(key: key, connManager: ConnectionManager(prefs)),
@@ -197,7 +203,9 @@ void main() {
         SystemChrome.latestStyle!.systemNavigationBarColor,
         hermesTheme(
           Brightness.light,
-          palette: HermesPalette.purple,
+          palette: HermesTokens.of(
+            tester.element(find.byType(Navigator).first),
+          ).palette,
         ).colorScheme.surface,
       );
       expect(tester.takeException(), isNull);

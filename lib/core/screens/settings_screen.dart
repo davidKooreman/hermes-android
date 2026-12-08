@@ -6,8 +6,6 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../parked_automotive.dart';
 import '../settings/settings_browser.dart';
-import '../services/theme_preference.dart';
-import 'model_management_screen.dart';
 import 'model_picker_settings_screen.dart';
 import '../services/app_licenses.dart';
 import '../utils/platform_capabilities.dart';
@@ -20,28 +18,18 @@ import '../services/config_backup_service.dart';
 import '../services/connection_manager.dart';
 import '../services/auto_speak_replies.dart';
 import '../services/barge_in_preference.dart';
-import '../services/desktop_gateway_client.dart';
-import '../services/gateway_wake_word.dart';
-import '../services/gpt_live_conversation.dart';
-import '../services/voice_live_mode.dart';
-import '../widgets/gateway_wake_controls.dart';
-import '../widgets/voice_live_controls.dart';
-import '../services/hands_free_preference.dart';
 import '../services/notification_prefs.dart';
 import '../widgets/background_work_settings.dart';
 import '../services/turn_notification_service.dart';
 import '../widgets/config_backup_card.dart';
 import '../widgets/mobile_push_settings.dart';
-import '../widgets/chat_density_settings_card.dart';
 import '../widgets/text_size_settings_card.dart';
 import '../widgets/keep_awake_settings_card.dart';
 import '../widgets/desktop_shortcuts.dart' show desktopShortcutsAvailable;
 import '../widgets/keyboard_shortcuts_settings_card.dart';
-import '../widgets/theme_palette_picker.dart';
 import '../theme/hermes_theme.dart';
 import '../presentation/presentation_settings.dart';
 import '../../main.dart';
-import '../../nextgen/nextgen_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../services/legal_links.dart';
 import '../desktop/desktop_integration_card.dart';
@@ -53,7 +41,6 @@ class SettingsScreen extends StatefulWidget {
   final SavedConnection connection;
   final DashboardClient? dashboardClient;
   final ConnectionManager? connectionManager;
-  final SettingsMode mode;
   final List<SettingsItem> extraItems;
   final SettingsCategory? initialCategory;
   final String? initialTarget;
@@ -61,7 +48,6 @@ class SettingsScreen extends StatefulWidget {
     required this.connection,
     this.dashboardClient,
     this.connectionManager,
-    this.mode = SettingsMode.classic,
     this.extraItems = const [],
     this.initialCategory,
     this.initialTarget,
@@ -81,42 +67,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final prefs = _manager.prefs;
     final app = context.findAncestorStateOfType<HermesAppState>();
+    final extraIds = {for (final item in widget.extraItems) item.id};
     return SettingsBrowser(
       key: ValueKey((
-        widget.mode,
         widget.connection.id,
         widget.connection.gatewayProfile,
         widget.connection.baseUrl,
         widget.dashboardClient,
       )),
-      mode: widget.mode,
       initialCategory: widget.initialCategory,
       initialTarget: widget.initialTarget,
       items: [
         ...widget.extraItems.where(
           (item) => item.id != 'ng.connection.sign-out',
-        ),
-        SettingsItem(
-          id: 'interface.mode',
-          category: SettingsCategory.general,
-          title: (l) => l.nextgen_toggle,
-          summary: (l) => nextGenEnabled.value
-              ? l.setup_interface_nextgen
-              : l.setup_interface_classic,
-          builder: (_) => Card(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: nextGenEnabled,
-              builder: (context, enabled, _) => SwitchListTile(
-                key: const ValueKey('nextgen-toggle'),
-                secondary: const Icon(Icons.auto_awesome),
-                title: Text(context.l10n.nextgen_toggle),
-                subtitle: Text(context.l10n.nextgen_toggle_subtitle),
-                value: enabled,
-                onChanged: (value) =>
-                    NextGenPreferences.setEnabled(prefs, value),
-              ),
-            ),
-          ),
         ),
         SettingsItem(
           id: 'language',
@@ -164,22 +127,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
             ),
-          ),
-        ),
-        SettingsItem(
-          id: 'classic.theme',
-          category: SettingsCategory.appearance,
-          scope: SettingsScope.classic,
-          title: (l) => l.ng_theme,
-          summary: (l) =>
-              '${l.ng_theme}: ${switch (ThemePreferenceStore(prefs).readMode()) {
-                ThemeMode.light => l.ng_light,
-                ThemeMode.dark => l.ng_dark,
-                ThemeMode.system => l.ng_system,
-              }}',
-          builder: (_) => ThemeAppearanceSettings(
-            preferences: prefs,
-            onChanged: app?.refreshAppearancePreferences ?? () {},
           ),
         ),
         SettingsItem(
@@ -251,46 +198,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               '${l.appearance_chat_font} ${l.appearance_terminal_font} ${l.appearance_tour_direction_title} ${l.appearance_inline_embeds} ${l.appearance_pet_companion} ${l.appearance_radio} ${l.appearance_replay_tour}',
           builder: (_) => PresentationSettingsPanel(preferences: prefs),
         ),
-        SettingsItem(
-          id: 'classic.chat.density',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.chat_density,
-          builder: (_) => ChatDensitySettingsCard(preferences: prefs),
-        ),
-        SettingsItem(
-          id: 'classic.chat.verbose',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.verbose_mode,
-          builder: (_) => _VerboseToggle(),
-        ),
-        SettingsItem(
-          id: 'classic.session.sources',
-          category: SettingsCategory.chat,
-          scope: SettingsScope.classic,
-          title: (l) => l.session_sources,
-          builder: (_) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionHeader(context.l10n.session_sources),
-              _SessionSourcesFilter(connectionId: widget.connection.id),
-            ],
-          ),
-        ),
         if (!isParkedAutomotive) ...[
           SettingsItem(
             id: 'voice.reply',
             category: SettingsCategory.voice,
             title: (l) => l.voice,
             builder: (_) => _VoicePicker(),
-          ),
-          SettingsItem(
-            id: 'classic.voice.handsfree',
-            category: SettingsCategory.voice,
-            scope: SettingsScope.classic,
-            title: (l) => l.hands_free_settings_title,
-            builder: (_) => const _HandsFreeToggle(),
           ),
           SettingsItem(
             id: 'voice.auto-read',
@@ -304,23 +217,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: (l) => l.barge_in_title,
             builder: (_) => const _BargeInToggle(),
           ),
-          if (widget.mode == SettingsMode.classic)
-            SettingsItem(
-              id: 'voice.gateway',
-              category: SettingsCategory.voice,
-              title: (l) => l.wake_word_title,
-              builder: (_) => _ClassicWakeSettings(
-                key: ValueKey(
-                  '${widget.connection.id}-${widget.connection.gatewayProfile}',
-                ),
-                connection: widget.connection,
-                dashboardClient: widget.dashboardClient,
-              ),
-            ),
         ],
         if (!isParkedAutomotive &&
-            (supportsLocalNotifications ||
-                (widget.mode == SettingsMode.nextgen && isWindowsPlatform)))
+            (supportsLocalNotifications || isWindowsPlatform) &&
+            // NextGen supplies its own consolidated notifications page.
+            !extraIds.contains('ng.notifications'))
           SettingsItem(
             id: 'notifications',
             category: SettingsCategory.notifications,
@@ -363,7 +264,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             builder: (_) => const _NotificationSettings(),
           ),
         if (supportsAndroidBackgroundWork) ...[
-          if (supportsEmbeddedMobilePush && !isParkedAutomotive)
+          if (supportsEmbeddedMobilePush &&
+              !isParkedAutomotive &&
+              // Classic UnifiedPush hints; NextGen uses the connector relay.
+              !extraIds.contains('ng.notifications'))
             SettingsItem(
               id: 'notifications.push',
               category: SettingsCategory.notifications,
@@ -401,76 +305,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: (l) => l.keyboard_shortcuts_title,
             builder: (_) => KeyboardShortcutsSettingsCard(preferences: prefs),
           ),
-        SettingsItem(
-          id: 'connection.info',
-          category: SettingsCategory.connections,
-          title: (l) => l.connection_section,
-          summary: (_) => widget.connection.label,
-          builder: (context) => Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _infoRow(context.l10n.label, widget.connection.label),
-                  _infoRow(context.l10n.host, widget.connection.host),
-                  _infoRow(context.l10n.port, '${widget.connection.port}'),
-                  _infoRow(context.l10n.base_url, widget.connection.baseUrl),
-                ],
+        if (!extraIds.contains('ng.connection'))
+          SettingsItem(
+            id: 'connection.info',
+            category: SettingsCategory.connections,
+            title: (l) => l.connection_section,
+            summary: (_) => widget.connection.label,
+            builder: (context) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _infoRow(context.l10n.label, widget.connection.label),
+                    _infoRow(context.l10n.host, widget.connection.host),
+                    _infoRow(context.l10n.port, '${widget.connection.port}'),
+                    _infoRow(context.l10n.base_url, widget.connection.baseUrl),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (widget.mode == SettingsMode.classic)
+        if (!extraIds.contains('ng.models.picker'))
           SettingsItem(
-            id: 'models',
+            id: 'models.picker',
             category: SettingsCategory.connections,
-            title: (l) => l.ng_model_management,
+            title: (l) => l.model_picker_settings_title,
+            terms: (l) => l.model_picker_settings_subtitle,
             builder: (context) => Card(
               child: ListTile(
-                leading: const Icon(Icons.tune),
-                title: Text(context.l10n.ng_model_management),
-                subtitle: Text(
-                  context.l10n.ng_default_fallback_and_auxiliary_models,
-                ),
+                key: const ValueKey('model-picker-settings'),
+                leading: const Icon(Icons.visibility_outlined),
+                title: Text(context.l10n.model_picker_settings_title),
+                subtitle: Text(context.l10n.model_picker_settings_subtitle),
                 trailing: const Icon(Icons.chevron_right),
+                // Discovery starts only when the page opens, never here.
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ModelManagementScreen(
+                    builder: (_) => ModelPickerSettingsScreen(
                       connection: widget.connection,
+                      preferences: prefs,
                       dashboardClient: widget.dashboardClient,
+                      nextGen: true,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        SettingsItem(
-          id: 'models.picker',
-          category: SettingsCategory.connections,
-          scope: SettingsScope.classic,
-          title: (l) => l.model_picker_settings_title,
-          terms: (l) => l.model_picker_settings_subtitle,
-          builder: (context) => Card(
-            child: ListTile(
-              key: const ValueKey('model-picker-settings'),
-              leading: const Icon(Icons.visibility_outlined),
-              title: Text(context.l10n.model_picker_settings_title),
-              subtitle: Text(context.l10n.model_picker_settings_subtitle),
-              trailing: const Icon(Icons.chevron_right),
-              // Discovery starts only when the page opens, never here.
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ModelPickerSettingsScreen(
-                    connection: widget.connection,
-                    preferences: prefs,
-                    dashboardClient: widget.dashboardClient,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
         SettingsItem(
           id: 'provider.oauth',
           category: SettingsCategory.connections,
@@ -563,11 +445,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return result;
   }
 
-  Widget _buildSectionHeader(String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(title, style: Theme.of(context).textTheme.titleSmall),
-  );
-
   Widget _infoRow(String label, String value) {
     return Row(
       children: [
@@ -657,69 +534,6 @@ class _AboutCardState extends State<_AboutCard> {
   }
 }
 
-/// Toggle for verbose mode — shows tool calls, thinking, and message metadata in chat.
-class _VerboseToggle extends StatefulWidget {
-  @override
-  State<_VerboseToggle> createState() => _VerboseToggleState();
-}
-
-class _VerboseToggleState extends State<_VerboseToggle> {
-  bool _verbose = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _verbose = prefs.getBool('verbose_mode') ?? false);
-  }
-
-  Future<void> _set(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('verbose_mode', value);
-    if (mounted) setState(() => _verbose = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: SwitchListTile(
-        title: Text(context.l10n.verbose_mode),
-        subtitle: Text(
-          context.l10n.show_tool_calls_thinking_and_message_metadata,
-        ),
-        secondary: const Icon(Icons.terminal),
-        value: _verbose,
-        onChanged: _set,
-      ),
-    );
-  }
-}
-
-class _HandsFreeToggle extends StatelessWidget {
-  const _HandsFreeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: handsFreeEnabled,
-      builder: (context, enabled, _) => Card(
-        child: SwitchListTile(
-          secondary: const Icon(Icons.record_voice_over_outlined),
-          title: Text(context.l10n.hands_free_settings_title),
-          subtitle: Text(context.l10n.hands_free_settings_subtitle),
-          value: enabled,
-          onChanged: (on) => unawaited(HandsFreePreferenceStore.setEnabled(on)),
-        ),
-      ),
-    );
-  }
-}
-
 class _AutoSpeakToggle extends StatelessWidget {
   const _AutoSpeakToggle();
 
@@ -754,113 +568,6 @@ class _BargeInToggle extends StatelessWidget {
           subtitle: Text(context.l10n.barge_in_subtitle),
           value: enabled,
           onChanged: (on) => unawaited(BargeInPreferenceStore.setEnabled(on)),
-        ),
-      ),
-    );
-  }
-}
-
-/// Gateway-owned wake controls. Reuses the chat's controller when one exists
-/// so Settings never becomes a second owner of the microphone; otherwise a
-/// short-lived client connects on demand and is closed with the screen.
-class _ClassicWakeSettings extends StatefulWidget {
-  const _ClassicWakeSettings({
-    required this.connection,
-    this.dashboardClient,
-    super.key,
-  });
-
-  final SavedConnection connection;
-  final DashboardClient? dashboardClient;
-
-  @override
-  State<_ClassicWakeSettings> createState() => _ClassicWakeSettingsState();
-}
-
-class _ClassicWakeSettingsState extends State<_ClassicWakeSettings> {
-  DesktopGatewayClient? _ownedGateway;
-  GatewayWakeWordController? _controller;
-  VoiceLiveModeController? _voiceMode;
-  bool _ownsVoiceMode = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final connection = widget.connection;
-    final hasGateway =
-        (connection.desktopGatewayUrl?.trim().isNotEmpty ?? false) ||
-        connection.hasDashboardAuth;
-    if (!hasGateway) return;
-    _controller = GatewayWakeWordController.sharedForConnection(connection.id);
-    if (_controller == null) {
-      _ownedGateway = DesktopGatewayClient.fromConnection(connection);
-      _controller = _ownedGateway!.wakeWord;
-    }
-    _voiceMode = VoiceLiveModeController.sharedForConnection(
-      connection.id,
-      profile: connection.gatewayProfile,
-    );
-    if (_voiceMode == null) {
-      if (_ownedGateway != null && widget.dashboardClient == null) {
-        _voiceMode = _ownedGateway!.voiceLiveMode;
-      } else {
-        _ownsVoiceMode = true;
-        _voiceMode = VoiceLiveModeController(
-          connectionId: connection.id,
-          profile: connection.gatewayProfile,
-          transport: widget.dashboardClient != null
-              ? GptLiveGatewayTransport.fromDashboard(
-                  widget.dashboardClient!,
-                  profile: connection.gatewayProfile,
-                )
-              : GptLiveGatewayTransport(
-                  connection,
-                  profile: connection.gatewayProfile,
-                ),
-          rpc: _ownedGateway == null
-              ? null
-              : (method, params) => _ownedGateway!.call(method, params),
-          registerShared: false,
-        );
-      }
-    }
-    unawaited(_controller!.refreshStatus());
-    unawaited(_controller!.refreshClientInputDevices());
-    unawaited(_voiceMode!.refresh());
-  }
-
-  @override
-  void dispose() {
-    if (_ownsVoiceMode) _voiceMode?.dispose();
-    _ownedGateway?.close();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = _controller;
-    final voiceMode = _voiceMode;
-    if (controller == null && voiceMode == null) return const SizedBox.shrink();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (voiceMode != null)
-              ListenableBuilder(
-                listenable: voiceMode,
-                builder: (context, _) => voiceMode.hasStatus
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: VoiceEngineSettingsPanel(controller: voiceMode),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            if (controller != null)
-              GatewayWakeSettingsPanel(controller: controller),
-          ],
         ),
       ),
     );
@@ -1008,94 +715,6 @@ class _VoicePickerState extends State<_VoicePicker> {
       ),
       items: items,
       onChanged: _set,
-    );
-  }
-}
-
-/// Checkbox list of session sources. Unchecked sources are filtered
-/// client-side from the fetched session list by `Session.source`.
-class _SessionSourcesFilter extends StatefulWidget {
-  final String connectionId;
-  const _SessionSourcesFilter({required this.connectionId});
-
-  @override
-  State<_SessionSourcesFilter> createState() => _SessionSourcesFilterState();
-}
-
-class _SessionSourcesFilterState extends State<_SessionSourcesFilter> {
-  /// Known session source types. Hermes Gateway persists `session.source` for
-  /// every session. Sources not in this list are always shown (whitelisted).
-  Map<String, String> get _knownSources => {
-    'acp': context.l10n.autonomous_agents,
-    'api_server': context.l10n.external_api_clients,
-    'cli': context.l10n.command_line_chats,
-    'cron': context.l10n.scheduled_tasks,
-    'desktop': context.l10n.desktop_app,
-    'discord': context.l10n.discord_chats,
-    'gateway': context.l10n.gateway_api_access,
-    'mobile': context.l10n.phone_or_tablet,
-    'signal': context.l10n.signal_messages,
-    'slack': context.l10n.slack_chats,
-    'telegram': context.l10n.telegram_messages,
-    'tool': context.l10n.developer_tool_calls,
-    'tui': context.l10n.terminal_sessions,
-    'whatsapp': context.l10n.whatsapp_messages,
-  };
-
-  Set<String> _excluded = {};
-
-  String get _prefsKey => 'excluded_session_sources_${widget.connectionId}';
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _excluded = prefs.getStringList(_prefsKey)?.toSet() ?? {};
-    });
-  }
-
-  Future<void> _toggle(String source, bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      if (enabled) {
-        _excluded.remove(source);
-      } else {
-        _excluded.add(source);
-      }
-    });
-    await prefs.setStringList(_prefsKey, _excluded.toList());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Column(
-        children: _knownSources.entries.map((entry) {
-          final source = entry.key;
-          final label = entry.value;
-          final isVisible = !_excluded.contains(source);
-          return CheckboxListTile(
-            title: Text(label),
-            subtitle: Text(
-              source,
-              style: TextStyle(
-                fontSize: 12,
-                color: HermesTokens.of(context).muted,
-              ),
-            ),
-            value: isVisible,
-            onChanged: (val) => _toggle(source, val ?? true),
-            dense: true,
-            controlAffinity: ListTileControlAffinity.leading,
-          );
-        }).toList(),
-      ),
     );
   }
 }

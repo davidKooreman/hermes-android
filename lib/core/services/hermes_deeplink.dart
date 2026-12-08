@@ -15,6 +15,7 @@ library;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, immutable;
 import 'package:flutter/services.dart';
+import '../models/provider_browser_oauth.dart';
 
 /// Allowlisted deep-link routes.
 enum HermesDeepLinkKind { launch, open, settings, session, install, ignore }
@@ -388,6 +389,9 @@ class HermesDeepLinkService {
 
   final MethodChannel _channel;
   final ValueNotifier<HermesDeepLink?> pendingLink = ValueNotifier(null);
+
+  /// In-memory only. Authorization codes never enter navigation state, logs or preferences.
+  final ValueNotifier<String?> pendingOAuthReturn = ValueNotifier(null);
   String? _lastDiagnostic;
   int _launchCount = 0;
   bool _initialized = false;
@@ -429,6 +433,12 @@ class HermesDeepLinkService {
   /// (including `launch`), `false` when ignored. [owner] (in-process
   /// producers only) limits the link to that connection and profile.
   bool handleRawLink(String? raw, {HermesLinkOwner? owner}) {
+    final oauthReturn = parseProviderOAuthReturn(raw);
+    if (oauthReturn != null) {
+      _lastDiagnostic = 'oauth callback';
+      pendingOAuthReturn.value = raw;
+      return true;
+    }
     final parsed = parseHermesDeepLink(raw);
     if (parsed == null || parsed.isIgnored) {
       _lastDiagnostic = 'ignored';
@@ -449,16 +459,30 @@ class HermesDeepLinkService {
     return link;
   }
 
+  /// Consumes a callback only for the live host session it names. A callback for another
+  /// account/session remains queued for its own screen and is never submitted here.
+  String? takeProviderOAuthReturn(String sessionId) {
+    final raw = pendingOAuthReturn.value;
+    final parsed = parseProviderOAuthReturn(raw);
+    if (raw == null || parsed == null || parsed.sessionId != sessionId) {
+      return null;
+    }
+    pendingOAuthReturn.value = null;
+    return raw;
+  }
+
   /// Clears test state without disposing the shared notifier.
   void resetForTesting() {
     _initialized = false;
     _lastDiagnostic = null;
     _launchCount = 0;
     pendingLink.value = null;
+    pendingOAuthReturn.value = null;
   }
 
   void dispose() {
     _channel.setMethodCallHandler(null);
     pendingLink.dispose();
+    pendingOAuthReturn.dispose();
   }
 }

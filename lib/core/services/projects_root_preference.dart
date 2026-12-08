@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/connection.dart';
+import 'server_profile_switcher.dart';
 
 /// Why a typed Projects-root path was refused.
 ///
@@ -138,11 +139,12 @@ class ProjectsRootPreference {
     return ProjectsRootValidation.valid('/${segments.join('/')}');
   }
 
-  /// The storage identity for [connection].
+  /// The storage identity for [connection] and its selected server profile.
   ///
-  /// Saved connections are independent even when they target the same host
-  /// (for example different gateway profiles).
-  static String identityOf(SavedConnection connection) => connection.id;
+  /// Saved connections and server profiles are independent even when they
+  /// target the same host, because each Hermes profile has its own home dir.
+  static String identityOf(SavedConnection connection) =>
+      connectionProfileScopeKey(connection.id, connection.gatewayProfile);
 
   /// Namespaces keys by connection so identical hosts across profiles cannot
   /// collide, without writing gateway URLs into preference key names.

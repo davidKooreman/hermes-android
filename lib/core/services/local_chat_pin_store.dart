@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'connection_manager.dart';
+import 'server_profile_switcher.dart';
 
 /// Device-only pins saved by Hermes Android 3.2.4 and earlier.
 ///
@@ -69,9 +70,18 @@ class LocalChatPinStore {
     SharedPreferences preferences,
     String connectionId,
   ) async {
-    final key = '$keyPrefix$connectionId';
-    await _writes[key];
-    await preferences.remove(key);
+    final baseKey = '$keyPrefix$connectionId';
+    final profilePrefix =
+        '$keyPrefix${connectionProfileScopePrefix(connectionId)}';
+    final keys = <String>{
+      baseKey,
+      for (final key in preferences.getKeys())
+        if (key.startsWith(profilePrefix)) key,
+    };
+    for (final key in keys) {
+      await _writes[key];
+      await preferences.remove(key);
+    }
   }
 }
 

@@ -64,14 +64,21 @@ class SavedConnection {
   /// dashboard itself, and [desktopGatewayUrl] holds its full address.
   final bool singleLogin;
 
-  /// How a [singleLogin] connection signs in: `password`, `browser` or
-  /// `none` (an open dashboard). Null for classic connections.
+  /// Sign-in method value reserved for the native on-device Hermes runtime.
+  static const String localDeviceSignInMethod = 'local_device';
+
+  /// How a [singleLogin] connection signs in: `password`, `browser`, `token`,
+  /// `local_device`, or `none` (an open dashboard). Null for classic connections.
   final String? signInMethod;
 
   /// Explicit enrollment provenance. Older/imported unknown entries may be
   /// used for chat but are never implicitly eligible for a fleet update.
   final String? fleetKind;
   final bool fleetReconnect;
+
+  /// Non-secret on-device opt-in marker. Detailed settings and the auth key
+  /// remain in secure storage; backups deliberately restore this as false.
+  final bool tailnetEnabled;
 
   /// Operator-supplied, per-connection HTTP headers passed through to the
   /// gateway after validation. These never cross the plaintext
@@ -103,6 +110,7 @@ class SavedConnection {
     this.signInMethod,
     this.fleetKind,
     this.fleetReconnect = false,
+    this.tailnetEnabled = false,
     this.customHeaders = const <String, String>{},
     this.deploymentToken,
   });
@@ -112,6 +120,11 @@ class SavedConnection {
 
   /// Whether a browser (bearer-token) sign-in authenticates this connection.
   bool get usesBrowserSignIn => singleLogin && signInMethod == 'browser';
+
+  /// Whether this connection targets the native on-device Hermes runtime on
+  /// private loopback. Independent of ephemeral port or worker restarts.
+  bool get isLocalDevice =>
+      singleLogin && signInMethod == localDeviceSignInMethod;
 
   /// Whether the dashboard and its `/api/ws` socket can be authenticated:
   /// a proxy in front, stored dashboard credentials, a browser sign-in, or an
@@ -233,6 +246,7 @@ class SavedConnection {
       if (signInMethod != null) m['sign_in_method'] = signInMethod;
     }
     if (fleetReconnect) m['fleet_reconnect'] = true;
+    if (tailnetEnabled) m['tailnet_enabled'] = true;
     return m;
   }
 
@@ -269,6 +283,7 @@ class SavedConnection {
       signInMethod: nonEmpty(map['sign_in_method']),
       fleetKind: nonEmpty(map['fleet_kind']),
       fleetReconnect: map['fleet_reconnect'] == true,
+      tailnetEnabled: map['tailnet_enabled'] == true,
     );
   }
 
@@ -277,6 +292,7 @@ class SavedConnection {
   /// distinguish "leave unchanged" from "clear").
   SavedConnection copyWith({
     bool? fleetReconnect,
+    bool? tailnetEnabled,
     String? label,
     String? host,
     int? port,
@@ -342,6 +358,7 @@ class SavedConnection {
       signInMethod: signInMethod ?? this.signInMethod,
       fleetKind: fleetKind,
       fleetReconnect: fleetReconnect ?? this.fleetReconnect,
+      tailnetEnabled: tailnetEnabled ?? this.tailnetEnabled,
       customHeaders: clearCustomHeaders
           ? const <String, String>{}
           : (customHeaders ?? this.customHeaders),

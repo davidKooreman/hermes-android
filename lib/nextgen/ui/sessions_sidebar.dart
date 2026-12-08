@@ -6,15 +6,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/models/hermes_project.dart';
 import '../../core/models/session.dart';
 import '../../core/models/session_search_hit.dart';
 import '../../core/services/session_search_projection.dart';
 import '../../core/services/session_search_preferences.dart';
 import '../../core/widgets/session_search_mode_menu.dart';
 import '../../core/services/session_search_client.dart';
+import '../../core/services/composer_draft_store.dart';
 import '../../core/services/dashboard_api_client.dart';
+import '../../core/services/server_profile_switcher.dart';
 import '../../core/utils/session_sources.dart';
 import '../../core/widgets/copy_session_id.dart';
+import '../../core/widgets/new_chat_sheet.dart' show ProjectPickerSheet;
+import '../../core/widgets/server_profile_sheet.dart';
 import '../../core/widgets/session_organisation.dart';
 import '../data/seen_chats.dart';
 import '../theme/nextgen_theme.dart';
@@ -34,6 +40,7 @@ enum NgDestination {
   insights,
   capabilities,
   archived,
+  agents,
   more,
   settings,
 }
@@ -129,8 +136,12 @@ class NgSessionsModel extends ChangeNotifier {
   String? currentId;
 
   NgSeenStore? _seen;
-  NgSeenStore get seen =>
-      _seen ??= NgSeenStore(scope.prefs, scope.connection.id);
+  NgSeenStore get seen => _seen ??= NgSeenStore(
+    scope.prefs,
+    supportsServerProfileSwitching(scope.connection)
+        ? connectionProfileScopeKey(scope.connection.id, scope.gateway.profile)
+        : scope.connection.id,
+  );
 
   StreamSubscription<dynamic>? _changes;
   Timer? _changedDebounce;
@@ -630,6 +641,12 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           danger: false,
         ),
       (
+        value: 'moveToProject',
+        icon: Icons.folder_outlined,
+        label: context.l10n.move_to_project,
+        danger: false,
+      ),
+      (
         value: 'rename',
         icon: Icons.edit_outlined,
         label: ngL.ng_rename,
@@ -772,6 +789,34 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
           if (!currentOwner()) return;
           widget.model.replace(s.withPinned(pinned));
           await widget.model.refresh();
+        case 'moveToProject':
+          final scope = widget.model.scope;
+          final repo = scope.gateway.projects(scope.prefs).repository;
+          if (repo.current.projects.isEmpty) {
+            await repo.refresh();
+          }
+          if (!currentOwner()) return;
+          final activeProjects = repo.current.projects
+              .where((p) => !p.archived)
+              .toList();
+          if (activeProjects.isEmpty) {
+            if (mounted) ngToast(context, context.l10n.no_projects_yet);
+            return;
+          }
+          if (!mounted || !currentOwner()) return;
+          final picked = await showModalBottomSheet<HermesProject>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => ProjectPickerSheet(projects: activeProjects),
+          );
+          if (picked == null || !currentOwner()) return;
+          final reason = await repo.moveSessionToProject(
+            s.id,
+            picked.id,
+            storedSessionKey: scope.gateway.storedIdFor(s.id),
+          );
+          if (!mounted || !currentOwner()) return;
+          ngToast(context, reason ?? picked.name);
         case 'rename':
           final title = await ngPromptText(
             context,
@@ -799,7 +844,13 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
             body: ngL.ng_it_is_removed_from_the_gateway,
           );
           if (!ok || !currentOwner()) return;
+          final ownerGateway = widget.model.scope.gateway;
           await api.deleteSession(s.id);
+          await ComposerDraftStore.remove(
+            connectionId: ownerGateway.connection.id,
+            profile: ownerGateway.profile,
+            sessionId: s.id,
+          );
           if (!currentOwner()) return;
           widget.model.remove(s.id);
       }
@@ -1068,11 +1119,8 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
         ),
         Row(
           children: [
-            tile(
-              Icons.archive_outlined,
-              ngL.ng_archived,
-              NgDestination.archived,
-            ),
+            // Archived chats live under More; this slot opens the agents.
+            tile(Icons.smart_toy_outlined, ngL.ng_agents, NgDestination.agents),
             tile(Icons.apps, ngL.ng_more, NgDestination.more),
             tile(
               Icons.settings_outlined,
@@ -1308,43 +1356,44 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
       _ when state.isConnected => c.success,
       _ => c.warning,
     };
+    final canSwitchProfile = supportsServerProfileSwitching(scope.connection);
+    final activeProfile = scope.gateway.profile ?? ngL.ng_server_default;
     return Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: c.stroke)),
       ),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: InkWell(
+          if (canSwitchProfile) ...[
+            InkWell(
+              key: const ValueKey('ng-server-profile-button'),
               borderRadius: BorderRadius.circular(NgRadii.md),
-              onTap: () => _switcher(scope),
+              onTap: () => _pickServerProfile(scope),
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: tone,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                    Icon(Icons.layers_outlined, size: 16, color: c.accentText),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            scope.connection.label,
+                            ngL.server_profile_label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NgType.caption.copyWith(color: c.text3),
+                          ),
+                          Text(
+                            activeProfile,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: NgType.label.copyWith(color: c.text),
-                          ),
-                          Text(
-                            state.label,
-                            style: NgType.caption.copyWith(color: c.text3),
                           ),
                         ],
                       ),
@@ -1354,21 +1403,90 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 6),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: c.accent,
-              foregroundColor: c.onAccent,
-              shape: const StadiumBorder(),
-            ),
-            onPressed: widget.onNewChat,
-            icon: const Icon(Icons.edit_square, size: 18),
-            label: Text(ngL.ng_new_chat),
+            const SizedBox(height: 4),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('ng-gateway-switcher-button'),
+                  borderRadius: BorderRadius.circular(NgRadii.md),
+                  onTap: () => _switcher(scope),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: tone,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                scope.connection.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NgType.label.copyWith(color: c.text),
+                              ),
+                              Text(
+                                state.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NgType.caption.copyWith(color: c.text3),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.unfold_more, size: 18, color: c.text3),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                flex: 0,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.accent,
+                    foregroundColor: c.onAccent,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: widget.onNewChat,
+                  icon: const Icon(Icons.edit_square, size: 18),
+                  label: Text(ngL.ng_new_chat),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _pickServerProfile(NgScope scope) async {
+    final gateway = scope.gateway;
+    final selection = await showServerProfileSheet(
+      context,
+      connection: scope.connection,
+      dashboard: gateway.dashboard,
+      loadProfiles: scope.testProfileLoader,
+      useNextGenTheme: true,
+    );
+    if (selection == null || !mounted) return;
+    if (!identical(NgScope.of(context).gateway, gateway)) return;
+    try {
+      await scope.switchServerProfile?.call(selection.profile);
+    } catch (_) {
+      if (mounted) ngToast(context, ngL.server_profile_save_failed);
+    }
   }
 
   Future<void> _switcher(NgScope scope) async {
@@ -1376,41 +1494,45 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     final picked = await showNgSheet<String>(
       context,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  ngL.ng_gateways,
-                  style: NgType.title.copyWith(color: c.text),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    ngL.ng_gateways,
+                    style: NgType.title.copyWith(color: c.text),
+                  ),
                 ),
               ),
-            ),
-            for (final conn in scope.connections)
+              for (final conn in scope.connections)
+                ListTile(
+                  leading: Icon(
+                    conn.id == scope.connection.id
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: conn.id == scope.connection.id ? c.accent : c.text3,
+                  ),
+                  title: Text(conn.label),
+                  subtitle: Text(
+                    conn.singleLogin
+                        ? (conn.gatewayProfile != null
+                              ? '${conn.singleLoginUrl ?? conn.baseUrl} · ${conn.gatewayProfile}'
+                              : (conn.singleLoginUrl ?? conn.baseUrl))
+                        : ngL.ng_classic_connection(conn.baseUrl),
+                  ),
+                  onTap: () => Navigator.pop(context, conn.id),
+                ),
               ListTile(
-                leading: Icon(
-                  conn.id == scope.connection.id
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: conn.id == scope.connection.id ? c.accent : c.text3,
-                ),
-                title: Text(conn.label),
-                subtitle: Text(
-                  conn.singleLogin
-                      ? (conn.singleLoginUrl ?? conn.baseUrl)
-                      : ngL.ng_classic_connection(conn.baseUrl),
-                ),
-                onTap: () => Navigator.pop(context, conn.id),
+                leading: const Icon(Icons.add),
+                title: Text(ngL.ng_add_a_gateway),
+                onTap: () => Navigator.pop(context, '+'),
               ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text(ngL.ng_add_a_gateway),
-              onTap: () => Navigator.pop(context, '+'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

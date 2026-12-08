@@ -384,17 +384,29 @@ class DashboardApiClient extends ApiClient {
       );
     }
     final pageSize = limit.clamp(1, 100);
-    final data = await _getMap(
-      'sessions',
-      query: {
-        'limit': '$pageSize',
-        'offset': '$offset',
-        'order': 'recent',
-        'archived': 'exclude',
-        'exclude_sources': ?excludeSources,
-      },
-      timeout: timeout,
-    );
+    final Map<String, dynamic> data;
+    try {
+      data = await _getMap(
+        'sessions',
+        query: {
+          'limit': '$pageSize',
+          'offset': '$offset',
+          'order': 'recent',
+          'archived': 'exclude',
+          'exclude_sources': ?excludeSources,
+        },
+        timeout: timeout,
+      );
+    } on DashboardRequestException catch (e) {
+      // A brand-new HERMES_HOME (such as a fresh desktop Local Hermes install)
+      // has no state.db yet and replies 503 "Session store is not initialized"
+      // until the first chat creates it. Corrupt/busy 503s still propagate.
+      if (e.statusCode == 503 &&
+          e.message.startsWith('Session store is not initialized')) {
+        return const SessionListPage(sessions: [], hasMore: false);
+      }
+      rethrow;
+    }
     final rows = (data['sessions'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
         .map(Session.fromJson)

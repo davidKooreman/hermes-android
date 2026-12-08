@@ -1,6 +1,7 @@
 // Checks a gateway stage by stage, so a failure names its stage: the server
 // answering `/api/status`, the stored sign-in (`/api/auth/me`), and the live
 // chat connection (a WS ticket, the `/api/ws` upgrade and `gateway.ready`).
+import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -45,7 +46,9 @@ class ConnectionReport {
 
 String _fixFor(GatewayUrl url) {
   if (url.host.endsWith('.ts.net') || url.host.startsWith('100.')) {
-    return ngL.ng_check_that_tailscale_is_on_on;
+    return (isDesktopOs
+        ? ngL.ng_check_that_tailscale_is_on_on_desktop(desktopDeviceName)
+        : ngL.ng_check_that_tailscale_is_on_on);
   }
   if (url.isHttps) {
     return ngL.ng_check_the_address_and_that_the;

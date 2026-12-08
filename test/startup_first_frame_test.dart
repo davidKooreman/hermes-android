@@ -9,6 +9,7 @@ import 'package:hermes_android/core/services/android_launch_intent_service.dart'
 import 'package:hermes_android/core/services/android_share_intent_service.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/main.dart';
+import 'package:hermes_android/nextgen/nextgen_home.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _PendingCredentialStore implements CredentialStore {
@@ -112,15 +113,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HermesApp), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+    final home = tester.widget<NextGenHome>(find.byType(NextGenHome));
     expect(home.connManager.getConnections().single.apiKey, 'test-credential');
   });
 
   testWidgets(
     'share bridge PlatformException leaves startup usable after required hydration',
     (tester) async {
-      // Fresh installs open NextGen; this exercises Classic's HomeScreen.
-      SharedPreferences.setMockInitialValues({'nextgen_enabled': false});
+      SharedPreferences.setMockInitialValues({});
       final hydration = Completer<void>();
       var shareProbes = 0;
       messenger.setMockMethodCallHandler(shareChannel, (call) async {
@@ -151,7 +151,7 @@ void main() {
       expect(find.byType(HermesApp), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('Reset saved connections'), findsNothing);
-      final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+      final home = tester.widget<NextGenHome>(find.byType(NextGenHome));
       expect(home.launchIntents!.takePendingQuickChat(), isTrue);
       expect(home.shareIntents!.pendingShare.value, isNull);
       // Initial-share failure must not unregister the warm-share handler.
@@ -255,7 +255,7 @@ void main() {
         expect(find.byType(HermesApp), findsOneWidget);
         expect(
           tester
-              .widget<HomeScreen>(find.byType(HomeScreen))
+              .widget<NextGenHome>(find.byType(NextGenHome))
               .connManager
               .getConnections(),
           isEmpty,
@@ -271,8 +271,7 @@ void main() {
   testWidgets('cold-start intents are collected before Home mounts', (
     tester,
   ) async {
-    // Fresh installs open NextGen; this exercises Classic's HomeScreen.
-    SharedPreferences.setMockInitialValues({'nextgen_enabled': false});
+    SharedPreferences.setMockInitialValues({});
     final initialShare = Completer<String?>();
     messenger.setMockMethodCallHandler(
       shareChannel,
@@ -283,11 +282,11 @@ void main() {
     await tester.pumpWidget(const StartupApp());
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump();
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(NextGenHome), findsNothing);
     initialShare.complete('Shared draft');
     await tester.pumpAndSettle();
 
-    final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+    final home = tester.widget<NextGenHome>(find.byType(NextGenHome));
     expect(home.shareIntents?.pendingShare.value?.text, 'Shared draft');
     expect(home.launchIntents?.pendingQuickChat.value, isTrue);
   });

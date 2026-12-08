@@ -3,7 +3,6 @@
 // consent, R3 open-fence revisions). The probes are the re-check's own
 // inputs, kept as permanent tests. Only APIs that existed before each fix are
 // used, so every group shows red on the tree before its commit.
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
@@ -14,7 +13,6 @@ import 'package:hermes_android/core/render/artifact_library.dart';
 import 'package:hermes_android/core/render/plugin_slots.dart';
 import 'package:hermes_android/core/render/rich_blocks.dart';
 import 'package:hermes_android/core/render/rich_transcript.dart';
-import 'package:hermes_android/core/screens/chat_screen.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
@@ -25,10 +23,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/fake_voice_composer_adapter.dart';
 import 'support/pump_chat_updates.dart';
 
 /// Per call, on the re-check's inputs.
@@ -111,104 +107,6 @@ void _emit(
 ]) => gateway.debugEmit(
   StreamEvent(type: type, data: data ?? const {}, sessionId: runtime),
 );
-
-SavedConnection _classicConnection(String id) => SavedConnection(
-  id: id,
-  label: 'Fixture $id',
-  host: 'fixture.invalid',
-  port: 8642,
-  apiKey: 'fixture-key',
-);
-
-/// A Classic REST gateway: stored history plus one controllable SSE stream
-/// per prompt.
-class _Rest extends http.BaseClient {
-  _Rest(this.rows);
-
-  List<Map<String, dynamic>> rows;
-  final streams = <StreamController<List<int>>>[];
-  final prompts = <String>[];
-
-  http.StreamedResponse _json(Object body) => http.StreamedResponse(
-    Stream.value(utf8.encode(jsonEncode(body))),
-    200,
-    headers: {'content-type': 'application/json'},
-  );
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    final path = request.url.path;
-    if (request.method == 'POST' && path.endsWith('/v1/chat/completions')) {
-      final body =
-          jsonDecode(await request.finalize().bytesToString())
-              as Map<String, dynamic>;
-      final messages = (body['messages'] as List?) ?? const [];
-      prompts.add(
-        messages.isEmpty ? '' : '${(messages.last as Map)['content']}',
-      );
-      final stream = StreamController<List<int>>();
-      streams.add(stream);
-      return http.StreamedResponse(
-        stream.stream,
-        200,
-        headers: {'content-type': 'text/event-stream'},
-      );
-    }
-    if (request.method == 'GET' && path.endsWith('/messages')) {
-      final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
-      return _json({'data': offset == 0 ? rows : const []});
-    }
-    if (request.method == 'GET' && path.startsWith('/api/sessions/')) {
-      return _json({
-        'session': {'id': path.split('/').last, 'archived': false},
-      });
-    }
-    return http.StreamedResponse(Stream.value(utf8.encode('{}')), 404);
-  }
-
-  void delta(int i, String text) => streams[i].add(
-    utf8.encode(
-      'data: ${jsonEncode({
-        'choices': [
-          {
-            'delta': {'content': text},
-          },
-        ],
-      })}\n\n',
-    ),
-  );
-
-  void finish(int i) {
-    streams[i].add(utf8.encode('data: [DONE]\n\n'));
-    unawaited(streams[i].close());
-  }
-}
-
-Widget _classicChat(SavedConnection connection, String sessionId, _Rest rest) =>
-    MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: ChatScreen(
-        key: ValueKey('${connection.id}/$sessionId'),
-        connection: connection,
-        session: Session(
-          id: sessionId,
-          title: 'Chat $sessionId',
-          model: 'fixture',
-          source: 'api_server',
-          messageCount: rest.rows.length,
-          isActive: false,
-          preview: '',
-          startedAt: 1,
-        ),
-        testApiClient: ApiClient(
-          baseUrl: 'http://fixture.invalid',
-          apiKey: 'fixture-key',
-          httpClient: rest,
-        ),
-        testVoiceComposerAdapter: FakeVoiceComposerAdapter(),
-      ),
-    );
 
 /// True when some rendered span containing [needle] has a tap recogniser,
 /// as an ordinary Markdown link does.
@@ -649,32 +547,6 @@ void main() {
       expect(launched, [...providers, 'https://youtu.be/xyz']);
       await tester.pumpWidget(const SizedBox());
     });
-
-    testWidgets('Classic: each provider URL opens like any link', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final launched = _captureLaunches(tester);
-      await tester.pumpWidget(
-        _classicChat(
-          _classicConnection('cx'),
-          'chat-a',
-          _Rest([
-            {'id': 1, 'role': 'user', 'content': 'find'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
-        ),
-      );
-      await pumpChatUpdates(tester);
-      expectPlainLinks(tester);
-      for (final url in providers) {
-        await _tapLink(tester, url);
-      }
-      await _tapLink(tester, 'the clip');
-      await pumpChatUpdates(tester);
-      expect(launched, [...providers, 'https://youtu.be/xyz']);
-    });
   });
 
   group('R3 an open fence is its own latest revision', () {
@@ -768,75 +640,6 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     });
-
-    Future<_Rest> startClassic(WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 2400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final rest = _Rest([]);
-      await tester.pumpWidget(
-        _classicChat(_classicConnection('cx'), 'chat-a', rest),
-      );
-      await pumpChatUpdates(tester);
-      await tester.enterText(
-        find.byKey(const Key('chat-message-composer')),
-        'build',
-      );
-      await tester.tap(find.byKey(const Key('chat-send-message')));
-      await pumpChatUpdates(tester);
-      return rest;
-    }
-
-    testWidgets('W2n Classic: the streaming revision copies itself', (
-      tester,
-    ) async {
-      final copied = _captureClipboard(tester);
-      final rest = await startClassic(tester);
-      rest.delta(0, '${v1}v2:\n\n```html\n$head<p>BETA');
-      await pumpChatUpdates(tester);
-      expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
-      final cards = find.textContaining('Copy Board');
-      expect(await copyCard(tester, copied, cards.last), contains('BETA'));
-
-      const stored =
-          '${v1}v2:\n\n```html\n$head<p>BETA part</p><p>OMEGA END</p>'
-          '</body></html>\n```\n';
-      rest.delta(0, ' part</p><p>OMEGA END</p></body></html>\n```\n');
-      rest.rows = [
-        {'id': 1, 'role': 'user', 'content': 'build'},
-        {'id': 2, 'role': 'assistant', 'content': stored},
-      ];
-      rest.finish(0);
-      await pumpChatUpdates(tester);
-      await pumpChatUpdates(tester);
-      expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
-      expect(await copyCard(tester, copied, cards.last), contains('OMEGA END'));
-      expect(
-        await copyCard(tester, copied, cards.first),
-        allOf(contains('ALPHA'), isNot(contains('BETA'))),
-      );
-    });
-
-    testWidgets('W2u Classic: a reply cut off inside a fence copies its end', (
-      tester,
-    ) async {
-      final copied = _captureClipboard(tester);
-      final rest = await startClassic(tester);
-      const cut = '${v1}v2:\n\n```html\n$head<p>BETA FINAL</p></body></html>\n';
-      rest.delta(0, cut);
-      rest.rows = [
-        {'id': 1, 'role': 'user', 'content': 'build'},
-        {'id': 2, 'role': 'assistant', 'content': cut},
-      ];
-      rest.finish(0);
-      await pumpChatUpdates(tester);
-      await pumpChatUpdates(tester);
-      expect(labels(tester), ['Revision 1 of 2', 'Revision 2 of 2']);
-      final cards = find.textContaining('Copy Board');
-      expect(
-        await copyCard(tester, copied, cards.last),
-        allOf(contains('BETA FINAL'), isNot(contains('ALPHA'))),
-      );
-    });
   });
 
   group('Item 4 no preview chip ships without a working preview', () {
@@ -865,36 +668,6 @@ void main() {
         findsNothing,
       );
       await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Classic: a dev-server link stays a link, with no chip', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(900, 1400));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        _classicChat(
-          _classicConnection('cx'),
-          'chat-a',
-          _Rest([
-            {'id': 1, 'role': 'user', 'content': 'start it'},
-            {'id': 2, 'role': 'assistant', 'content': reply},
-          ]),
-        ),
-      );
-      await pumpChatUpdates(tester);
-      expect(_tappableLink(tester, 'the app'), isTrue);
-      expect(find.byType(InputChip), findsNothing);
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget.key is ValueKey<String> &&
-              (widget.key as ValueKey<String>).value.startsWith(
-                'preview-suggestion',
-              ),
-        ),
-        findsNothing,
-      );
     });
   });
 }

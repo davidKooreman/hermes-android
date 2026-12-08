@@ -102,7 +102,6 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'nextgen_last_session.demo': 'release',
     });
-    nextGenEnabled.value = true;
     nextGenOpenRequest.value = null;
     nextGenNotificationAnswer.value = null;
     pendingWindowsToastTarget = null;
@@ -111,7 +110,6 @@ void main() {
   tearDown(() {
     nextGenOpenRequest.value = null;
     HermesDeepLinkService.shared.pendingLink.value = null;
-    nextGenEnabled.value = false;
   });
 
   testWidgets('cold launch shows landing instead of reopening last chat', (
@@ -223,11 +221,24 @@ void main() {
   testWidgets('cold notification answer bypasses landing for its session', (
     t,
   ) async {
+    final conn = demoConnection();
+    final origin = NotificationApprovalAuthority.origin(conn);
+    final authority = NotificationApprovalAuthority.capture(
+      connection: conn,
+      accountBinding: origin['approvalAccount'],
+      originMutation: origin['approvalMutation'],
+      owner: Object(),
+      ownerIsCurrent: () => true,
+      refresh: () async => true,
+    )!;
     nextGenNotificationAnswer.value = (
       connectionId: 'demo',
+      profile: conn.gatewayProfile,
+      hasProfile: true,
       sessionId: 'release',
       requestId: 'approval-1',
       choice: 'once',
+      authority: authority,
     );
     await _app(t);
     expect(find.byType(NgBrandLanding), findsNothing);

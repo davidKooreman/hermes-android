@@ -158,8 +158,8 @@ void main() {
       String? sentAnswer;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayClarifyDialog(
               request: GatewayClarifyRequest.fromEventData({
@@ -194,8 +194,8 @@ void main() {
       String? sentAnswer;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayClarifyDialog(
               request: GatewayClarifyRequest.fromEventData({
@@ -227,8 +227,8 @@ void main() {
       String? sentAnswer;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayClarifyDialog(
               request: GatewayClarifyRequest.fromEventData({
@@ -251,8 +251,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: GatewayClarifyDialog(
               request: GatewayClarifyRequest.fromEventData({
