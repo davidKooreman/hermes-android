@@ -160,7 +160,7 @@ internal object HermesAutoNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
         val remote = RemoteInput.Builder("reply").setLabel("Voice reply").build()
         val replyAction = NotificationCompat.Action.Builder(android.R.drawable.ic_btn_speak_now, "Reply", reply)
-            .addRemoteInput(remote).setAllowGeneratedReplies(false)
+            .addRemoteInput(remote).setAllowGeneratedReplies(false).setShowsUserInterface(false)
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
         val title = "Quick chat"
         val body = "Tap or speak to start a new chat"

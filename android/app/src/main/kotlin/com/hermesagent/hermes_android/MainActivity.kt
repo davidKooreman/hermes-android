@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.RemoteInput
 import io.flutter.embedding.android.FlutterActivity
@@ -371,8 +372,11 @@ class MainActivity : FlutterActivity() {
     /** Android delivers RemoteInput reply text only via this API, never as a plain extra. */
     private fun extractVoiceReplyFromRemoteInput(intent: Intent?) {
         if (intent == null) return
-        val bundle = RemoteInput.getResultsFromIntent(intent) ?: return
-        val message = bundle.getCharSequence("reply")?.toString()
+        val bundle = RemoteInput.getResultsFromIntent(intent)
+        val message = bundle?.getCharSequence("reply")?.toString()
+        // Auto-diagnose: a car reply that never arrives is invisible without this.
+        Log.i("HermesAuto", "remoteInput action=${intent.action} results=${bundle != null} " +
+            "messageLen=${message?.length ?: 0} extras=${intent.extras?.keySet()?.joinToString() ?: "-"}")
         if (!message.isNullOrBlank()) intent.putExtra(voiceReplyExtra, message)
     }
 

@@ -699,38 +699,53 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     required Session session,
     required String message,
   }) async {
-    final gateway = DesktopGatewayClient.fromConnection(connection);
-    final buffer = StringBuffer();
-    final done = Completer<void>();
-    try {
-      await gateway.ensureSession(session.id);
-      await gateway.submitPrompt(
-        sessionId: session.id,
-        text: message,
-        onEvent: (event) {
-          if (event.type == 'message.delta') {
-            final token = event.data['text']?.toString() ?? '';
-            if (token.isNotEmpty) buffer.write(token);
-          } else if (event.type == 'message.complete') {
-            final complete =
-                event.data['rendered']?.toString() ??
-                event.data['text']?.toString() ??
-                '';
-            if (complete.isNotEmpty) {
-              buffer
-                ..clear()
-                ..write(complete);
+    // The gateway can drop the socket while a submit is in flight (seen as
+    // JsonRpcError(prompt.submit): Desktop gateway connection closed). One
+    // fresh retry recovers that without losing the spoken message.
+    Future<String> attempt() async {
+      final gateway = DesktopGatewayClient.fromConnection(connection);
+      final buffer = StringBuffer();
+      final done = Completer<void>();
+      try {
+        await gateway.ensureSession(session.id);
+        await gateway.submitPrompt(
+          sessionId: session.id,
+          text: message,
+          onEvent: (event) {
+            if (event.type == 'message.delta') {
+              final token = event.data['text']?.toString() ?? '';
+              if (token.isNotEmpty) buffer.write(token);
+            } else if (event.type == 'message.complete') {
+              final complete =
+                  event.data['rendered']?.toString() ??
+                  event.data['text']?.toString() ??
+                  '';
+              if (complete.isNotEmpty) {
+                buffer
+                  ..clear()
+                  ..write(complete);
+              }
+              if (!done.isCompleted) done.complete();
             }
-            if (!done.isCompleted) done.complete();
-          }
-        },
-        onSent: () {},
-      );
-      await done.future.timeout(
-        const Duration(minutes: 5),
-        onTimeout: () {},
-      );
-      final answer = buffer.toString().trim();
+          },
+          onSent: () {},
+        );
+        await done.future.timeout(
+          const Duration(minutes: 5),
+          onTimeout: () {},
+        );
+        return buffer.toString().trim();
+      } finally {
+        gateway.close();
+      }
+    }
+
+    try {
+      var answer = await attempt();
+      if (answer.isEmpty) {
+        debugPrint('[HermesAuto] headless send produced no answer, retrying once');
+        answer = await attempt();
+      }
       if (answer.isEmpty) {
         debugPrint('[HermesAuto] headless send produced no answer');
         return false;
@@ -753,8 +768,6 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('[HermesAuto] headless voice reply failed: $e');
       return false;
-    } finally {
-      gateway.close();
     }
   }
 
