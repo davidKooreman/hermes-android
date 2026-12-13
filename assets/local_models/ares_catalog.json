@@ -1,0 +1,439 @@
+{
+ "schema_version": 3,
+ "models": [
+  {
+   "id": "aeon-qwen3.8-27b",
+   "display_name": "AEON Qwen3.8 27B Uncensored",
+   "description": "AEON-7's uncensored Qwen3.8 27B with the DFlash2 drafter; sees images",
+   "repo": "mradermacher/Qwen3.8-27B-AEON-ULTIMATE-UNCENSORED-BF16-i1-GGUF",
+   "variants": [
+    {
+     "quant": "i1-Q4_K_M",
+     "files": [
+      {
+       "path": "Qwen3.8-27B-AEON-ULTIMATE-UNCENSORED-BF16.i1-Q4_K_M.gguf",
+       "size_bytes": 16810716064,
+       "revision": "3ed8d1219732c29e502b1702624032344c92f700"
+      }
+     ]
+    }
+   ],
+   "n_ctx_train": 262144,
+   "full_layers": 16,
+   "recurrent_layers": 48,
+   "per_layer_f16": 4096,
+   "n_vocab": 248320,
+   "architecture": "qwen35",
+   "mtp": true,
+   "mtp_draft_depth": 2,
+   "mmproj": {
+    "path": "mmproj-BF16.gguf",
+    "size_bytes": 931146432,
+    "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9",
+    "repo": "unsloth/Qwen3.8-27B-GGUF",
+    "local": "mmproj-Qwen3.8-27B-BF16.gguf"
+   },
+   "draft": {
+    "path": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf",
+    "size_bytes": 1143006816,
+    "revision": "2d9571f8ce46e151f61c6499c99dee6079e1d610",
+    "repo": "z-lab/Qwen3.8-27B-DFlash2-GGUF"
+   },
+   "draft_spec_type": "draft-dflash",
+   "draft_depth": 7,
+   "draft_min_engine": "b12969",
+   "min_engine": "b12969",
+   "sampling": {
+    "chat-template-kwargs": "{\"enable_thinking\":true,\"reasoning_effort\":\"medium\"}",
+    "temp": "0.6",
+    "top-p": "0.95",
+    "top-k": "20",
+    "min-p": "0.0",
+    "presence-penalty": "0.0",
+    "repeat-penalty": "1.0"
+   },
+   "reasoning_efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ],
+   "quality": 90,
+   "decode_fraction": 1.0
+  },
+  {
+   "id": "inkling-2-mini-uncensored",
+   "display_name": "Inkling 2 Mini Uncensored",
+   "description": "Thinking Machines' looped mixture-of-experts, uncensored; sees images",
+   "repo": "AtomicChat/Inkling-2-Mini-Uncensored-GGUF",
+   "variants": [
+    {
+     "quant": "AD-IQ4_XS",
+     "files": [
+      {
+       "path": "Inkling-2-Mini-Uncensored-AD-IQ4_XS.gguf",
+       "size_bytes": 15079901152,
+       "revision": "08c8d66f208fc48bb0d801cd5374e38fc691cfd3"
+      }
+     ]
+    }
+   ],
+   "n_ctx_train": 1048576,
+   "full_layers": 4,
+   "recurrent_layers": 0,
+   "swa_layers": 20,
+   "swa_window": 1024,
+   "per_layer_f16": 4096,
+   "moe": true,
+   "n_vocab": 201024,
+   "architecture": "inkling2_loop",
+   "mmproj": {
+    "path": "mmproj-Inkling-2-Mini-Uncensored-BF16.gguf",
+    "size_bytes": 641806048,
+    "revision": "08c8d66f208fc48bb0d801cd5374e38fc691cfd3"
+   },
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "0.7",
+    "top-k": "20"
+   },
+   "quality": 86,
+   "decode_fraction": 0.2
+  },
+  {
+   "id": "qwen4-35b-a3b-16gb",
+   "display_name": "Qwen4 35B-A3B (16 GB)",
+   "description": "Mixture-of-experts with engram memory in a 16 GB GPU build, with the DFlash2 drafter; sees images",
+   "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+   "variants": [
+    {
+     "quant": "UD-IQ2_M",
+     "files": [
+      {
+       "path": "UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
+       "size_bytes": 15092736096,
+       "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      },
+      {
+       "path": "UD-IQ2_M/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf",
+       "size_bytes": 11520258240,
+       "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+     ],
+     "lazy_bytes": 11520258048
+    }
+   ],
+   "n_ctx_train": 1048576,
+   "full_layers": 10,
+   "recurrent_layers": 30,
+   "per_layer_f16": 2560,
+   "window_compute_bytes": 15,
+   "moe": true,
+   "mtp": true,
+   "mtp_draft_depth": 2,
+   "n_vocab": 248320,
+   "architecture": "qwen4exp",
+   "mmproj": {
+    "path": "mmproj-BF16.gguf",
+    "size_bytes": 902822144,
+    "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+    "local": "mmproj-Qwen4-35B-A3B-BF16.gguf"
+   },
+   "draft": {
+    "path": "dflash2-Qwen4-35B-A3B-Q8_0.gguf",
+    "size_bytes": 431124512,
+    "revision": "90c21e219ee542ceaf02bb5e55adaf34688e7c56",
+    "repo": "foobarbif/Qwen4-35B-A3B-DFlash2-GGUF"
+   },
+   "draft_spec_type": "draft-dflash",
+   "draft_depth": 3,
+   "draft_min_engine": "b12969",
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "1.0",
+    "top-p": "0.95",
+    "top-k": "20",
+    "min-p": "0.0"
+   },
+   "reasoning_efforts": [
+    "low",
+    "high",
+    "xhigh"
+   ],
+   "reasoning_effort_overrides": {
+    "medium": "high"
+   },
+   "quality": 92,
+   "decode_fraction": 0.15
+  },
+  {
+   "id": "aeon-gemma-4-12b",
+   "display_name": "AEON Gemma 4 12B Abliterated",
+   "description": "AEON-7's abliterated Gemma 4 12B with its MTP drafter; sees images",
+   "repo": "mradermacher/Gemma-4-12B-it-AEON-Abliterated-K4-BF16-i1-GGUF",
+   "variants": [
+    {
+     "quant": "i1-Q4_K_M",
+     "files": [
+      {
+       "path": "Gemma-4-12B-it-AEON-Abliterated-K4-BF16.i1-Q4_K_M.gguf",
+       "size_bytes": 7381383840,
+       "revision": "d7934468a02bb84a2dcf87a3f75ff4c47525ac06"
+      }
+     ]
+    }
+   ],
+   "n_ctx_train": 131072,
+   "full_layers": 8,
+   "recurrent_layers": 0,
+   "swa_layers": 40,
+   "swa_window": 1024,
+   "per_layer_f16": 2048,
+   "n_vocab": 262144,
+   "architecture": "gemma4",
+   "mtp_draft_depth": 3,
+   "mmproj": {
+    "path": "mmproj-BF16.gguf",
+    "size_bytes": 175115840,
+    "revision": "fc034cfff751157913579611efad8462ac1be606",
+    "repo": "unsloth/gemma-4-12b-it-GGUF",
+    "local": "mmproj-gemma-4-12b-it-BF16.gguf"
+   },
+   "mtp_head": {
+    "path": "MTP/mtp-gemma-4-12b-it-Q8_0.gguf",
+    "size_bytes": 465109248,
+    "revision": "fc034cfff751157913579611efad8462ac1be606",
+    "repo": "unsloth/gemma-4-12b-it-GGUF",
+    "local": "mtp-gemma-4-12b-it-Q8_0.gguf"
+   },
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "1.0",
+    "top-p": "0.95",
+    "top-k": "64"
+   },
+   "quality": 72,
+   "decode_fraction": 1.0
+  },
+  {
+   "id": "gemma-4-e2b-qat",
+   "display_name": "Gemma 4 E2B (QAT + MTP)",
+   "description": "Google's QAT build of Gemma 4 E2B (4-bit) with its MTP drafter; sees images and uses tools",
+   "repo": "unsloth/gemma-4-E2B-it-qat-GGUF",
+   "variants": [
+    {
+     "quant": "qat-UD-Q4_K_XL",
+     "files": [
+      {
+       "path": "gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf",
+       "size_bytes": 2620370976,
+       "revision": "66a399f68ddd113b06dff02fca9523e55465d11d"
+      }
+     ]
+    }
+   ],
+   "n_ctx_train": 131072,
+   "full_layers": 7,
+   "recurrent_layers": 0,
+   "swa_layers": 28,
+   "swa_window": 512,
+   "per_layer_f16": 2048,
+   "n_vocab": 262144,
+   "architecture": "gemma4",
+   "mtp_draft_depth": 2,
+   "mmproj": {
+    "path": "mmproj-BF16.gguf",
+    "size_bytes": 986833728,
+    "revision": "66a399f68ddd113b06dff02fca9523e55465d11d",
+    "local": "mmproj-gemma-4-E2B-it-BF16.gguf"
+   },
+   "mtp_head": {
+    "path": "MTP/mtp-gemma-4-E2B-it-Q4_0.gguf",
+    "size_bytes": 59235648,
+    "revision": "66a399f68ddd113b06dff02fca9523e55465d11d",
+    "local": "mtp-gemma-4-E2B-it-Q4_0.gguf"
+   },
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "1.0",
+    "top-p": "0.95",
+    "top-k": "64"
+   },
+   "quality": 60,
+   "decode_fraction": 1.0
+  },
+  {
+   "id": "qwen3.8-flash-next-abliterated",
+   "display_name": "Qwen3.8 Flash Next Abliterated",
+   "description": "Frontier-scale mixture-of-experts, abliterated, with its MTP drafter; for 96 GB+ machines; sees images",
+   "repo": "SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF",
+   "variants": [
+    {
+     "quant": "GSQ-RCO-Q2_0",
+     "files": [
+      {
+       "path": "Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-Q2_0-00001-of-00002.gguf",
+       "size_bytes": 38021379872,
+       "revision": "90a3350cd800ec1fe0d1660a38414ad9e985782f"
+      },
+      {
+       "path": "Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-Q2_0-00002-of-00002.gguf",
+       "size_bytes": 28800138432,
+       "revision": "90a3350cd800ec1fe0d1660a38414ad9e985782f"
+      }
+     ],
+     "lazy_bytes": 28800138240
+    }
+   ],
+   "n_ctx_train": 262144,
+   "full_layers": 12,
+   "recurrent_layers": 36,
+   "per_layer_f16": 2048,
+   "moe": true,
+   "n_vocab": 248320,
+   "architecture": "qwen4exp",
+   "mtp_draft_depth": 3,
+   "mmproj": {
+    "path": "mmproj-Qwen3.8-Flash-Next-BF16.gguf",
+    "size_bytes": 907542944,
+    "revision": "90a3350cd800ec1fe0d1660a38414ad9e985782f",
+    "local": "mmproj-Qwen3.8-Flash-Next-SC117-BF16.gguf"
+   },
+   "mtp_head": {
+    "path": "mtp-Qwen3.8-Flash-Next-Q8_0.gguf",
+    "size_bytes": 4137429312,
+    "revision": "90a3350cd800ec1fe0d1660a38414ad9e985782f",
+    "local": "mtp-Qwen3.8-Flash-Next-SC117-Q8_0.gguf"
+   },
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "0.6",
+    "top-p": "0.95",
+    "top-k": "20",
+    "presence-penalty": "0.5",
+    "repeat-penalty": "1.0"
+   },
+   "reasoning_efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+   ],
+   "quality": 95,
+   "decode_fraction": 0.08
+  },
+  {
+   "id": "glm-5.3-flash-reap50",
+   "display_name": "GLM 5.3 Flash REAP",
+   "description": "GLM 5.3 Flash with half its experts pruned; for 96 GB+ machines; sees images",
+   "repo": "patrickbdevaney/GLM-5.3-Flash-REAP50-GGUF",
+   "variants": [
+    {
+     "quant": "REAP50-IQ3_M",
+     "files": [
+      {
+       "path": "GLM-5.3-Flash-REAP50-IQ3_M.gguf",
+       "size_bytes": 72132392352,
+       "revision": "b93b48cd4496e13fea8485ef35acf9f6d16eb3e7"
+      }
+     ]
+    }
+   ],
+   "n_ctx_train": 1048576,
+   "full_layers": 12,
+   "recurrent_layers": 34,
+   "per_layer_f16": 2048,
+   "moe": true,
+   "n_vocab": 154880,
+   "architecture": "glm5-next",
+   "mmproj": {
+    "path": "mmproj-GLM-5.3-Flash-REAP50-F16.gguf",
+    "size_bytes": 1128047424,
+    "revision": "b93b48cd4496e13fea8485ef35acf9f6d16eb3e7"
+   },
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "0.7",
+    "top-p": "0.95",
+    "top-k": "20"
+   },
+   "quality": 93,
+   "decode_fraction": 0.1
+  },
+  {
+   "id": "deepseek-v4.1-flash-1017",
+   "display_name": "DeepSeek V4.1 Flash",
+   "description": "Frontier-class mixture-of-experts; its Engram table stays on disk; for 128 GB+ machines; sees images",
+   "repo": "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF",
+   "variants": [
+    {
+     "quant": "GSQ-RCO-IQ1_M",
+     "files": [
+      {
+       "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf",
+       "size_bytes": 5780704,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+      },
+      {
+       "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00002-of-00006.gguf",
+       "size_bytes": 39340012896,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+      },
+      {
+       "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00003-of-00006.gguf",
+       "size_bytes": 38698805888,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+      },
+      {
+       "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00004-of-00006.gguf",
+       "size_bytes": 39707055008,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+      },
+      {
+       "path": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00005-of-00006.gguf",
+       "size_bytes": 2969539840,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+      },
+      {
+       "path": "DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
+       "size_bytes": 110595290816,
+       "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd",
+       "local": "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00006-of-00006.gguf"
+      }
+     ],
+     "lazy_bytes": 110595290400
+    }
+   ],
+   "n_ctx_train": 1048576,
+   "full_layers": 40,
+   "recurrent_layers": 0,
+   "per_layer_f16": 2048,
+   "swa_window": 128,
+   "moe": true,
+   "n_vocab": 129280,
+   "architecture": "deepseek41",
+   "mmproj": {
+    "path": "mmproj-DeepSeek-V4.1-Flash-1017-BF16.gguf",
+    "size_bytes": 972208096,
+    "revision": "65d53bc8be65123e255ff02f3ded958b6dbf54fd"
+   },
+   "draft": {
+    "path": "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+    "size_bytes": 7976914240,
+    "revision": "dfcee0ec8d6b874c6663eca0fc55d90ab32534c8",
+    "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF"
+   },
+   "draft_spec_type": "draft-dspark",
+   "draft_depth": 3,
+   "draft_min_engine": "b12969",
+   "min_engine": "b12969",
+   "sampling": {
+    "temp": "1.0",
+    "top-p": "0.95",
+    "min-p": "0.01"
+   },
+   "quality": 94,
+   "decode_fraction": 0.06
+  }
+ ]
+}

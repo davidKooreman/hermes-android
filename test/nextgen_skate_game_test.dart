@@ -32,15 +32,35 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.dark}) =>
     );
 
 /// Plays the way a careful player would: jump when something is close.
-bool _botSurvives(int seed, {double seconds = 90}) {
-  final model = SkateGameModel(random: math.Random(seed))..press();
+/// A player who times each jump as late as it can safely go: the board is
+/// just clearing the tallest obstacle when the first one reaches the skater.
+/// A pair closer than one jump is taken in one jump.
+bool _botSurvives(
+  int seed, {
+  double seconds = 150,
+  double field = 120,
+  SkateGameModel? into,
+}) {
+  final model = (into ?? SkateGameModel(random: math.Random(seed)))
+    ..fieldWidth = field
+    ..press();
   const dt = 1 / 60;
   for (var t = 0.0; t < seconds; t += dt) {
-    final near = model.obstacles.any((o) {
-      final gap = o.x - (SkateGameModel.skaterX + SkateGameModel.skaterWidth);
-      return gap > -2 && gap < model.speed * 0.12;
-    });
-    if (near) model.press();
+    final ahead =
+        model.obstacles
+            .where((o) => o.x + o.width > SkateGameModel.hitLeft)
+            .toList()
+          ..sort((a, b) => a.x.compareTo(b.x));
+    if (ahead.isNotEmpty && !model.airborne) {
+      final first = ahead.first;
+      final group = ahead
+          .where((o) => o.x - first.x < model.speed * SkateGameModel.airTime)
+          .toList();
+      final tallest = group.map((o) => o.height).reduce(math.max);
+      final lead =
+          model.speed * (SkateGameModel.riseTime(tallest) + 2 * dt) + 1;
+      if (first.x - SkateGameModel.hitRight <= lead) model.press();
+    }
     if (model.step(dt)) return false;
   }
   return true;
@@ -112,9 +132,70 @@ void main() {
     });
 
     test('every obstacle can be cleared at every speed', () {
-      for (var seed = 0; seed < 25; seed++) {
-        expect(_botSurvives(seed), isTrue, reason: 'seed $seed');
+      for (final field in [100.0, 120.0, 170.0]) {
+        for (var seed = 0; seed < 40; seed++) {
+          expect(
+            _botSurvives(seed, field: field),
+            isTrue,
+            reason: 'seed $seed, field $field',
+          );
+        }
       }
+    });
+
+    test('it gets harder: faster, wider spacing and later close pairs', () {
+      final model = SkateGameModel(random: math.Random(7));
+      // Watch where obstacles appear while a perfect player rides on.
+      final early = <double>[], late = <double>[];
+      var pairsEarly = 0, pairsLate = 0;
+      var spawned = <SkateObstacle>{};
+      model
+        ..fieldWidth = 120
+        ..press();
+      const dt = 1 / 60;
+      double? lastHead;
+      for (var t = 0.0; t < 150; t += dt) {
+        final ahead =
+            model.obstacles
+                .where((o) => o.x + o.width > SkateGameModel.hitLeft)
+                .toList()
+              ..sort((a, b) => a.x.compareTo(b.x));
+        if (ahead.isNotEmpty && !model.airborne) {
+          final first = ahead.first;
+          final group = ahead
+              .where(
+                (o) => o.x - first.x < model.speed * SkateGameModel.airTime,
+              )
+              .toList();
+          final tallest = group.map((o) => o.height).reduce(math.max);
+          final lead =
+              model.speed * (SkateGameModel.riseTime(tallest) + 2 * dt) + 1;
+          if (first.x - SkateGameModel.hitRight <= lead) model.press();
+        }
+        final before = model.distance;
+        expect(model.step(dt), isFalse, reason: 'crashed at ${t}s');
+        final fresh = model.obstacles.where((o) => !spawned.contains(o));
+        final news = fresh.toList();
+        if (news.isNotEmpty) {
+          final head = model.distance;
+          final hard = model.difficulty > .6;
+          if (lastHead != null) (hard ? late : early).add(head - lastHead);
+          lastHead = head;
+          if (news.length > 1) {
+            if (model.difficulty < .25) pairsEarly++;
+            if (hard) pairsLate++;
+          }
+          spawned = {...spawned, ...news};
+        }
+        expect(model.distance, greaterThan(before));
+      }
+      expect(model.speed, SkateGameModel.topSpeed);
+      expect(model.speed, greaterThan(SkateGameModel.startSpeed * 2.5));
+      expect(pairsEarly, 0, reason: 'no pairs while it is still easy');
+      expect(pairsLate, greaterThan(3), reason: 'close pairs later on');
+      double spreadOf(List<double> gaps) =>
+          gaps.reduce(math.max) / gaps.reduce(math.min);
+      expect(spreadOf(late), greaterThan(spreadOf(early)));
     });
 
     test('obstacle sprites are rectangular', () {

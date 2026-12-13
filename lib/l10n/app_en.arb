@@ -2226,6 +2226,74 @@
   "ng_thinking_2": "Thinking",
   "ng_wheel_providers_hint": "Swipe sideways · Tap a provider",
   "ng_wheel_models_hint": "Swipe sideways · Tap a model to select",
+  "ng_highlight_replies": "Highlight chats with replies",
+  "ng_highlight_replies_hint": "Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.",
+  "ng_bubbles_title": "Agent bubbles",
+  "ng_bubbles_subtitle": "Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.",
+  "ng_bubbles_none_pinned": "No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.",
+  "ng_bubbles_pinned_count": "Pinned bubbles ({count}/{max})",
+  "@ng_bubbles_pinned_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_bubbles_android_allowed": "Android Bubbles are allowed for Ares.",
+  "ng_bubbles_android_allow": "Allow Bubbles in Android notification settings so pinned agents can float over other apps.",
+  "ng_bubbles_android_settings": "Bubble settings",
+  "ng_bubbles_hide": "Hide bubbles",
+  "ng_bubbles_working": "Working…",
+  "ng_bubbles_open_in_ares": "Open in Ares",
+  "ng_bubbles_collapse": "Collapse",
+  "ng_bubbles_start_chat": "Start a quick chat with {name}",
+  "@ng_bubbles_start_chat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_message_hint": "Message {name}…",
+  "@ng_bubbles_message_hint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_send": "Send",
+  "ng_bubbles_pin": "Pin as bubble",
+  "ng_bubbles_unpin": "Unpin bubble",
+  "ng_bubbles_pin_limit": "You can pin up to {max} agent bubbles.",
+  "@ng_bubbles_pin_limit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ng_bubbles_pinned_toast": "{name} pinned to agent bubbles",
+  "@ng_bubbles_pinned_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_unpinned_toast": "{name} unpinned from agent bubbles",
+  "@ng_bubbles_unpinned_toast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_bubbles_not_connected": "Not connected to a Hermes gateway.",
+  "ng_bubbles_turn_failed": "The turn failed",
   "ng_wheel_model_picker": "Wheel model picker",
   "ng_wheel_model_picker_summary": "Spin through connected providers and their models. Turn off for the classic list.",
   "ng_search_models": "Search models",
@@ -5119,6 +5187,15 @@
   "ng_bots_provider": "Provider",
   "ng_bots_model": "Model",
   "ng_bots_model_pair": "Enter both a provider and a model.",
+  "ng_bots_fallback_hint": "Tried in order when this agent's model is unavailable.",
+  "ng_bots_fallback_create_failed": "{name} was created, but its fallback models were not saved. Add them in Edit profile.",
+  "@ng_bots_fallback_create_failed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "ng_bots_soul": "SOUL.md (optional — replaces the generated persona)",
   "ng_bots_soul_edit": "SOUL.md",
   "ng_bots_creating": "Creating…",
@@ -13133,6 +13210,18 @@
   "whats_new_520_install_game": "Installs and model downloads show how far along they are, and there is a small skateboard game to play while you wait.",
   "whats_new_520_agents": "Agents has a new home in the sidebar. Each agent wears the medallion of a Greek god, which you pick when you create it or from Change avatar, and a tap opens its chat.",
   "whats_new_520_skate": "Skate, a one-button skateboard game, is under More.",
+  "whats_new_521_agents_status": "Agent avatars now show what each agent is doing: a green glow while it works, yellow while it waits for you, and red when its last turn failed. An agent's chat shows its avatar, name and status at the top.",
+  "whats_new_521_agents_setup": "Pick an agent's model on the model wheel, and choose its god avatar when you create or edit it.",
+  "whats_new_521_bubbles": "Agent bubbles: turn them on in Settings and pinned agents stay on screen as chat bubbles while Ares is minimised. Tap one for a quick chat over whatever you are doing.",
+  "whats_new_521_local_models": "Local models: cancel a download, a second tap says the model is already downloading, Gemma 4 E2B now uses tools, the speed counter works, and Hermes updates in place with only a few seconds' restart.",
+  "whats_new_521_genui": "Cards from Hermes's GenUI boards show in the chat, and replies can have collapsible sections.",
+  "whats_new_521_highlights": "A new chat setting turns off the highlight on chats with unread replies. Requests for your input and running chats stay marked.",
+  "whats_new_521_return_key": "On phones, Return adds a new line again; send with the send button.",
+  "whats_new_521_skate": "Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.",
+  "whats_new_522_fallbacks": "Give each agent its own fallback models in New agent and Edit profile. They are tried in order when the agent's model is unavailable.",
+  "whats_new_522_fixes": "The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.",
+  "whats_new_523_mentions": "Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.",
+  "whats_new_524_questions": "Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.",
   "whats_new_512_slider": "Dragging the thinking-effort slider to either end no longer replaces the model picker with a grey box.",
   "whats_new_511_links": "File links in replies now open inside Ares instead of asking for another app. Email and phone links open too.",
   "whats_new_510_nextgen": "Ares now uses the NextGen interface everywhere. Classic mode has been removed.",
@@ -13284,6 +13373,11 @@
   "ng_local_resume_download": "Resume download",
   "ng_local_pause_download": "Pause",
   "ng_local_cancel_download": "Cancel",
+  "ng_local_already_downloading": "This model is already downloading",
+  "@ng_local_already_downloading": {"description": "Shown when Download is pressed for a model that is already downloading."},
+  "ng_agent_status_working": "Working",
+  "ng_agent_status_waiting": "Waiting for you",
+  "ng_agent_status_error": "Last turn failed",
   "ng_local_retry_download": "Retry download",
   "ng_local_delete_model": "Remove model",
   "ng_local_verifying_model": "Verifying SHA-256 checksum…",
@@ -13416,6 +13510,7 @@
   "ng_phone_use_intro_heading": "Let Hermes use this phone",
   "ng_phone_use_intro_body": "Hermes can read the screen, tap and type for you, and use your calendar, contacts, SMS/call drafts, alarms, location, notifications and clipboard: only while this is on, only for the categories you allow, and it asks before changing anything. It never reads or types passwords and never acts inside Ares.",
   "ng_phone_use_intro_body_ios": "Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.",
+  "ng_phone_use_play_note": "The Google Play version of Ares does not include reading or controlling the screen.",
   "ng_phone_use_intro_servers": "On-device Hermes: works as is, nothing to install. It already includes the client-toolsets patch and the ares_phone plugin.\nRemote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
   "ng_phone_use_intro_servers_ios": "Remote Hermes server: requires the client-toolsets patch and the ares_phone plugin on the server.",
   "ng_phone_use_remote_guide_link": "How to set up phone use on a remote Hermes server",
@@ -13705,6 +13800,15 @@
     }
   },
   "ng_desktop_local_update": "Update",
+  "ng_desktop_local_restart_pending": "Hermes {version} is ready. Restart to finish updating; it takes a few seconds.",
+  "@ng_desktop_local_restart_pending": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_restart_update": "Restart to update",
   "ng_desktop_local_install_failed": "Installation failed",
   "ng_desktop_local_install_failed_code": "Installation failed (exit code {code})",
   "@ng_desktop_local_install_failed_code": {
@@ -13823,6 +13927,14 @@
     "placeholders": {
       "model": {
         "type": "String"
+      }
+    }
+  },
+  "ng_desktop_local_catalog_engine_hint": "{count, plural, =1{1 more model appears} other{{count} more models appear}} once the latest Hermes and its model engine are installed.",
+  "@ng_desktop_local_catalog_engine_hint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

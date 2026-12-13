@@ -7,8 +7,11 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../bots/agent_activity.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart';
+import '../bubbles/agent_bubbles_controller.dart';
+import '../bubbles/agent_bubbles_prefs.dart';
 import '../l10n/l10n.dart';
 import '../services/connection_manager.dart';
 import '../services/connection_mutation_barrier.dart';
@@ -22,6 +25,7 @@ import '../../nextgen/data/nextgen_gateway.dart';
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/ui/chat_view.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
+import '../../nextgen/ui/model_sheet.dart' show showNgModelWheelPicker;
 import '../../nextgen/ui/nextgen_scope.dart';
 import '../../nextgen/ui/widgets.dart' show ngAgo;
 import 'bot_profile_forms.dart';
@@ -157,7 +161,49 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     });
     unawaited(_load());
     unawaited(_loadLocalPantheon());
+    // Live agent activity for the avatars' halos, while the screen is up.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_pollActivity());
+    });
   }
+
+  Timer? _activityTimer;
+  bool _activityPaused = false;
+  int _activityFailures = 0;
+
+  /// Reads Hermes's live sessions (`session.active_list`) for the halos:
+  /// every few seconds while this screen is up and the app is in front.
+  /// A gateway without the method is asked again only rarely.
+  Future<void> _pollActivity() async {
+    _activityTimer?.cancel();
+    if (!mounted) return;
+    var next = const Duration(seconds: 3);
+    final gateway = context.getInheritedWidgetOfExactType<NgScope>()?.gateway;
+    if (!_activityPaused &&
+        gateway != null &&
+        gateway.connection.id == widget.connection.id &&
+        gateway.state.isConnected) {
+      try {
+        final result = await gateway.call(
+          'session.active_list',
+          const {},
+          timeout: const Duration(seconds: 5),
+        );
+        _activityFailures = 0;
+        AgentActivityBoard.instance.setLiveSessions(
+          AgentActivityBoard.parseActiveList(result),
+        );
+      } catch (_) {
+        _activityFailures++;
+        if (_activityFailures >= 3) next = const Duration(seconds: 60);
+      }
+    }
+    if (!mounted) return;
+    _activityTimer = Timer(next, () => unawaited(_pollActivity()));
+  }
+
+  AgentActivity _activityOf(BotRosterProfile bot) => AgentActivityBoard.instance
+      .of(bot.name, [bot.canonicalSessionId, bot.workerSessionId]);
 
   @override
   void didUpdateWidget(covariant BotsScreen oldWidget) {
@@ -184,6 +230,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _activityTimer?.cancel();
     ConnectionMutationBarrier.removeListener(_onAccountChanged);
     _cancelThumbnail();
     _thumbnailImage?.evict();
@@ -210,6 +257,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _activityPaused = state != AppLifecycleState.resumed;
     // In the background the user can neither see nor drive the screen.
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
@@ -303,6 +351,10 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       if (!mounted || !identical(token, _token)) return;
       setState(() {
         _roster = roster.profiles;
+        AgentBubblesController.instance.updateRoster(
+          _roster,
+          pantheonOf: _pantheonOf,
+        );
         _botModeProtocol = roster.botModeProtocol;
         _installId = roster.installId;
         _loading = false;
@@ -440,26 +492,39 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   /// The agent's face. Only the roster's own is [keyed]: the same agent is
   /// also drawn in rooms and in the overview.
+  /// It wears the agent's live activity: a green, yellow or red halo, and
+  /// moves while it works or waits.
   Widget _face(BotRosterProfile bot, double size, {bool keyed = true}) {
     final key = keyed ? Key('bots-face-${bot.name}') : null;
     final picture = _avatarOf(bot);
-    if (_showsPicture(bot, picture)) {
-      final look = botAppearance(bot.name, bot.look);
-      return BotFace(
-        key: key,
-        name: bot.name,
-        shape: 'circle',
-        color: look.color,
-        image: picture,
-        size: size,
-      );
-    }
-    final look = _pantheonOf(bot);
-    return PantheonMedallion(
-      key: key,
-      god: pantheonGod(look.god) ?? pantheonGods.first,
-      tone: look.tone,
-      size: size,
+    return ListenableBuilder(
+      listenable: AgentActivityBoard.instance,
+      builder: (context, _) {
+        final activity = _activityOf(bot);
+        if (_showsPicture(bot, picture)) {
+          final look = botAppearance(bot.name, bot.look);
+          return AgentActivityHalo(
+            activity: activity,
+            size: size,
+            child: BotFace(
+              key: key,
+              name: bot.name,
+              shape: 'circle',
+              color: look.color,
+              image: picture,
+              size: size,
+            ),
+          );
+        }
+        final look = _pantheonOf(bot);
+        return PantheonMedallion(
+          key: key,
+          god: pantheonGod(look.god) ?? pantheonGods.first,
+          tone: look.tone,
+          size: size,
+          activity: activity,
+        );
+      },
     );
   }
 
@@ -534,16 +599,60 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
 
   // ── New Bot ───────────────────────────────────────────────────────────
 
+  /// The model wheel for the agent forms, over this connection's models.
+  /// Null outside NextGen (no scope to read them from): the forms then take
+  /// a typed provider and model.
+  BotModelPicker? _modelPicker() {
+    final scope = context.getInheritedWidgetOfExactType<NgScope>();
+    if (scope == null) return null;
+    return (formContext, {provider, model}) async {
+      final choice = await showNgModelWheelPicker(
+        formContext,
+        scope: scope,
+        provider: provider,
+        model: model,
+      );
+      return choice == null
+          ? null
+          : (provider: choice.provider, model: choice.model);
+    };
+  }
+
+  /// The agent forms' fallback list: this connection's config API, named
+  /// to the agent's own profile. Null outside NextGen, or when the scope's
+  /// gateway is another connection's.
+  BotFallbackStore? _fallbackStore() {
+    final scope = context.getInheritedWidgetOfExactType<NgScope>();
+    if (scope == null || scope.gateway.connection.id != widget.connection.id) {
+      return null;
+    }
+    final client = scope.gateway.dashboard;
+    return BotFallbackStore(
+      load: (profile) => client.getFallbackConfig(profile: profile),
+      save: (profile, entries, before) async {
+        final was = before ?? await client.getFallbackConfig(profile: profile);
+        if (!await client.setFallbackProviders(entries, profile: profile)) {
+          return false;
+        }
+        final now = await client.getFallbackConfig(profile: profile);
+        return now.confirms(entries, was);
+      },
+    );
+  }
+
   void _openNewBot() {
     final target = _target;
     if (target == null || !_owns(target)) return;
+    final fallbacks = _fallbackStore();
     unawaited(
       showBotForm(
         context,
         BotCreateForm(
           roster: _roster,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
-          onSubmit: (draft) => _createBot(target, draft),
+          pickModel: _modelPicker(),
+          fallbacks: fallbacks,
+          onSubmit: (draft) => _createBot(target, draft, fallbacks),
         ),
       ),
     );
@@ -554,8 +663,9 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   /// reply that arrives after the connection changed is dropped.
   Future<BotFormResult> _createBot(
     WorkspaceTarget target,
-    BotCreateDraft draft,
-  ) async {
+    BotCreateDraft draft, [
+    BotFallbackStore? fallbacks,
+  ]) async {
     final l10n = context.sharedL10n;
     final brightness = Theme.of(context).brightness;
     if (!_owns(target)) return const BotFormDropped();
@@ -619,10 +729,26 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
       lookSaved = false;
     }
     final shown = draft.title.isNotEmpty ? draft.title : created.name;
+    // Fallbacks go on the new profile's own config; like the look, a failure
+    // leaves the agent created and Edit profile can finish it.
+    var fallbacksSaved = true;
+    if (fallbacks != null && draft.fallbacks.isNotEmpty) {
+      try {
+        fallbacksSaved = await fallbacks.save(
+          created.name,
+          draft.fallbacks,
+          null,
+        );
+      } catch (_) {
+        fallbacksSaved = false;
+      }
+      if (!_owns(target)) return const BotFormDropped();
+    }
     _toast(
       [
         l10n.ng_bots_created(shown),
         if (!lookSaved) l10n.ng_bots_look_failed,
+        if (!fallbacksSaved) l10n.ng_bots_fallback_create_failed(shown),
         ...created.warnings,
       ].join('\n'),
     );
@@ -903,13 +1029,17 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   void _openEditProfile(BotRosterProfile bot) {
     final target = _target;
     if (target == null || !_owns(target)) return;
+    final fallbacks = _fallbackStore();
     unawaited(
       showBotForm(
         context,
         BotEditForm(
           bot: bot,
+          pantheon: _pantheonOf(bot),
           image: identical(_avatarTarget, target) ? _avatars[bot.name] : null,
           pickImage: widget.pickAvatarImage ?? pickBotAvatarImage,
+          pickModel: _modelPicker(),
+          fallbacks: fallbacks,
           loadAdvanced: () async {
             final described = await target.botProfileDescribe(bot.name);
             if (!_owns(target)) {
@@ -919,7 +1049,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           },
           confirm: (title, message, ok) =>
               _confirm(title: title, message: message, confirmLabel: ok),
-          onSubmit: (edit) => _saveProfile(target, bot.name, edit),
+          onSubmit: (edit) => _saveProfile(target, bot.name, edit, fallbacks),
         ),
       ),
     );
@@ -933,8 +1063,9 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
   Future<BotFormResult> _saveProfile(
     WorkspaceTarget target,
     String name,
-    BotProfileEdit edit,
-  ) async {
+    BotProfileEdit edit, [
+    BotFallbackStore? fallbacks,
+  ]) async {
     final l10n = context.sharedL10n;
     if (!_owns(target)) return const BotFormDropped();
     final failed = <String>[];
@@ -948,6 +1079,31 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         );
         if (!_owns(target)) return const BotFormDropped();
         if (saved == BotLookSave.failed) failed.add('ui_meta');
+      }
+      if (edit.pantheon case final look?) {
+        final meta = look.toMeta();
+        final saved = await target.botSaveAresMeta(
+          name,
+          meta,
+          remove: const {'asset_sha'},
+        );
+        if (!_owns(target)) return const BotFormDropped();
+        if (saved == BotLookSave.failed) {
+          failed.add('ares_meta');
+        } else if (saved == BotLookSave.unsupported) {
+          await _keepLocalPantheon(name, look);
+        } else if (mounted) {
+          setState(() {
+            _roster = [
+              for (final row in _roster)
+                row.name == name
+                    ? row.withAresMeta(
+                        {...row.aresMeta, ...meta}..remove('asset_sha'),
+                      )
+                    : row,
+            ];
+          });
+        }
       }
       if (edit.imageChanged) {
         await target.botProfileSetAvatar(name, edit.image);
@@ -992,6 +1148,14 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
             modelKept = true;
           }
         }
+      }
+      if ((edit.fallbacks, fallbacks) case (final list?, final store?)) {
+        var saved = false;
+        try {
+          saved = await store.save(name, list, edit.fallbacksBefore);
+        } catch (_) {}
+        if (!_owns(target)) return const BotFormDropped();
+        if (!saved) failed.add('fallback_providers');
       }
     } on BotProfileRefusal catch (e) {
       if (!_owns(target)) return const BotFormDropped();
@@ -1473,6 +1637,11 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
     name: bot.title,
     subtitle: _agentLine(bot),
     face: _face(bot, 34, keyed: false),
+    faceAt: (size) => _face(bot, size, keyed: false),
+    status: (_) => ListenableBuilder(
+      listenable: AgentActivityBoard.instance,
+      builder: (_, _) => AgentActivityLabel(activity: _activityOf(bot)),
+    ),
     embedded: embedded,
     gatewayFactory: widget.chatGatewayFactory,
   );
@@ -2072,6 +2241,7 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
           onSelected: (action) => switch (action) {
             'details' => _openRosterDetail(bot),
             'avatar' => unawaited(_changeAvatar(bot)),
+            'bubble' => unawaited(_toggleBubblePin(bot)),
             'edit' => _openEditProfile(bot),
             _ => unawaited(_openMoveTo(bot)),
           },
@@ -2086,6 +2256,16 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
               value: 'avatar',
               child: Text(l10n.ng_pantheon_change),
             ),
+            if (supportsAgentBubbles)
+              PopupMenuItem(
+                key: const Key('bots-row-bubble'),
+                value: 'bubble',
+                child: Text(
+                  AgentBubblesPrefs.instance.isPinned(bot.name)
+                      ? l10n.ng_bubbles_unpin
+                      : l10n.ng_bubbles_pin,
+                ),
+              ),
             PopupMenuItem(
               key: const Key('bots-row-edit'),
               value: 'edit',
@@ -2100,6 +2280,28 @@ class _BotsScreenState extends State<BotsScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  Future<void> _toggleBubblePin(BotRosterProfile bot) async {
+    final prefs = AgentBubblesPrefs.instance;
+    if (!prefs.loaded) await prefs.load();
+    final wasPinned = prefs.isPinned(bot.name);
+    final ok = await prefs.setPinned(bot.name, !wasPinned);
+    AgentBubblesController.instance.updateRoster(
+      _roster,
+      pantheonOf: _pantheonOf,
+    );
+    if (!mounted) return;
+    setState(() {});
+    if (!ok) {
+      _toast(context.sharedL10n.ng_bubbles_pin_limit(maxPinnedAgentBubbles));
+    } else {
+      _toast(
+        wasPinned
+            ? context.sharedL10n.ng_bubbles_unpinned_toast(bot.title)
+            : context.sharedL10n.ng_bubbles_pinned_toast(bot.title),
+      );
+    }
   }
 
   /// What draws the agent's face: "Athena · Your theme"; null for a
@@ -3687,6 +3889,8 @@ class BotChatPage extends StatefulWidget {
     this.name,
     this.subtitle = '',
     this.face,
+    this.faceAt,
+    this.status,
     this.embedded = false,
   });
 
@@ -3694,6 +3898,12 @@ class BotChatPage extends StatefulWidget {
   final String? name;
   final String subtitle;
   final Widget? face;
+
+  /// The agent's avatar at any size, for the chat's bar and its greeting.
+  final Widget Function(double size)? faceAt;
+
+  /// The agent's live status in words, for the chat's bar.
+  final Widget Function(BuildContext context)? status;
 
   /// True beside the roster on a wide screen: no page chrome, only the
   /// chat's own header.
@@ -3752,6 +3962,7 @@ class _BotChatPageState extends State<BotChatPage> {
         title: widget.title,
       );
       _chat = chat;
+      chat.addListener(_reportActivity);
       await chat.open();
       if (!mounted) return;
       setState(() => _loading = false);
@@ -3764,8 +3975,22 @@ class _BotChatPageState extends State<BotChatPage> {
     }
   }
 
+  /// Tells the Agents screen what this agent's chat is doing.
+  void _reportActivity() {
+    final chat = _chat;
+    if (chat == null) return;
+    AgentActivityBoard.instance.reportChat(
+      widget.profile,
+      running: chat.running,
+      waiting: chat.hasOpenRequest,
+      failed: chat.lastTurnFailed,
+    );
+  }
+
   @override
   void dispose() {
+    _chat?.removeListener(_reportActivity);
+    AgentActivityBoard.instance.chatClosed(widget.profile);
     _chat?.dispose();
     _gateway?.dispose();
     super.dispose();
@@ -3785,6 +4010,18 @@ class _BotChatPageState extends State<BotChatPage> {
             subtitle: widget.subtitle,
             pin: widget.title,
           );
+    final faceAt = widget.faceAt;
+    final agent = faceAt == null
+        ? null
+        : NgChatAgent(
+            name: widget.name ?? widget.profile,
+            subtitle: widget.subtitle,
+            face: faceAt,
+            status: widget.status,
+            showBack: !widget.embedded,
+          );
+    final ready =
+        !_loading && _failure == null && chat != null && gateway != null;
     final Widget body = _loading
         ? const Center(child: CircularProgressIndicator())
         : _failure != null || chat == null || gateway == null
@@ -3798,7 +4035,7 @@ class _BotChatPageState extends State<BotChatPage> {
             ),
           )
         : nextGen == null
-        ? NgChatView(key: ObjectKey(chat), chat: chat)
+        ? NgChatView(key: ObjectKey(chat), chat: chat, agent: agent)
         // The chat view reads its gateway from the scope: give it the
         // bot's, so nothing in it reaches the connection's own profile.
         : NgScope(
@@ -3810,8 +4047,10 @@ class _BotChatPageState extends State<BotChatPage> {
             signOut: nextGen.signOut,
             reload: nextGen.reload,
             signInAgain: nextGen.signInAgain,
-            child: NgChatView(key: ObjectKey(chat), chat: chat),
+            child: NgChatView(key: ObjectKey(chat), chat: chat, agent: agent),
           );
+    // The chat's own bar shows the agent: no second header above it.
+    if (ready && agent != null) return body;
     if (widget.embedded) {
       final c = NgColors.of(context);
       return Column(

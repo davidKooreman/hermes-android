@@ -1,6 +1,8 @@
 // Root of the NextGen interface. Picks the gateway in use (or shows the
 // connect screen when there is none), keeps its live connection running and
 // hosts NextGen's own navigator so every screen sees [NgScope].
+import '../core/bubbles/agent_bubbles_controller.dart';
+import '../core/bubbles/agent_bubbles_prefs.dart';
 import '../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
@@ -196,6 +198,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     if (isLocalRuntimeBuild) {
       unawaited(LocalCloudBackgroundController.instance.load());
     }
+    if (supportsAgentBubbles) {
+      unawaited(AgentBubblesPrefs.instance.load());
+    }
     unawaited(_reload());
   }
 
@@ -209,10 +214,13 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       _lifecycleTurn++;
     }
     if (!_foreground && wasForeground) {
+      AgentBubblesController.instance.attachGateway(_gateway);
+      unawaited(AgentBubblesController.instance.setMinimised(true));
       for (final entry in _retained.values.toList()) {
         unawaited(_notifyParkedOpenRequestsOnBackground(entry));
       }
     } else if (_foreground && !wasForeground) {
+      unawaited(AgentBubblesController.instance.setMinimised(false));
       for (final entry in _retained.values.toList()) {
         _cancelParkedNotifications(entry.gateway);
       }

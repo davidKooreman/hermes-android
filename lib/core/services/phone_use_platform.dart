@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../parked_automotive.dart';
+import '../play_build.dart';
 
 /// Phone use: Hermes (on this device OR a remote server) runs `phone_*` tools on
 /// this phone through Ares. This file is the Dart side of the native
@@ -63,6 +64,19 @@ abstract final class PhoneCategories {
     clipboard,
   };
 
+  /// Categories in the Google Play build, which ships without the
+  /// accessibility service (no reading or controlling the screen).
+  static const playSupportedSet = <String>{
+    apps,
+    calendar,
+    contacts,
+    messaging,
+    alarms,
+    location,
+    notifications,
+    clipboard,
+  };
+
   /// Categories with no state-changing tool never ask, so "allow without
   /// asking" is meaningless for them.
   static const withActions = <String>{
@@ -94,7 +108,8 @@ abstract final class PhoneDisclosures {
 
   /// Returns the disclosure key required for [category], or null if none.
   static String? forCategory(String category) => switch (category) {
-    PhoneCategories.screenRead || PhoneCategories.screenControl => accessibility,
+    PhoneCategories.screenRead ||
+    PhoneCategories.screenControl => accessibility,
     PhoneCategories.notifications => notifications,
     PhoneCategories.calendar => calendar,
     PhoneCategories.contacts => contacts,
@@ -299,7 +314,8 @@ class PhoneUsePlatform {
 
   /// Tool categories supported on [platform].
   ///
-  /// Android supports every category in all builds except parked Automotive.
+  /// Android supports every category, except that the Google Play build has
+  /// no screen categories and parked Automotive has none at all.
   /// iOS supports the App Store–compliant subset (`apps`, `calendar`,
   /// `contacts`, `messaging`, `location`, `clipboard`). Desktop and web return
   /// empty.
@@ -307,10 +323,12 @@ class PhoneUsePlatform {
     TargetPlatform? platform,
     bool isWeb = kIsWeb,
     bool parkedAutomotive = isParkedAutomotive,
+    bool playBuild = isPlayBuild,
   }) {
     if (isWeb || parkedAutomotive) return const <String>{};
     return switch (platform ?? defaultTargetPlatform) {
-      TargetPlatform.android => PhoneCategories.allSet,
+      TargetPlatform.android =>
+        playBuild ? PhoneCategories.playSupportedSet : PhoneCategories.allSet,
       TargetPlatform.iOS => PhoneCategories.iosSupportedSet,
       TargetPlatform.fuchsia ||
       TargetPlatform.linux ||

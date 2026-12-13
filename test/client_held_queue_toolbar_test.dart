@@ -107,110 +107,114 @@ void main() {
     expect(find.text('1 queued — paused'), findsNothing);
   });
 
-  testWidgets('NextGen empty Enter and row send lift a park once', (
-    tester,
-  ) async {
-    final calls = <Map<String, dynamic>>[];
-    final gateway = _Gateway((method, params) async {
-      calls.add({'method': method, ...params});
-      return {'status': 'queued'};
-    });
-    final chat = NgChatController(gateway, sessionId: 'stored')
-      ..runtimeId = 'rt';
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    await _pumpNextGen(tester, chat, gateway);
-    gateway.debugEmit(
-      StreamEvent(type: 'message.start', data: const {}, sessionId: 'rt'),
-    );
-    await tester.pump();
-    chat.enqueue('first');
-    chat.enqueue('send me');
-    chat.setLocalQueuePaused(true);
-    await tester.pump();
-    expect(find.text('2 queued — paused'), findsOneWidget);
+  testWidgets(
+    'NextGen empty Enter and row send lift a park once',
+    (tester) async {
+      final calls = <Map<String, dynamic>>[];
+      final gateway = _Gateway((method, params) async {
+        calls.add({'method': method, ...params});
+        return {'status': 'queued'};
+      });
+      final chat = NgChatController(gateway, sessionId: 'stored')
+        ..runtimeId = 'rt';
+      addTearDown(() {
+        chat.dispose();
+        gateway.dispose();
+      });
+      await _pumpNextGen(tester, chat, gateway);
+      gateway.debugEmit(
+        StreamEvent(type: 'message.start', data: const {}, sessionId: 'rt'),
+      );
+      await tester.pump();
+      chat.enqueue('first');
+      chat.enqueue('send me');
+      chat.setLocalQueuePaused(true);
+      await tester.pump();
+      expect(find.text('2 queued — paused'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Send queued prompt').last);
-    await tester.pump();
-    gateway.debugEmit(
-      StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(
-      calls.where((call) => call['method'] == 'prompt.submit').single['text'],
-      'send me',
-    );
-    expect(find.text('1 queued — paused'), findsNothing);
-    expect(find.text('first'), findsWidgets);
+      await tester.tap(find.byTooltip('Send queued prompt').last);
+      await tester.pump();
+      gateway.debugEmit(
+        StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        calls.where((call) => call['method'] == 'prompt.submit').single['text'],
+        'send me',
+      );
+      expect(find.text('1 queued — paused'), findsNothing);
+      expect(find.text('first'), findsWidgets);
 
-    calls.clear();
-    chat.setLocalQueuePaused(true);
-    await tester.pump();
-    expect(find.text('1 queued — paused'), findsOneWidget);
-    gateway.debugEmit(
-      StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(calls.where((call) => call['method'] == 'prompt.submit'), isEmpty);
-    await tester.tap(find.byKey(const ValueKey('ng-composer-field')));
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    await tester.pump();
-    expect(
-      calls.where((call) => call['method'] == 'prompt.submit').single['text'],
-      'first',
-    );
-  });
+      calls.clear();
+      chat.setLocalQueuePaused(true);
+      await tester.pump();
+      expect(find.text('1 queued — paused'), findsOneWidget);
+      gateway.debugEmit(
+        StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(calls.where((call) => call['method'] == 'prompt.submit'), isEmpty);
+      await tester.tap(find.byKey(const ValueKey('ng-composer-field')));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        calls.where((call) => call['method'] == 'prompt.submit').single['text'],
+        'first',
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
-  testWidgets('NextGen empty Enter while busy admits the head once', (
-    tester,
-  ) async {
-    final calls = <Map<String, dynamic>>[];
-    final gateway = _Gateway((method, params) async {
-      calls.add({'method': method, ...params});
-      return {'status': 'queued'};
-    });
-    final chat = NgChatController(gateway, sessionId: 'stored')
-      ..runtimeId = 'rt';
-    addTearDown(() {
-      chat.dispose();
-      gateway.dispose();
-    });
-    await _pumpNextGen(tester, chat, gateway);
-    gateway.debugEmit(
-      StreamEvent(type: 'message.start', data: const {}, sessionId: 'rt'),
-    );
-    await tester.pump();
-    chat.enqueue('head');
-    chat.enqueue('tail');
-    chat.setLocalQueuePaused(true);
-    await tester.pump();
-    expect(find.text('2 queued — paused'), findsOneWidget);
+  testWidgets(
+    'NextGen empty Enter while busy admits the head once',
+    (tester) async {
+      final calls = <Map<String, dynamic>>[];
+      final gateway = _Gateway((method, params) async {
+        calls.add({'method': method, ...params});
+        return {'status': 'queued'};
+      });
+      final chat = NgChatController(gateway, sessionId: 'stored')
+        ..runtimeId = 'rt';
+      addTearDown(() {
+        chat.dispose();
+        gateway.dispose();
+      });
+      await _pumpNextGen(tester, chat, gateway);
+      gateway.debugEmit(
+        StreamEvent(type: 'message.start', data: const {}, sessionId: 'rt'),
+      );
+      await tester.pump();
+      chat.enqueue('head');
+      chat.enqueue('tail');
+      chat.setLocalQueuePaused(true);
+      await tester.pump();
+      expect(find.text('2 queued — paused'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('ng-composer-field')));
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    expect(calls.where((call) => call['method'] == 'prompt.submit'), isEmpty);
-    expect(chat.localQueuePaused, isFalse);
-    expect(chat.queued.first.text, 'head');
+      await tester.tap(find.byKey(const ValueKey('ng-composer-field')));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(calls.where((call) => call['method'] == 'prompt.submit'), isEmpty);
+      expect(chat.localQueuePaused, isFalse);
+      expect(chat.queued.first.text, 'head');
 
-    gateway.debugEmit(
-      StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(
-      calls.where((call) => call['method'] == 'prompt.submit').single['text'],
-      'head',
-    );
-    expect(chat.queued.single.text, 'tail');
-  });
+      gateway.debugEmit(
+        StreamEvent(type: 'message.complete', data: const {}, sessionId: 'rt'),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        calls.where((call) => call['method'] == 'prompt.submit').single['text'],
+        'head',
+      );
+      expect(chat.queued.single.text, 'tail');
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }
 
 class _Gateway extends NextGenGateway {

@@ -30,7 +30,37 @@
 #include "json.h"
 #include "llama.h"
 #include "sampling.h"
+#include "gguf.h"
 #include "speculative.h"
+
+// llama.cpp recognises an MTP draft by its nextn.eh_proj tensor (Qwen's layout). Gemma 4's
+// draft head is a model of its own ("gemma4-assistant") with nextn layers and no such tensor,
+// which llama-server runs only under an explicit draft-mtp: treat it as MTP here.
+static bool ares_draft_is_assistant_mtp(const std::string & path) {
+    gguf_init_params params = { /* .no_alloc = */ true, /* .ctx = */ nullptr };
+    gguf_context * ctx = gguf_init_from_file(path.c_str(), params);
+    if (ctx == nullptr) {
+        return false;
+    }
+    bool assistant = false;
+    const int64_t arch_id = gguf_find_key(ctx, "general.architecture");
+    if (arch_id >= 0 && gguf_get_kv_type(ctx, arch_id) == GGUF_TYPE_STRING) {
+        const std::string arch = gguf_get_val_str(ctx, arch_id);
+        const std::string suffix = "-assistant";
+        if (arch.size() > suffix.size() &&
+            arch.compare(arch.size() - suffix.size(), suffix.size(), suffix) == 0) {
+            const int64_t n_id = gguf_find_key(ctx, (arch + ".nextn_predict_layers").c_str());
+            if (n_id >= 0) {
+                const auto type = gguf_get_kv_type(ctx, n_id);
+                const int64_t n = type == GGUF_TYPE_UINT32 ? gguf_get_val_u32(ctx, n_id)
+                    : type == GGUF_TYPE_INT32 ? gguf_get_val_i32(ctx, n_id) : 0;
+                assistant = n > 0;
+            }
+        }
+    }
+    gguf_free(ctx);
+    return assistant;
+}
 
 #define LOG_TAG "AresLlamaJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -418,11 +448,14 @@ Java_com_hermesagent_ares_localprobe_LlamaNative_nativeLoadModel(
     const int32_t draft_max = want_spec ? 2 : 0;
     common_speculative_type spec_kind = COMMON_SPECULATIVE_TYPE_NONE;
     if (want_spec) {
-        const auto detected = common_speculative_types_from_gguf(draft_path);
+        auto detected = common_speculative_types_from_gguf(draft_path);
+        if (detected.empty() && ares_draft_is_assistant_mtp(draft_path)) {
+            detected = { COMMON_SPECULATIVE_TYPE_DRAFT_MTP };
+        }
         if (detected.size() != 1 ||
             (detected.front() != COMMON_SPECULATIVE_TYPE_DRAFT_MTP &&
              detected.front() != COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH)) {
-            return fail_load("spec_unsupported_draft", "Draft must be native Qwen MTP or a supported DSpark GGUF");
+            return fail_load("spec_unsupported_draft", "Draft must be native Qwen or Gemma MTP, or a supported DSpark GGUF");
         }
         spec_kind = detected.front();
     }

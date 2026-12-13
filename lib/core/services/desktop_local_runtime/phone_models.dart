@@ -17,7 +17,12 @@ class PhoneLocalModel {
     required this.license,
     required this.ramLabel,
     required this.tools,
+    this.catalogId,
   });
+
+  /// Ares's catalogue entry that downloads this model with its drafter and
+  /// vision projector. Its row in Small models is that catalogue row.
+  final String? catalogId;
 
   final String id;
   final String displayName;
@@ -47,6 +52,17 @@ const List<PhoneLocalModel> phoneLocalModels = [
     license: 'Apache-2.0',
     ramLabel: '2 GB+',
     tools: false,
+  ),
+  PhoneLocalModel(
+    id: 'gemma-4-e2b-qat-mtp',
+    displayName: 'Gemma 4 E2B (QAT + MTP)',
+    repo: 'unsloth/gemma-4-E2B-it-qat-GGUF',
+    filename: 'gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf',
+    bytes: 2620370976,
+    license: 'Apache-2.0',
+    ramLabel: '6 GB+',
+    tools: true,
+    catalogId: 'gemma-4-e2b-qat',
   ),
   PhoneLocalModel(
     id: 'inkling-2-mini-dondon-q2-k-xxs',

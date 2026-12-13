@@ -101,6 +101,27 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
   bool _busyAction = false;
   String? _actionError;
 
+  /// True from the Download press until the native side reports it, so a
+  /// second press in that moment does not start another.
+  bool _downloadStarting = false;
+  final GlobalKey _downloadBarKey = GlobalKey(debugLabel: 'download-bar');
+
+  /// Brings the download bar into view once it shows.
+  void _scrollToDownload() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _downloadBarKey.currentContext;
+      if (!mounted || target == null || !target.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignment: .1,
+        ),
+      );
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -133,9 +154,23 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
   }
 
   Future<void> _download() async {
-    setState(() => _actionError = null);
-    final res = await widget.controller.startDownload();
+    if (_downloadStarting || widget.controller.status.isDownloading) {
+      ngToast(context, ngL.ng_local_already_downloading);
+      _scrollToDownload();
+      return;
+    }
+    setState(() {
+      _actionError = null;
+      _downloadStarting = true;
+    });
+    final Map<String, Object?> res;
+    try {
+      res = await widget.controller.startDownload();
+    } finally {
+      if (mounted) setState(() => _downloadStarting = false);
+    }
     if (!mounted) return;
+    _scrollToDownload();
     if (res['ok'] != true && res['downloadState'] != 'paused') {
       final err = res['error']?.toString();
       if (err != null && err.isNotEmpty) {
@@ -576,17 +611,20 @@ class _NgLocalRuntimeScreenState extends State<NgLocalRuntimeScreen> {
                         ],
                         if (status.isDownloading || status.isPaused) ...[
                           const SizedBox(height: 14),
-                          NgInstallBar(
-                            key: const ValueKey('ng-local-download-bar'),
-                            label: status.downloadState == 'verifying'
-                                ? ngL.ng_local_verifying_model
-                                : status.isPaused
-                                ? ngL.ng_desktop_local_job_paused
-                                : ngL.ng_local_downloading,
-                            fraction: status.downloadState == 'verifying'
-                                ? null
-                                : status.downloadFraction,
-                            moving: !status.isPaused,
+                          KeyedSubtree(
+                            key: _downloadBarKey,
+                            child: NgInstallBar(
+                              key: const ValueKey('ng-local-download-bar'),
+                              label: status.downloadState == 'verifying'
+                                  ? ngL.ng_local_verifying_model
+                                  : status.isPaused
+                                  ? ngL.ng_desktop_local_job_paused
+                                  : ngL.ng_local_downloading,
+                              fraction: status.downloadState == 'verifying'
+                                  ? null
+                                  : status.downloadFraction,
+                              moving: !status.isPaused,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(

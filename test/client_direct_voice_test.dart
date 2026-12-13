@@ -38,6 +38,19 @@ const _configJson = {
   },
 };
 
+final _elevenLabsJson = {
+  ..._configJson,
+  'tts': {
+    'mode': 'direct',
+    'wire': 'elevenlabs-tts',
+    'provider': 'elevenlabs',
+    'base_url': 'https://tts-eleven.invalid/v1',
+    'api_key': 'fixture-tts-key',
+    'model': 'eleven_multilingual_v2',
+    'voice': 'Jenny',
+  },
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory fixtureDir;
@@ -157,6 +170,53 @@ void main() {
     expect(body['speed'], 1.25);
     expect(body['lang_code'], 'en');
     expect(body['response_format'], 'mp3');
+  });
+
+  test('ElevenLabs TTS posts a text field with the model id', () async {
+    http.Request? seen;
+    final client = MockClient((request) async {
+      seen = request;
+      return http.Response('mp3-bytes', 200);
+    });
+    final store = VoiceClientConfigStore(
+      fetchConfig: () async => _elevenLabsJson,
+      httpClient: client,
+    );
+    addTearDown(store.dispose);
+    final config = await store.configFor('conn::profile');
+
+    final audio = await store.synthesize('  A reply.  ', config: config);
+    expect(utf8.decode(audio!), 'mp3-bytes');
+    expect(
+      seen!.url.toString(),
+      'https://tts-eleven.invalid/v1/text-to-speech/Jenny',
+    );
+    expect(seen!.headers['xi-api-key'], 'fixture-tts-key');
+    final body = jsonDecode(seen!.body) as Map<String, dynamic>;
+    expect(body['text'], 'A reply.');
+    expect(body.containsKey('input'), isFalse);
+    expect(body['model_id'], 'eleven_multilingual_v2');
+  });
+
+  test('OpenAI speech TTS still posts the input field', () async {
+    http.Request? seen;
+    final client = MockClient((request) async {
+      seen = request;
+      return http.Response('mp3-bytes', 200);
+    });
+    final store = VoiceClientConfigStore(
+      fetchConfig: () async => _configJson,
+      httpClient: client,
+    );
+    addTearDown(store.dispose);
+    final config = await store.configFor('conn::profile');
+
+    final audio = await store.synthesize('  A reply.  ', config: config);
+    expect(utf8.decode(audio!), 'mp3-bytes');
+    expect(seen!.url.toString(), 'https://tts.invalid/v1/audio/speech');
+    final body = jsonDecode(seen!.body) as Map<String, dynamic>;
+    expect(body['input'], 'A reply.');
+    expect(body.containsKey('text'), isFalse);
   });
 
   test('provider rejection throws and is never silently relayed', () async {

@@ -128,7 +128,13 @@ void main() {
           'retried, keeping the other writer\'s change', (tester) async {
         final gateway = await pump(tester);
         await _openEdit(tester, 'ResearchBot');
-        await _tapKey(tester, 'bots-avatar-shape-cloud');
+        // Desktop's shape and colour grids are gone from Edit Profile too;
+        // only the Pantheon avatar and colour picker remain.
+        expect(find.byKey(const Key('bots-avatar-shape-cloud')), findsNothing);
+        expect(find.byKey(const Key('bots-avatar-colour-2')), findsNothing);
+        expect(find.byKey(const Key('bots-avatar-colour-auto')), findsNothing);
+        expect(find.byKey(const Key('bots-edit-pantheon')), findsOneWidget);
+        await _type(tester, 'bots-edit-title', 'Scholar');
         final hold = Completer<void>();
         gateway.holds['profiles.configure:null:'] = hold;
         await _tapKey(tester, 'bots-form-save');
@@ -145,8 +151,7 @@ void main() {
         });
         expect(gateway.uiMeta['researchbot']!['hermes-bots'], {
           'pinned': true,
-          'shape': 'cloud',
-          'custom': true,
+          'title': 'Scholar',
         });
       });
 

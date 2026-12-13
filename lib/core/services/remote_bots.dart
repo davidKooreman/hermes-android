@@ -570,7 +570,7 @@ final class RoomMember {
   final String profile;
   final String handle;
   final String displayName;
-  final String? target;
+  final Map<String, dynamic>? target;
 
   String get title => displayName.isNotEmpty
       ? displayName
@@ -585,8 +585,17 @@ final class RoomMember {
       profile: profile,
       handle: raw['handle'] as String? ?? '',
       displayName: raw['display_name'] as String? ?? '',
-      target: raw['target'] as String?,
+      target: _memberTarget(raw['target']),
     );
+  }
+
+  /// A bare profile name (an older room) is that profile's local target.
+  static Map<String, dynamic>? _memberTarget(Object? raw) {
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    if (raw is String && raw.isNotEmpty) {
+      return {'kind': 'local', 'profile': raw};
+    }
+    return null;
   }
 }
 

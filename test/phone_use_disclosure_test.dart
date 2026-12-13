@@ -294,6 +294,17 @@ void main() {
         ),
         equals(PhoneCategories.allSet),
       );
+      // The Google Play build ships without the accessibility service.
+      final play = PhoneUsePlatform.supportedCategoriesFor(
+        platform: TargetPlatform.android,
+        isWeb: false,
+        parkedAutomotive: false,
+        playBuild: true,
+      );
+      expect(play, equals(PhoneCategories.playSupportedSet));
+      expect(play, isNot(contains(PhoneCategories.screenRead)));
+      expect(play, isNot(contains(PhoneCategories.screenControl)));
+      expect(play.length, PhoneCategories.allSet.length - 2);
       expect(
         PhoneUsePlatform.supportedCategoriesFor(
           platform: TargetPlatform.iOS,

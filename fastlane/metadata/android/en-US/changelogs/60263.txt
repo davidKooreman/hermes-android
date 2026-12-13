@@ -1,0 +1,7 @@
+• Agent avatars glow with what each agent is doing: green working, yellow waiting for you, red after a failed turn. Its chat shows avatar, name and status.
+• Agent bubbles (Settings): pinned agents float as chat bubbles while Ares is minimised.
+• Pick an agent's model on the model wheel.
+• GenUI board cards and collapsible sections in replies.
+• Setting to turn off unread-reply highlights.
+• Return adds a new line again.
+• Skate gets faster.

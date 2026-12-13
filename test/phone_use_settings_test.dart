@@ -348,6 +348,70 @@ void main() {
   );
 
   testWidgets(
+    'the Google Play build shows no screen categories, no Accessibility row, and says so',
+    (tester) async {
+      const channel = MethodChannel('test/phone-play-settings');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'getStatus') {
+              return <String, Object?>{
+                'supported': true,
+                'supported_categories': PhoneCategories.playSupportedSet
+                    .toList(),
+                'accessibilityEnabled': false,
+                'settings': const PhoneUseSettings(masterEnabled: true).toMap(),
+                'permissions': const <String, bool>{},
+              };
+            }
+            if (call.method == 'readAudit') return const <Object?>[];
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PhoneUseSettingsPage(
+            platform: PhoneUsePlatform(channel: channel),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final cat in PhoneCategories.all) {
+        expect(
+          find.byKey(ValueKey('phone-use-cat-$cat')),
+          PhoneCategories.playSupportedSet.contains(cat)
+              ? findsOneWidget
+              : findsNothing,
+          reason: cat,
+        );
+      }
+      expect(find.byKey(const ValueKey('phone-use-a11y')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('phone-use-notifications')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('phone-use-play-note')), findsOneWidget);
+      expect(
+        find.text(
+          'The Google Play version of Ares does not include reading or '
+          'controlling the screen.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('read the screen'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
     'on Android settings page shows all ten categories and Accessibility row',
     (tester) async {
       const channel = MethodChannel('test/phone-android-settings');
@@ -392,6 +456,7 @@ void main() {
         find.byKey(const ValueKey('phone-use-notifications')),
         findsOneWidget,
       );
+      expect(find.byKey(const ValueKey('phone-use-play-note')), findsNothing);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );

@@ -1271,6 +1271,59 @@ class WsClient {
     _dispatchToListeners(event);
   }
 
+  /// A prompt event a chat read back from `session.events.since` because it
+  /// missed it live (the app was away, or the owner retired its
+  /// subscription). A canonical owner keeps these questions and approvals
+  /// out of the replay's `open_requests`, so the replayed frame is the only
+  /// place they come back: surface or settle it exactly as the live frame
+  /// would have. A prompt this socket already holds is not delivered again,
+  /// so a card being answered is not reset. True when [event] was a prompt
+  /// event.
+  /// Whether [id] is a question or approval the canonical owner published
+  /// as an event and this socket still shows.
+  bool holdsCanonicalPrompt(String id) =>
+      sessionAuthority && _canonical.holdsPrompt(id);
+
+  bool replayPromptEvent(StreamEvent event) {
+    if (!sessionAuthority || onServerRequest == null) return false;
+    final canonical = _canonical;
+    final type = event.type;
+    if (type == 'approval.request' || type == 'clarify.request') {
+      final id = event.data['prompt_id'];
+      if (id is String && canonical.holdsPrompt(id)) return true;
+      final prompt = canonical.adoptPromptEvent(
+        type,
+        event.sessionId,
+        event.data,
+        event.envelope['execution_generation'],
+      );
+      if (prompt == null) return false;
+      _deliverServerRequest(
+        prompt.id,
+        prompt.method,
+        prompt.params,
+        replayed: true,
+      );
+      return true;
+    }
+    final settled = canonical.settlePromptEvent(type, event.data);
+    if (settled == null) return false;
+    _dispatchToListeners(
+      StreamEvent(
+        type: 'request.cancel',
+        data: {
+          'id': settled,
+          'request_id': settled,
+          'reason': 'resolved',
+          'session_id': ?event.sessionId,
+        },
+        sessionId: event.sessionId,
+        envelope: event.envelope,
+      ),
+    );
+    return true;
+  }
+
   void _dispatchToListeners(StreamEvent event) {
     try {
       onStreamEvent?.call(event);

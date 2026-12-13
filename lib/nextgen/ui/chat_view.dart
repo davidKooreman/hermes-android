@@ -49,6 +49,7 @@ import '../../core/composer/os_intake.dart';
 import '../../core/services/ws_client.dart' show JsonRpcError;
 import '../../core/composer/context_status.dart';
 import '../../core/composer/reference_completion.dart';
+import '../../core/bots/mention_directory.dart';
 import '../../core/composer/failure_recovery.dart';
 import '../../core/widgets/composer_context_status.dart';
 import '../../core/widgets/composer_drop_surface.dart';
@@ -118,10 +119,38 @@ import 'generation_speed_scope.dart';
 import '../../core/services/android_share_intent_service.dart';
 import '../../core/desktop/screen_capture.dart';
 
+/// The agent a chat belongs to (Agents menu): its avatar and name stand in
+/// for the chat title, and greet an empty chat.
+@immutable
+class NgChatAgent {
+  const NgChatAgent({
+    required this.name,
+    required this.face,
+    this.subtitle = '',
+    this.showBack = false,
+    this.status,
+  });
+
+  final String name;
+
+  /// The agent's live status beside its name in the bar (empty when idle).
+  final Widget Function(BuildContext context)? status;
+
+  /// What the agent is, under its name in an empty chat.
+  final String subtitle;
+
+  /// The agent's avatar at [size] logical pixels.
+  final Widget Function(double size) face;
+
+  /// A back button in the bar (the chat is its own pushed page).
+  final bool showBack;
+}
+
 class NgChatView extends StatefulWidget {
   const NgChatView({
     super.key,
     required this.chat,
+    this.agent,
     this.onOpenSidebar,
     this.onClose,
     this.sessions,
@@ -143,6 +172,9 @@ class NgChatView extends StatefulWidget {
   final AndroidSharePayload? initialSharedPayload;
 
   final NgChatController chat;
+
+  /// Set for an agent's chat: the bar and empty chat show the agent.
+  final NgChatAgent? agent;
   final VoidCallback? onOpenSidebar;
   final VoidCallback? onClose;
 
@@ -221,6 +253,28 @@ class _NgChatViewState extends State<NgChatView>
       if (client is RemoteFilesClient) client.close();
     }
   }
+
+  Future<T> _withGenuiDashboard<T>(
+    Future<T> Function(DashboardClient client, void Function() check) read,
+  ) {
+    final owner = chat;
+    void check() {
+      if (!mounted || !identical(owner, widget.chat)) {
+        throw StateError('Chat changed');
+      }
+    }
+
+    return read(owner.gateway.dashboard, check);
+  }
+
+  Future<Map<String, dynamic>> _readGenuiBoard(String id) =>
+      _withGenuiDashboard(
+        (client, check) => client.readGenUiBoard(id, check: check),
+      );
+
+  Future<String> _readGenuiMarkdown(String id) => _withGenuiDashboard(
+    (client, check) => client.readGenUiBoardMarkdown(id, check: check),
+  );
 
   /// Installs a failed catalog plugin again after its operation settled,
   /// through the capabilities install of the chat's own connection and
@@ -1325,8 +1379,34 @@ class _NgChatViewState extends State<NgChatView>
   /// Older pages fetched since the reader last scrolled.
   int _autoPages = 0;
 
+  /// The agents `@` can tag on this chat's gateway (one per gateway).
+  BotMentionDirectory? _mentions;
+  NextGenGateway? _mentionsGateway;
+
+  BotMentionDirectory _mentionDirectory(NgChatController owner) {
+    final gateway = owner.gateway;
+    final existing = _mentions;
+    if (existing != null && identical(_mentionsGateway, gateway)) {
+      return existing;
+    }
+    if (existing != null) {
+      // The composer may still be listening this frame: let it move first.
+      WidgetsBinding.instance.addPostFrameCallback((_) => existing.dispose());
+    }
+    _mentionsGateway = gateway;
+    final profile = gateway.connection.gatewayProfile?.trim();
+    return _mentions = BotMentionDirectory(
+      call: (method, params) =>
+          gateway.call(method, params, timeout: const Duration(seconds: 10)),
+      connectionId: gateway.connection.id,
+      // An agent's own chat does not offer the agent itself.
+      exclude: profile == null || profile.isEmpty ? null : profile,
+    );
+  }
+
   @override
   void dispose() {
+    _mentions?.dispose();
     if (identical(_wake.onWakeDetected, _onWakeDetected)) {
       _wake.onWakeDetected = null;
     }
@@ -2660,6 +2740,8 @@ class _NgChatViewState extends State<NgChatView>
                 automaticallyImplyLeading: false,
                 leading: widget.onClose != null
                     ? CloseButton(onPressed: widget.onClose)
+                    : widget.agent?.showBack == true
+                    ? const BackButton(key: ValueKey('ng-agent-chat-back'))
                     : widget.onOpenSidebar == null
                     ? null
                     : ListenableBuilder(
@@ -2689,28 +2771,76 @@ class _NgChatViewState extends State<NgChatView>
                         },
                       ),
                 titleSpacing: 0,
-                title: GestureDetector(
-                  onTap: chat.isNew ? null : _rename,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        chat.title.isEmpty ? ngL.ng_new_chat : chat.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: NgType.heading.copyWith(color: c.text),
-                      ),
-                      Text(
-                        _subtitle(state),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: NgType.caption.copyWith(
-                          color: state.isConnected ? c.text3 : c.warning,
+                title: widget.agent != null
+                    ? Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: widget.agent!.showBack ? 0 : 16,
+                        ),
+                        child: Row(
+                          key: const ValueKey('ng-agent-chat-title'),
+                          children: [
+                            widget.agent!.face(32),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.agent!.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: NgType.heading.copyWith(
+                                            color: c.text,
+                                          ),
+                                        ),
+                                      ),
+                                      if (widget.agent!.status
+                                          case final status?)
+                                        status(context),
+                                    ],
+                                  ),
+                                  Text(
+                                    _subtitle(state),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: NgType.caption.copyWith(
+                                      color: state.isConnected
+                                          ? c.text3
+                                          : c.warning,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : GestureDetector(
+                        onTap: chat.isNew ? null : _rename,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              chat.title.isEmpty ? ngL.ng_new_chat : chat.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NgType.heading.copyWith(color: c.text),
+                            ),
+                            Text(
+                              _subtitle(state),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NgType.caption.copyWith(
+                                color: state.isConnected ? c.text3 : c.warning,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
                 actions: [
                   PresentationChrome(
                     compact: compactTools,
@@ -3434,6 +3564,37 @@ class _NgChatViewState extends State<NgChatView>
     }
     if (chat.items.isEmpty) {
       final brand = chat.isNew && chat.historyError == null;
+      final agent = widget.agent;
+      if (agent != null && chat.historyError == null) {
+        final c = NgColors.of(context);
+        return NgGlow(
+          child: NgEmpty(
+            key: const ValueKey('ng-agent-chat-intro'),
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                agent.face(88),
+                const SizedBox(height: 14),
+                Text(
+                  agent.name,
+                  textAlign: TextAlign.center,
+                  style: NgType.display.copyWith(color: c.text),
+                ),
+                if (agent.subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    agent.subtitle,
+                    textAlign: TextAlign.center,
+                    style: NgType.bodySmall.copyWith(color: c.text3),
+                  ),
+                ],
+              ],
+            ),
+            icon: null,
+            title: ngL.ng_what_should_we_work_on,
+          ),
+        );
+      }
       return NgGlow(
         child: LayoutBuilder(
           builder: (context, box) {
@@ -3588,6 +3749,8 @@ class _NgChatViewState extends State<NgChatView>
                 : null,
             readAloud: _readAloud,
             readHtml: _readWidgetHtml,
+            readBoard: _readGenuiBoard,
+            readBoardMarkdown: _readGenuiMarkdown,
             onIntent: _deliverWidgetIntent,
           ),
           if (!item.open &&
@@ -3783,17 +3946,19 @@ class _NgChatViewState extends State<NgChatView>
                     ),
                   ),
                   ConstrainedBox(
+                    // Tall enough for about five rows with the keyboard up.
                     constraints: BoxConstraints(
                       maxHeight: ngAboveComposerMaxHeight(
                         context,
-                        fraction: 0.35,
-                        withKeyboard: 0.2,
+                        fraction: 0.45,
+                        withKeyboard: 0.55,
                       ),
                     ),
                     child: SingleChildScrollView(
                       child: ComposerReferenceAssist(
                         controller: _input,
                         cacheScope: (chat.gateway, chat.storedId),
+                        mentions: _mentionDirectory(chat),
                         completePath: (query) async {
                           final owner = chat;
                           final result = await owner.gateway.call(
@@ -4646,10 +4811,14 @@ class _AssistantBlock extends StatefulWidget {
     required this.filesIdentity,
     required this.readAloud,
     this.readHtml,
+    this.readBoard,
+    this.readBoardMarkdown,
     this.onIntent,
     this.onRetry,
   });
   final WidgetHtmlReader? readHtml;
+  final GenuiBoardReader? readBoard;
+  final GenuiMarkdownReader? readBoardMarkdown;
   final Future<void> Function(String prompt)? onIntent;
   final NgAssistantItem item;
 
@@ -4826,6 +4995,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
             text: inlineMediaTagsAsLinks(block, isFinal: isFinal),
             markdown: (chunk) => prose(chunk),
             readHtml: widget.readHtml,
+            readBoard: widget.readBoard,
+            readBoardMarkdown: widget.readBoardMarkdown,
             onIntent: widget.onIntent,
           ),
         );
@@ -4843,6 +5014,8 @@ class _AssistantBlockState extends State<_AssistantBlock> {
               text: inlineMediaTagsAsLinks(segment.text, isFinal: isFinal),
               markdown: (chunk) => prose(chunk),
               readHtml: widget.readHtml,
+              readBoard: widget.readBoard,
+              readBoardMarkdown: widget.readBoardMarkdown,
               onIntent: widget.onIntent,
             ),
           );
@@ -5350,48 +5523,102 @@ class _InputPanelState extends State<_InputPanel> {
             fraction: 0.6,
           ),
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.pan_tool_alt, size: 18, color: c.warning),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      r.title,
-                      style: NgType.heading.copyWith(color: c.text),
+        // The question scrolls; its buttons stay in sight under it.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.pan_tool_alt, size: 18, color: c.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            r.title,
+                            style: NgType.heading.copyWith(color: c.text),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              if (r.body.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(r.body, style: NgType.bodySmall.copyWith(color: c.text2)),
-              ],
-              if (r.command != null && r.command!.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: c.well,
-                    borderRadius: BorderRadius.circular(NgRadii.sm),
-                  ),
-                  child: SelectableText(
-                    r.command!,
-                    style: NgType.code.copyWith(color: c.text),
-                  ),
+                    if (r.body.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        r.body,
+                        style: NgType.bodySmall.copyWith(color: c.text2),
+                      ),
+                    ],
+                    if (r.command != null && r.command!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: c.well,
+                          borderRadius: BorderRadius.circular(NgRadii.sm),
+                        ),
+                        child: SelectableText(
+                          r.command!,
+                          style: NgType.code.copyWith(color: c.text),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    ..._body(c, r),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 14),
-              ..._body(c, r),
-            ],
-          ),
+              ),
+            ),
+            ?_actions(c, r),
+          ],
         ),
       ),
+    );
+  }
+
+  /// The clarify card's Skip and Answer, kept below the scrolling questions
+  /// so long options never push them out of sight.
+  Widget? _actions(NgColors c, NgInputRequest r) {
+    if (r.kind != NgRequestKind.clarify) return null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Marks where the scrolling questions end.
+        Divider(height: 1, thickness: 1, color: c.stroke),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            TextButton(
+              key: const ValueKey('clarify-skip'),
+              onPressed: () => _done(widget.chat.cancelClarify()),
+              child: Text(ngL.ng_skip),
+            ),
+            const Spacer(),
+            FilledButton(
+              key: const ValueKey('clarify-answer'),
+              style: FilledButton.styleFrom(
+                backgroundColor: c.accent,
+                foregroundColor: c.onAccent,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => _done(
+                widget.chat.answerClarify([
+                  for (var i = 0; i < r.questions.length; i++)
+                    _answers[i].text.trim().isNotEmpty
+                        ? [_answers[i].text.trim()]
+                        : _picked[i].toList(),
+                ]),
+              ),
+              child: Text(ngL.ng_answer),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -5445,21 +5672,22 @@ class _InputPanelState extends State<_InputPanel> {
                   style: NgType.label.copyWith(color: c.text),
                 ),
               ),
-            if (r.questions[i].choices.isNotEmpty)
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final choice in r.questions[i].choices)
-                    FilterChip(
-                      label: Text(choice),
-                      selected: _picked[i].contains(choice),
-                      onSelected: (on) => setState(() {
-                        if (!r.questions[i].multiSelect) _picked[i].clear();
-                        on ? _picked[i].add(choice) : _picked[i].remove(choice);
-                      }),
-                    ),
-                ],
+            // One full-width row per option: long wording wraps onto as many
+            // lines as it needs instead of being cut off.
+            for (final (j, choice) in r.questions[i].choices.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _ClarifyChoice(
+                  key: ValueKey('clarify-choice-$i-$j'),
+                  label: choice,
+                  selected: _picked[i].contains(choice),
+                  multiSelect: r.questions[i].multiSelect,
+                  onTap: () => setState(() {
+                    final on = !_picked[i].contains(choice);
+                    if (!r.questions[i].multiSelect) _picked[i].clear();
+                    on ? _picked[i].add(choice) : _picked[i].remove(choice);
+                  }),
+                ),
               ),
             const SizedBox(height: 8),
             NgField(
@@ -5470,31 +5698,6 @@ class _InputPanelState extends State<_InputPanel> {
             ),
             const SizedBox(height: 12),
           ],
-          Row(
-            children: [
-              TextButton(
-                onPressed: () => _done(widget.chat.cancelClarify()),
-                child: Text(ngL.ng_skip),
-              ),
-              const Spacer(),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: c.onAccent,
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () => _done(
-                  widget.chat.answerClarify([
-                    for (var i = 0; i < r.questions.length; i++)
-                      _answers[i].text.trim().isNotEmpty
-                          ? [_answers[i].text.trim()]
-                          : _picked[i].toList(),
-                  ]),
-                ),
-                child: Text(ngL.ng_answer),
-              ),
-            ],
-          ),
         ];
       case NgRequestKind.secret:
         return [
@@ -5547,6 +5750,81 @@ class _InputPanelState extends State<_InputPanel> {
           ),
         ];
     }
+  }
+}
+
+/// One clarify option: the whole width of the card, its wording wrapped onto
+/// as many lines as it needs, with a radio (one answer) or a tick box (several).
+class _ClarifyChoice extends StatelessWidget {
+  const _ClarifyChoice({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.multiSelect,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool multiSelect;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    final icon = multiSelect
+        ? (selected ? Icons.check_box : Icons.check_box_outline_blank)
+        : (selected
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.accent.withValues(alpha: 0.14) : c.surface2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(NgRadii.md),
+          side: BorderSide(
+            color: selected ? c.accent : c.stroke,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? c.accent : c.text3,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      softWrap: true,
+                      style: NgType.bodySmall.copyWith(
+                        color: c.text,
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

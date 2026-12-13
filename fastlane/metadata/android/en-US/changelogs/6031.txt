@@ -1,0 +1,2 @@
+• Questions and approvals from an agent no longer disappear when you come back to Ares.
+• Long answer options wrap so you can read every word, and Skip and Answer stay in view.

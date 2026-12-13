@@ -97,9 +97,8 @@ void main() {
       'ng_bots_field_name',
       'ng_bots_field_title',
       'ng_bots_field_description',
-      'ng_bots_avatar_shape',
+      // The god's colour; the form has no shape or colour grid.
       'ng_bots_avatar_colour',
-      'ng_bots_avatar_match_name',
       'ng_bots_avatar_upload',
       'ng_bots_avatar_remove',
       'ng_bots_advanced',

@@ -67,6 +67,9 @@ class NgSeenChats {
   /// Chats the user marked unread here, until they look at them again.
   final Set<String> markedUnread;
 
+  /// Local unread writes not yet accepted by the gateway.
+  final Set<String> pendingUnreadWrites = {};
+
   double lastLook(String id) => chats[id] ?? since;
 
   /// The gateway's watermark wins over a local look when it keeps one; with
@@ -74,6 +77,11 @@ class NgSeenChats {
   bool isUnread(Session s) {
     if (markedUnread.contains(s.id)) return true;
     final activity = s.lastActive > 0 ? s.lastActive : s.startedAt;
+    if (s.unreadKnown) {
+      if (!s.unread) return false;
+      final looked = chats[s.id];
+      return looked == null || activity > looked + _slackSeconds;
+    }
     final shared = s.lastReadAt;
     if (shared != null && shared.isFinite && shared >= 0) {
       final looked = chats[s.id];
@@ -89,6 +97,49 @@ class NgSeenChats {
       return false;
     }
     return !ngIsExternalSource(s.source) || leftRunning.contains(s.id);
+  }
+
+  /// Remembers an explicit server read locally so it also wins if a later
+  /// response omits the shared flag.
+  void observeServerRead(Session s) {
+    if (!s.unreadKnown || s.unread || pendingUnreadWrites.contains(s.id)) {
+      return;
+    }
+    final activity = s.lastActive > 0 ? s.lastActive : s.startedAt;
+    final localActivityUnread =
+        activity > lastLook(s.id) + _slackSeconds &&
+        (activity > 0) &&
+        (!ngIsExternalSource(s.source) || leftRunning.contains(s.id));
+    if (!markedUnread.contains(s.id) && !localActivityUnread) return;
+    final now = _nowSeconds();
+    markLooked(s.id, activity > now ? activity : now, running: s.isActive);
+  }
+
+  /// Records that [id] was on screen up to [at]. Never moves a look back.
+  void markLooked(String id, double at, {bool running = false}) {
+    final before = chats[id];
+    if (before == null || at > before) chats[id] = at;
+    markedUnread.remove(id);
+    if (running) {
+      leftRunning.add(id);
+    } else {
+      leftRunning.remove(id);
+    }
+  }
+
+  /// Marks [id] unread again on this phone.
+  void markUnread(String id) => markedUnread.add(id);
+
+  void beginUnreadWrite(String id, {required bool unread}) {
+    if (unread) {
+      pendingUnreadWrites.add(id);
+    } else {
+      pendingUnreadWrites.remove(id);
+    }
+  }
+
+  void finishUnreadWrite(String id) {
+    pendingUnreadWrites.remove(id);
   }
 
   Map<String, dynamic> toJson() => {
@@ -153,21 +204,14 @@ class NgSeenStore {
   /// Records that [id] was on screen with everything up to [at] in it, and
   /// whether a turn still ran there. Never moves a look back.
   void markLooked(String id, double at, {bool running = false}) {
-    final before = chats.chats[id];
-    if (before == null || at > before) chats.chats[id] = at;
-    chats.markedUnread.remove(id);
-    if (running) {
-      chats.leftRunning.add(id);
-    } else {
-      chats.leftRunning.remove(id);
-    }
+    chats.markLooked(id, at, running: running);
     _trim();
     _save();
   }
 
   /// Marks [id] unread again on this phone.
   void markUnread(String id) {
-    chats.markedUnread.add(id);
+    chats.markUnread(id);
     _save();
   }
 

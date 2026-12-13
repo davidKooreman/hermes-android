@@ -12,6 +12,7 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
 import 'package:hermes_android/nextgen/ui/sessions_sidebar.dart';
+import 'package:hermes_android/nextgen/ui/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Session _row(
@@ -19,6 +20,7 @@ Session _row(
   double lastActive, {
   String source = 'desktop',
   bool unread = false,
+  bool unreadKnown = false,
   double? lastReadAt,
   String title = '',
   bool active = false,
@@ -33,6 +35,7 @@ Session _row(
   startedAt: 1000,
   lastActive: lastActive,
   unread: unread,
+  unreadKnown: unreadKnown,
   lastReadAt: lastReadAt,
 );
 
@@ -51,7 +54,18 @@ class _ControlledSessionsApi extends DashboardApiClient {
   _ControlledSessionsApi(super.dashboard) : super.withDashboard();
 
   final calls = <({int offset, String? title})>[];
+  final readWrites = <({String sessionId, bool unread})>[];
   final _pages = <Completer<SessionListPage>>[];
+  Completer<void>? pendingReadWrite;
+
+  @override
+  Future<void> setSessionUnread(
+    String sessionId, {
+    required bool unread,
+  }) async {
+    readWrites.add((sessionId: sessionId, unread: unread));
+    await pendingReadWrite?.future;
+  }
 
   @override
   Future<bool?> showSubagentSessions({String? profile}) async => false;
@@ -97,6 +111,305 @@ NgSessionsModel _model(
 );
 
 void main() {
+  test('reply highlights default on and follow the preference', () async {
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final model = _model(gateway, prefs, gateway.connection);
+    addTearDown(model.dispose);
+    final finished = _row('finished', 2000);
+    final running = _row('running', 2000, active: true);
+    model.sessions = [finished, running];
+
+    expect(NextGenPreferences.highlightReplies(prefs), isTrue);
+    expect(model.attentionOf(finished), NgChatAttention.finished);
+    expect(model.attentionOf(running), NgChatAttention.updates);
+    expect(model.unreadCount, 2);
+
+    await prefs.setBool(NextGenPreferences.highlightRepliesKey, false);
+    expect(model.attentionOf(finished), NgChatAttention.none);
+    expect(model.attentionOf(running), NgChatAttention.none);
+    expect(model.unreadCount, 0);
+    expect(model.topAttention, NgChatAttention.none);
+    expect(model.isUnread(finished), isTrue);
+    expect(
+      model.attentionOf(finished, needsYou: {'finished'}),
+      NgChatAttention.waiting,
+    );
+
+    await prefs.setBool(NextGenPreferences.highlightRepliesKey, true);
+    expect(model.attentionOf(finished), NgChatAttention.finished);
+    expect(model.attentionOf(running), NgChatAttention.updates);
+    expect(model.unreadCount, 2);
+  });
+
+  testWidgets('disabled reply highlights keep waiting and running indicators', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      NextGenPreferences.highlightRepliesKey: false,
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [
+        _row('finished', 2000),
+        _row('running', 2000, active: true),
+        _row('waiting', 2000),
+      ];
+    addTearDown(model.dispose);
+    gateway.openRequests['approval'] = NgServerRequest(
+      GatewayServerRequest.forTesting(
+        id: 'approval',
+        method: 'approval',
+        params: {'session_id': 'waiting'},
+        respond: (_) => fail('must not answer for the user'),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        home: NgScope(
+          connManager: model.scope.connManager,
+          gateway: gateway,
+          connections: [gateway.connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: Scaffold(
+            body: NgSessionsSidebar(
+              model: model,
+              currentSessionId: null,
+              onOpen: (_) {},
+              onNewChat: () {},
+              onDestination: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('ng-session-finished')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ng-session-running')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('ng-session-waiting-waiting')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('ng-session-running')),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.pan_tool_alt), findsOneWidget);
+    expect(model.unreadCount, 1);
+    expect(model.topAttention, NgChatAttention.waiting);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Chat reply-highlight setting defaults on and persists off', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final conn = _conn();
+    final gateway = NextGenGateway(conn);
+    addTearDown(gateway.dispose);
+
+    Widget app() => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+      home: NgScope(
+        connManager: ConnectionManager(prefs),
+        gateway: gateway,
+        connections: [conn],
+        switchTo: (_) async {},
+        addGateway: () async {},
+        signOut: (_) async {},
+        reload: () async {},
+        signInAgain: () async {},
+        child: const NgSettingsPage(initialTarget: 'ng.chat.highlightReplies'),
+      ),
+    );
+    final toggle = find.byKey(const ValueKey('ng-highlight-replies'));
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Highlight chats with replies'), findsWidgets);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(prefs.getBool(NextGenPreferences.highlightRepliesKey), isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('opened chats sync reads without a server read-state field', () async {
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": 1000}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final api = _ControlledSessionsApi(gateway.dashboard);
+    gateway.api = api;
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [_row('chat', 2000)];
+    addTearDown(model.dispose);
+
+    expect(model.isUnread(model.sessions.single), isTrue);
+    model.markRead('chat');
+    await pumpEventQueue();
+    expect(api.readWrites, [(sessionId: 'chat', unread: false)]);
+    expect(model.sessions.single.unreadKnown, isTrue);
+    expect(model.isUnread(model.sessions.single), isFalse);
+
+    model.markUnread(model.sessions.single);
+    await pumpEventQueue();
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+    ]);
+    expect(model.sessions.single.unreadKnown, isTrue);
+    expect(model.isUnread(model.sessions.single), isTrue);
+    expect(model.seen.chats.markedUnread, contains('chat'));
+
+    // Writes are serialised: a read while an unread write is still in
+    // flight waits for it, then goes out, so the gateway ends up read.
+    final pendingWrite = Completer<void>();
+    api.pendingReadWrite = pendingWrite;
+    model.markUnread(model.sessions.single);
+    await pumpEventQueue();
+    model.markRead('chat');
+    await pumpEventQueue();
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+      (sessionId: 'chat', unread: true),
+    ]);
+    pendingWrite.complete();
+    api.pendingReadWrite = null;
+    await pumpEventQueue();
+    expect(api.readWrites, [
+      (sessionId: 'chat', unread: false),
+      (sessionId: 'chat', unread: true),
+      (sessionId: 'chat', unread: true),
+      (sessionId: 'chat', unread: false),
+    ]);
+    expect(model.isUnread(model.sessions.single), isFalse);
+  });
+
+  test(
+    'gateway read state clears activity and a later reply is unread',
+    () async {
+      final now = DateTime.now().millisecondsSinceEpoch / 1000.0;
+      SharedPreferences.setMockInitialValues({
+        'nextgen.seen_chats.c1': '{"since": ${now - 3600}}',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final gateway = NextGenGateway(_conn());
+      addTearDown(gateway.dispose);
+      final api = _ControlledSessionsApi(gateway.dashboard);
+      gateway.api = api;
+      final model = _model(gateway, prefs, gateway.connection);
+      addTearDown(model.dispose);
+
+      Future<void> refreshWith(Session row, int pageIndex) async {
+        final refresh = model.refresh();
+        await pumpEventQueue();
+        api.complete(pageIndex, [row]);
+        await refresh;
+      }
+
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 0);
+      expect(model.attentionOf(model.sessions.single), NgChatAttention.none);
+
+      final pendingWrite = Completer<void>();
+      api.pendingReadWrite = pendingWrite;
+      model.markUnread(model.sessions.single);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+      );
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 1);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+        reason: 'a stale server response cannot erase a pending local mark',
+      );
+      pendingWrite.complete();
+      api.pendingReadWrite = null;
+      await pumpEventQueue();
+
+      await refreshWith(_row('chat', now - 20, unreadKnown: true), 2);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.none,
+        reason: 'an explicit server read clears a confirmed local mark',
+      );
+      expect(model.seen.chats.markedUnread, isNot(contains('chat')));
+
+      await refreshWith(_row('chat', now - 20), 3);
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.none,
+        reason: 'the explicit read is retained if a later row omits unread',
+      );
+
+      await refreshWith(
+        _row('chat', now + 10, unread: true, unreadKnown: true),
+        4,
+      );
+      expect(
+        model.attentionOf(model.sessions.single),
+        NgChatAttention.finished,
+      );
+    },
+  );
+
+  test('load more reconciles an explicit server read', () async {
+    final now = DateTime.now().millisecondsSinceEpoch / 1000.0;
+    SharedPreferences.setMockInitialValues({
+      'nextgen.seen_chats.c1': '{"since": ${now - 3600}}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final gateway = NextGenGateway(_conn());
+    addTearDown(gateway.dispose);
+    final api = _ControlledSessionsApi(gateway.dashboard);
+    gateway.api = api;
+    final model = _model(gateway, prefs, gateway.connection)
+      ..sessions = [_row('existing', now - 60)]
+      ..hasMore = true;
+    addTearDown(model.dispose);
+    model.seen.chats.markUnread('page');
+
+    final loading = model.loadMore();
+    await pumpEventQueue();
+    api.complete(0, [_row('page', now - 20, unreadKnown: true)]);
+    await loading;
+
+    expect(model.attentionOf(model.sessions.last), NgChatAttention.none);
+    expect(model.seen.chats.markedUnread, isNot(contains('page')));
+  });
+
   group('seen chats', () {
     test('activity after the last look here is unread', () {
       final seen = NgSeenChats(since: 2000, chats: {'a': 3000});
@@ -156,9 +469,16 @@ void main() {
         'started_at': 1,
       });
       expect(s.unread, isTrue);
+      expect(s.unreadKnown, isTrue);
       expect(s.lastReadAt, 12.5);
       expect(s.withTitle('t').lastReadAt, 12.5);
-      expect(Session.fromJson({'id': 'y'}).lastReadAt, isNull);
+      expect(s.withTitle('t').unreadKnown, isTrue);
+      final missing = Session.fromJson({'id': 'y'});
+      expect(missing.lastReadAt, isNull);
+      expect(missing.unreadKnown, isFalse);
+      final read = Session.fromJson({'id': 'z', 'unread': false});
+      expect(read.unread, isFalse);
+      expect(read.unreadKnown, isTrue);
     });
   });
 

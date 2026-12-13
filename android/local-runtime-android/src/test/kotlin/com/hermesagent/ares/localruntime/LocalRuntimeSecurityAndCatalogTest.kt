@@ -33,7 +33,8 @@ class LocalRuntimeSecurityAndCatalogTest {
         val qwen4 = LocalRuntimeCatalog.QWEN4_35B_A3B_TARKH_96E
         val mini = LocalRuntimeCatalog.MINICPM5_15B_A2_5B_Q4_K_M
         val inkling = LocalRuntimeCatalog.INKLING2_MINI_DONDON_Q2_K_XXS
-        assertEquals(listOf(basic, qwen4, mini, inkling), LocalRuntimeCatalog.MODELS)
+        val gemma = LocalRuntimeCatalog.GEMMA4_E2B_QAT_MTP
+        assertEquals(listOf(basic, gemma, qwen4, mini, inkling), LocalRuntimeCatalog.MODELS)
         assertEquals(basic, LocalRuntimeCatalog.modelById(null))
         assertEquals(qwen4, LocalRuntimeCatalog.modelById(qwen4.id))
         assertFalse(basic.supportsTools)
@@ -70,6 +71,18 @@ class LocalRuntimeSecurityAndCatalogTest {
         assertEquals(503_889_952L, inkling.draftExpectedBytes)
         assertEquals("3da00cf7c31bbe5662b3c0d373ecf782d74d32ef43990acc158ce60c2add72e0", inkling.draftExpectedSha256)
         assertEquals(6_986_328_640L, inkling.totalDownloadBytes)
+        assertEquals(gemma, LocalRuntimeCatalog.modelById(gemma.id))
+        assertTrue(gemma.supportsTools)
+        assertTrue(gemma.hasDraftModel)
+        assertEquals(32_768, gemma.maxContextLength)
+        assertEquals("6 GB+", gemma.ramRequirementLabel)
+        assertEquals(2_620_370_976L, gemma.expectedBytes)
+        assertEquals("e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889", gemma.expectedSha256)
+        assertEquals(59_235_648L, gemma.draftExpectedBytes)
+        assertEquals("586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0", gemma.draftExpectedSha256)
+        assertTrue(gemma.downloadUrl.contains(gemma.revision))
+        assertTrue(gemma.draftDownloadUrl!!.contains(gemma.revision))
+        assertEquals(2, gemma.downloadTargets().size)
     }
 
     @Test

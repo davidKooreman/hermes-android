@@ -24,6 +24,7 @@ enum AresProcessRole {
     "--ares-workspace-chat-v1",
     "--ares-pet-companion-v1",
     "--ares-quick-entry-v1",
+    "--ares-agent-bubbles-v1",
   ]
 
   static var isChild: Bool {

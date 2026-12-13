@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../bots/pantheon.dart';
 import '../bots/pantheon_picker.dart';
 import '../l10n/l10n.dart';
+import '../models/fallback_config.dart';
 import '../services/remote_workspace.dart';
 import '../theme/hermes_theme.dart';
 import '../workspace/profile_presentation.dart' show profileColor;
@@ -390,14 +391,7 @@ class BotAvatarPicker extends StatelessWidget {
     required this.onImage,
     required this.onUpload,
     this.uploadError,
-    this.showPreview = true,
-    this.showUpload = true,
   });
-
-  /// False where the form already shows the avatar and its picture controls
-  /// (the New agent form, where this is only the look other apps draw).
-  final bool showPreview;
-  final bool showUpload;
 
   final String name;
   final String shape;
@@ -417,18 +411,16 @@ class BotAvatarPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showPreview) ...[
-          Center(
-            child: BotFace(
-              name: name,
-              shape: shape,
-              color: color,
-              image: image,
-              size: 64,
-            ),
+        Center(
+          child: BotFace(
+            name: name,
+            shape: shape,
+            color: color,
+            image: image,
+            size: 64,
           ),
-          const SizedBox(height: 12),
-        ],
+        ),
+        const SizedBox(height: 12),
         Text(l10n.ng_bots_avatar_shape, style: TextStyle(color: tokens.muted)),
         const SizedBox(height: 4),
         Wrap(
@@ -511,13 +503,12 @@ class BotAvatarPicker extends StatelessWidget {
             ),
           ],
         ),
-        if (showUpload)
-          BotPictureField(
-            image: image,
-            onImage: onImage,
-            onUpload: onUpload,
-            uploadError: uploadError,
-          ),
+        BotPictureField(
+          image: image,
+          onImage: onImage,
+          onUpload: onUpload,
+          uploadError: uploadError,
+        ),
       ],
     );
   }
@@ -591,7 +582,258 @@ class BotPictureField extends StatelessWidget {
   }
 }
 
+/// Opens a model picker over a form and returns the pick, or null when it is
+/// dismissed. [provider] and [model] are what the form holds now.
+typedef BotModelPicker =
+    Future<({String provider, String model})?> Function(
+      BuildContext context, {
+      String? provider,
+      String? model,
+    });
+
+/// The agent's model as one row that opens the picker. No model means the
+/// profile's default; [onClear] (when given) goes back to that.
+class BotModelField extends StatelessWidget {
+  const BotModelField({
+    super.key,
+    required this.provider,
+    required this.model,
+    required this.enabled,
+    required this.onPick,
+    this.onClear,
+  });
+
+  final String provider;
+  final String model;
+  final bool enabled;
+  final VoidCallback onPick;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
+    final tokens = HermesTokens.of(context);
+    final picked = model.isNotEmpty;
+    final clear = onClear;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: enabled ? onPick : null,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: l10n.ng_bots_model,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            border: const OutlineInputBorder(),
+            enabled: enabled,
+            suffixIcon: picked && clear != null
+                ? IconButton(
+                    key: const Key('bots-model-clear'),
+                    tooltip: l10n.ng_default,
+                    icon: const Icon(Icons.close),
+                    onPressed: enabled ? clear : null,
+                  )
+                : const Icon(Icons.expand_more),
+          ),
+          child: picked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(model),
+                    if (provider.isNotEmpty)
+                      Text(
+                        provider,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: tokens.muted),
+                      ),
+                  ],
+                )
+              : Text(l10n.ng_default, style: TextStyle(color: tokens.muted)),
+        ),
+      ),
+    );
+  }
+}
+
 /// How a form's submission ended, as the bots screen reports it.
+/// An agent's fallback models: read and written on its own profile (Hermes's
+/// `fallback_providers`), separately from `profiles.configure`. Null where
+/// the connection has no config API that can name a profile; the forms then
+/// leave fallbacks alone.
+class BotFallbackStore {
+  const BotFallbackStore({required this.load, required this.save});
+
+  /// The profile's saved list.
+  final Future<FallbackConfig> Function(String profile) load;
+
+  /// Writes [entries] and reads them back; true only when the host now holds
+  /// exactly that list (legacy entries untouched). [before] is what [load]
+  /// returned, or null for a profile just created.
+  final Future<bool> Function(
+    String profile,
+    List<FallbackEntry> entries,
+    FallbackConfig? before,
+  )
+  save;
+}
+
+/// The ordered fallback list in the agent forms: add on the model wheel,
+/// move up or down, remove. An entry carrying routing details can be moved
+/// or removed but not changed here, as on the Models page.
+class BotFallbackField extends StatelessWidget {
+  const BotFallbackField({
+    super.key,
+    required this.entries,
+    required this.enabled,
+    required this.onChanged,
+    required this.onAdd,
+    this.legacy = const [],
+    this.unavailable = false,
+  });
+
+  final List<FallbackEntry> entries;
+  final bool enabled;
+  final ValueChanged<List<FallbackEntry>> onChanged;
+
+  /// Opens the model wheel for a new entry; null without a picker.
+  final VoidCallback? onAdd;
+
+  /// The host's older `fallback_model` entries: shown, never edited.
+  final List<FallbackEntry> legacy;
+
+  /// The list could not be read; nothing is shown or saved.
+  final bool unavailable;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.sharedL10n;
+    final muted = HermesTokens.of(context).muted;
+    void move(int from, int to) {
+      final next = [...entries];
+      next.insert(to, next.removeAt(from));
+      onChanged(next);
+    }
+
+    return Column(
+      key: const Key('bots-fallbacks'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _gap(),
+        Text(
+          l10n.fallback_title,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Text(l10n.ng_bots_fallback_hint, style: TextStyle(color: muted)),
+        if (unavailable)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              l10n.fallback_unavailable,
+              key: const Key('bots-fallbacks-unavailable'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          )
+        else ...[
+          if (entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(l10n.fallback_empty, style: TextStyle(color: muted)),
+            ),
+          for (final (i, entry) in entries.indexed)
+            ListTile(
+              key: Key('bots-fallback-$i'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: Text('${i + 1}.'),
+              title: Text(
+                entry.model,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                entry.hasMetadata
+                    ? '${entry.provider} · ${l10n.fallback_routing_read_only}'
+                    : entry.provider,
+                maxLines: entry.hasMetadata ? 3 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: Key('bots-fallback-up-$i'),
+                    tooltip: l10n.fallback_move_up,
+                    icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                    onPressed: enabled && i > 0 ? () => move(i, i - 1) : null,
+                  ),
+                  IconButton(
+                    key: Key('bots-fallback-down-$i'),
+                    tooltip: l10n.fallback_move_down,
+                    icon: const Icon(Icons.arrow_downward_rounded, size: 18),
+                    onPressed: enabled && i < entries.length - 1
+                        ? () => move(i, i + 1)
+                        : null,
+                  ),
+                  IconButton(
+                    key: Key('bots-fallback-remove-$i'),
+                    tooltip: l10n.ng_remove,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: enabled
+                        ? () => onChanged([...entries]..removeAt(i))
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+          if (onAdd case final add?)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('bots-fallback-add'),
+                onPressed: enabled ? add : null,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.fallback_add),
+              ),
+            ),
+          if (legacy.isNotEmpty) ...[
+            Text(
+              l10n.fallback_legacy_title,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            for (final entry in legacy)
+              Text(
+                '${entry.provider} · ${entry.model}',
+                style: TextStyle(color: muted),
+              ),
+            Text(l10n.fallback_legacy_notice, style: TextStyle(color: muted)),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// Adds a wheel pick to [entries] unless that pair is already in the list.
+Future<List<FallbackEntry>?> pickBotFallback(
+  BuildContext context,
+  BotModelPicker pick,
+  List<FallbackEntry> entries,
+) async {
+  final choice = await pick(context, provider: null, model: null);
+  if (choice == null) return null;
+  final taken = entries.any(
+    (e) => e.provider == choice.provider && e.model == choice.model,
+  );
+  if (taken) return null;
+  return [
+    ...entries,
+    FallbackEntry({'provider': choice.provider, 'model': choice.model}),
+  ];
+}
+
 sealed class BotFormResult {
   const BotFormResult();
 }
@@ -628,7 +870,12 @@ class BotCreateDraft {
     required this.look,
     required this.image,
     this.pantheon,
+    this.fallbacks = const [],
   });
+
+  /// Fallback models for the new profile, in order; empty leaves its list as
+  /// created (cloned or none).
+  final List<FallbackEntry> fallbacks;
 
   /// The god picked for the agent (Ares's avatar), or null to leave it to
   /// the default its title and name give it.
@@ -653,6 +900,7 @@ class BotProfileEdit {
   const BotProfileEdit({
     this.look,
     this.lookRemove = const {},
+    this.pantheon,
     this.imageChanged = false,
     this.image,
     this.description,
@@ -662,13 +910,25 @@ class BotProfileEdit {
     this.disabledSkills,
     this.enabledToolsets,
     this.enabledMcpServers,
+    this.fallbacks,
+    this.fallbacksBefore,
   });
+
+  /// The new fallback list, or null when unchanged. Saved on its own, after
+  /// `profiles.configure`.
+  final List<FallbackEntry>? fallbacks;
+
+  /// The list as it was read when the form opened, for the save's check.
+  final FallbackConfig? fallbacksBefore;
 
   /// The look fields to write over the bot's record, or null.
   final Map<String, dynamic>? look;
 
   /// Look fields to drop (a colour reset to the name's own).
   final Set<String> lookRemove;
+
+  /// The new Pantheon god and tone, or null when unchanged.
+  final PantheonLook? pantheon;
   final bool imageChanged;
 
   /// The new picture as a data URL; null with [imageChanged] clears it.
@@ -700,10 +960,22 @@ class BotEditForm extends StatefulWidget {
     required this.loadAdvanced,
     required this.confirm,
     required this.onSubmit,
+    this.pantheon,
     this.pickImage = pickBotAvatarImage,
+    this.pickModel,
+    this.fallbacks,
   });
 
+  /// Opens the model picker. Without one the provider and model are typed.
+  final BotModelPicker? pickModel;
+
+  /// Where the agent's fallback models are read and saved; null hides them.
+  final BotFallbackStore? fallbacks;
+
   final BotRosterProfile bot;
+
+  /// The bot's current Pantheon god and tone, if known.
+  final PantheonLook? pantheon;
 
   /// The bot's stored picture as a data URL, if it has one.
   final String? image;
@@ -717,15 +989,19 @@ class BotEditForm extends StatefulWidget {
 }
 
 class _BotEditFormState extends State<BotEditForm> {
-  late final ({String shape, String? color}) _opened = botAppearance(
-    widget.bot.name,
-    widget.bot.look,
-  );
   late final String _openedTitle = widget.bot.look['title'] is String
       ? (widget.bot.look['title'] as String).trim()
       : '';
-  late String _shape = _opened.shape;
-  late String? _color = _opened.color;
+  late final PantheonLook _openedPantheon =
+      widget.pantheon ??
+      PantheonLook.fromMeta(widget.bot.aresMeta) ??
+      PantheonLook(
+        god: defaultPantheonGod(
+          widget.bot.name,
+          title: '${widget.bot.title} ${widget.bot.description}',
+        ).id,
+      );
+  late PantheonLook _pantheon = _openedPantheon;
   late String? _image = widget.image;
   late Uint8List? _imageBytes = DisplayThumbnail.decode(widget.image);
   late final _title = TextEditingController(text: _openedTitle);
@@ -739,6 +1015,9 @@ class _BotEditFormState extends State<BotEditForm> {
   List<BotProfileToggle> _skills = const [];
   List<BotProfileToggle> _toolsets = const [];
   List<BotProfileToggle> _mcp = const [];
+  FallbackConfig? _fallbacksLoaded;
+  bool _fallbacksFailed = false;
+  List<FallbackEntry> _fallbacks = const [];
   bool _busy = false;
   String? _error;
   String? _uploadError;
@@ -767,6 +1046,9 @@ class _BotEditFormState extends State<BotEditForm> {
       _loading = true;
       _loadError = null;
     });
+    if (widget.fallbacks case final store?) {
+      unawaited(_loadFallbacks(store));
+    }
     try {
       final d = await widget.loadAdvanced();
       if (!mounted) return;
@@ -791,6 +1073,34 @@ class _BotEditFormState extends State<BotEditForm> {
               );
       });
     }
+  }
+
+  /// The agent's own fallback list; a failed read hides the editor and
+  /// saves nothing, without blocking the rest of the form.
+  Future<void> _loadFallbacks(BotFallbackStore store) async {
+    try {
+      final config = await store.load(widget.bot.name);
+      if (!mounted) return;
+      setState(() {
+        _fallbacksLoaded = config;
+        _fallbacks = config.entries;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _fallbacksFailed = true);
+    }
+  }
+
+  bool get _fallbacksDirty {
+    final before = _fallbacksLoaded;
+    if (before == null) return false;
+    if (before.entries.length != _fallbacks.length) return true;
+    for (var i = 0; i < _fallbacks.length; i++) {
+      if (jsonEncode(before.entries[i].toJson()) !=
+          jsonEncode(_fallbacks[i].toJson())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> _upload() async {
@@ -845,18 +1155,11 @@ class _BotEditFormState extends State<BotEditForm> {
 
   BotProfileEdit _edit() {
     final look = <String, dynamic>{};
-    final remove = <String>{};
-    if (_shape != _opened.shape) look['shape'] = _shape;
-    if (_color != _opened.color) {
-      if (_color == null) {
-        remove.add('color');
-      } else {
-        look['color'] = _color;
-      }
-    }
     final imageChanged = _image != widget.image;
-    if (imageChanged) look['imageKind'] = _image != null ? 'photo' : 'shape';
-    if (look.isNotEmpty || remove.isNotEmpty) look['custom'] = true;
+    if (imageChanged) {
+      look['imageKind'] = _image != null ? 'photo' : 'shape';
+      look['custom'] = true;
+    }
     if (_title.text.trim() != _openedTitle) look['title'] = _title.text.trim();
     final d = _loaded;
     final description = _description.text.trim();
@@ -871,7 +1174,7 @@ class _BotEditFormState extends State<BotEditForm> {
     }
     return BotProfileEdit(
       look: look.isEmpty ? null : look,
-      lookRemove: remove,
+      pantheon: _pantheon != _openedPantheon ? _pantheon : null,
       imageChanged: imageChanged,
       image: _image,
       description: description != widget.bot.description.trim()
@@ -893,7 +1196,20 @@ class _BotEditFormState extends State<BotEditForm> {
                 if (m.enabled) m.name,
             ]
           : null,
+      fallbacks: _fallbacksDirty ? List.unmodifiable(_fallbacks) : null,
+      fallbacksBefore: _fallbacksDirty ? _fallbacksLoaded : null,
     );
+  }
+
+  Future<void> _pickModel(BotModelPicker pick) async {
+    final choice = await pick(
+      context,
+      provider: _provider.text.trim(),
+      model: _model.text.trim(),
+    );
+    if (!mounted || choice == null) return;
+    _provider.text = choice.provider;
+    _model.text = choice.model;
   }
 
   Future<void> _submit() async {
@@ -977,16 +1293,18 @@ class _BotEditFormState extends State<BotEditForm> {
       children: [
         Text(l10n.ng_bots_edit_description(bot.title, bot.name)),
         _gap(),
-        BotAvatarPicker(
-          name: bot.name,
-          shape: _shape,
-          color: _color,
+        PantheonField(
+          key: const Key('bots-edit-pantheon'),
+          look: _pantheon,
+          title:
+              '${_title.text.trim().isNotEmpty ? _title.text.trim() : bot.title} ${_description.text}',
+          onChanged: (look) => setState(() => _pantheon = look),
+        ),
+        BotPictureField(
           image: _imageBytes,
-          onShape: (s) => setState(() => _shape = s),
-          onColor: (c) => setState(() => _color = c),
           onImage: (i) => setState(() {
             _image = i;
-            _imageBytes = DisplayThumbnail.decode(i);
+            _imageBytes = i == null ? null : DisplayThumbnail.decode(i);
           }),
           onUpload: () => unawaited(_upload()),
           uploadError: _uploadError,
@@ -1023,32 +1341,66 @@ class _BotEditFormState extends State<BotEditForm> {
           onExpansionChanged: (open) {
             if (open) unawaited(_loadAdvancedOnce());
           },
-          childrenPadding: const EdgeInsets.only(bottom: 8),
+          // Room above the first field for its floating label.
+          childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
           children: [
             if (_loading) const LinearProgressIndicator(),
             _inlineError(context, _loadError, 'bots-edit-advanced-error'),
             if (_loaded != null) ...[
-              TextField(
-                key: const Key('bots-edit-provider'),
-                controller: _provider,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: l10n.ng_bots_provider,
-                  border: const OutlineInputBorder(),
+              if (widget.pickModel case final pick?)
+                BotModelField(
+                  key: const Key('bots-edit-model-pick'),
+                  provider: _provider.text.trim(),
+                  model: _model.text.trim(),
+                  enabled: !_busy,
+                  onPick: () => unawaited(_pickModel(pick)),
+                )
+              else ...[
+                TextField(
+                  key: const Key('bots-edit-provider'),
+                  controller: _provider,
+                  enabled: !_busy,
+                  decoration: InputDecoration(
+                    labelText: l10n.ng_bots_provider,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              _gap(),
-              TextField(
-                key: const Key('bots-edit-model'),
-                controller: _model,
-                enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: l10n.ng_bots_model,
-                  border: const OutlineInputBorder(),
-                  errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
-                  errorMaxLines: 3,
+                _gap(),
+                TextField(
+                  key: const Key('bots-edit-model'),
+                  controller: _model,
+                  enabled: !_busy,
+                  decoration: InputDecoration(
+                    labelText: l10n.ng_bots_model,
+                    border: const OutlineInputBorder(),
+                    errorText: _modelPairBroken
+                        ? l10n.ng_bots_model_pair
+                        : null,
+                    errorMaxLines: 3,
+                  ),
                 ),
-              ),
+              ],
+              if (widget.fallbacks != null &&
+                  (_fallbacksLoaded != null || _fallbacksFailed))
+                BotFallbackField(
+                  entries: _fallbacks,
+                  legacy: _fallbacksLoaded?.legacyEntries ?? const [],
+                  unavailable: _fallbacksFailed,
+                  enabled: !_busy,
+                  onChanged: (v) => setState(() => _fallbacks = v),
+                  onAdd: widget.pickModel == null
+                      ? null
+                      : () async {
+                          final next = await pickBotFallback(
+                            context,
+                            widget.pickModel!,
+                            _fallbacks,
+                          );
+                          if (next != null && mounted) {
+                            setState(() => _fallbacks = next);
+                          }
+                        },
+                ),
               _gap(),
               TextField(
                 key: const Key('bots-edit-soul'),
@@ -1206,7 +1558,15 @@ class BotCreateForm extends StatefulWidget {
     required this.roster,
     required this.onSubmit,
     this.pickImage = pickBotAvatarImage,
+    this.pickModel,
+    this.fallbacks,
   });
+
+  /// Opens the model picker. Without one the provider and model are typed.
+  final BotModelPicker? pickModel;
+
+  /// Where the new agent's fallback models are saved; null hides them.
+  final BotFallbackStore? fallbacks;
 
   /// The connection's bots: their names are taken, and any can be cloned.
   final List<BotRosterProfile> roster;
@@ -1226,8 +1586,6 @@ class _BotCreateFormState extends State<BotCreateForm> {
   final _provider = TextEditingController();
   final _model = TextEditingController();
   final _soul = TextEditingController();
-  String? _shape;
-  String? _color;
   String? _image;
   Uint8List? _imageBytes;
 
@@ -1235,6 +1593,7 @@ class _BotCreateFormState extends State<BotCreateForm> {
   /// the name and title as they are typed.
   PantheonLook? _pantheon;
   String _cloneFrom = 'default';
+  List<FallbackEntry> _fallbacks = const [];
   bool _noSkills = false;
   bool _shareAuth = true;
   bool _busy = false;
@@ -1317,6 +1676,17 @@ class _BotCreateFormState extends State<BotCreateForm> {
     }
   }
 
+  Future<void> _pickModel(BotModelPicker pick) async {
+    final choice = await pick(
+      context,
+      provider: _provider.text.trim(),
+      model: _model.text.trim(),
+    );
+    if (!mounted || choice == null) return;
+    _provider.text = choice.provider;
+    _model.text = choice.model;
+  }
+
   Future<void> _submit() async {
     if (_busy || !_valid) return;
     final identity = _identity;
@@ -1340,14 +1710,16 @@ class _BotCreateFormState extends State<BotCreateForm> {
       provider: _provider.text.trim(),
       model: _model.text.trim(),
       look: {
-        'shape': _shape ?? botDefaultShape(identity.slug),
-        'color': ?_color,
+        // Ares draws the god; this is the face other Hermes apps fall back
+        // to, left at the name's own shape and colour.
+        'shape': botDefaultShape(identity.slug),
         'imageKind': _image != null ? 'photo' : 'shape',
         'title': identity.title,
         'created': DateTime.now().millisecondsSinceEpoch,
       },
       image: _image,
       pantheon: _pantheonLook,
+      fallbacks: List.unmodifiable(_fallbacks),
     );
     setState(() {
       _busy = true;
@@ -1379,7 +1751,6 @@ class _BotCreateFormState extends State<BotCreateForm> {
         : _taken
         ? l10n.ng_bots_name_taken(slug)
         : null;
-    final pickerName = slug.isEmpty ? 'agent' : slug;
     return _FormFrame(
       title: l10n.ng_bots_new_bot,
       busy: _busy,
@@ -1447,23 +1818,10 @@ class _BotCreateFormState extends State<BotCreateForm> {
           key: const Key('bots-new-advanced'),
           tilePadding: EdgeInsets.zero,
           title: Text(l10n.ng_bots_advanced),
-          childrenPadding: const EdgeInsets.only(bottom: 8),
+          // Room above Clone from profile for its floating label, which the
+          // tile otherwise clips.
+          childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
           children: [
-            // The face Hermes Desktop draws for this agent: it does not know
-            // the gods, so it keeps its own shape and colour.
-            BotAvatarPicker(
-              name: pickerName,
-              shape: _shape ?? botDefaultShape(pickerName),
-              color: _color,
-              image: null,
-              showPreview: false,
-              showUpload: false,
-              onShape: (s) => setState(() => _shape = s),
-              onColor: (c) => setState(() => _color = c),
-              onImage: (_) {},
-              onUpload: () {},
-            ),
-            _gap(),
             DropdownButtonFormField<String>(
               key: const Key('bots-new-clone'),
               initialValue: _cloneFrom,
@@ -1517,27 +1875,59 @@ class _BotCreateFormState extends State<BotCreateForm> {
                   : (v) => setState(() => _shareAuth = v ?? true),
             ),
             _gap(),
-            TextField(
-              key: const Key('bots-new-provider'),
-              controller: _provider,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                labelText: l10n.ng_bots_provider,
-                border: const OutlineInputBorder(),
+            if (widget.pickModel case final pick?)
+              BotModelField(
+                key: const Key('bots-new-model-pick'),
+                provider: _provider.text.trim(),
+                model: _model.text.trim(),
+                enabled: !_busy,
+                onPick: () => unawaited(_pickModel(pick)),
+                onClear: () {
+                  _provider.clear();
+                  _model.clear();
+                },
+              )
+            else ...[
+              TextField(
+                key: const Key('bots-new-provider'),
+                controller: _provider,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  labelText: l10n.ng_bots_provider,
+                  border: const OutlineInputBorder(),
+                ),
               ),
-            ),
-            _gap(),
-            TextField(
-              key: const Key('bots-new-model'),
-              controller: _model,
-              enabled: !_busy,
-              decoration: InputDecoration(
-                labelText: l10n.ng_bots_model,
-                border: const OutlineInputBorder(),
-                errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
-                errorMaxLines: 3,
+              _gap(),
+              TextField(
+                key: const Key('bots-new-model'),
+                controller: _model,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  labelText: l10n.ng_bots_model,
+                  border: const OutlineInputBorder(),
+                  errorText: _modelPairBroken ? l10n.ng_bots_model_pair : null,
+                  errorMaxLines: 3,
+                ),
               ),
-            ),
+            ],
+            if (widget.fallbacks != null)
+              BotFallbackField(
+                entries: _fallbacks,
+                enabled: !_busy,
+                onChanged: (v) => setState(() => _fallbacks = v),
+                onAdd: widget.pickModel == null
+                    ? null
+                    : () async {
+                        final next = await pickBotFallback(
+                          context,
+                          widget.pickModel!,
+                          _fallbacks,
+                        );
+                        if (next != null && mounted) {
+                          setState(() => _fallbacks = next);
+                        }
+                      },
+              ),
             _gap(),
             TextField(
               key: const Key('bots-new-soul'),

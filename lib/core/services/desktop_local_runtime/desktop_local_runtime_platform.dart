@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/service_strings.dart';
 import '../local_runtime_platform.dart';
+import 'ares_local_catalog.dart';
 import 'hermes_install_paths.dart';
 import 'hermes_installer.dart';
 import 'hermes_serve_supervisor.dart';
@@ -70,6 +71,7 @@ class DesktopLocalHermesSnapshot {
     this.installError,
     this.installTail = const [],
     this.serve = HermesServeStatus.stopped,
+    this.restartPending = false,
   });
 
   static const checking = DesktopLocalHermesSnapshot(
@@ -86,6 +88,10 @@ class DesktopLocalHermesSnapshot {
   final String? installError;
   final List<String> installTail;
   final HermesServeStatus serve;
+
+  /// Updated in place while `hermes serve` kept running the previous code:
+  /// a restart (a few seconds) puts it on the new version.
+  final bool restartPending;
 
   bool get installed =>
       version != null || phase == DesktopHermesInstallPhase.installed;
@@ -106,6 +112,7 @@ class DesktopLocalHermesSnapshot {
     String? installError,
     List<String>? installTail,
     HermesServeStatus? serve,
+    bool? restartPending,
     bool clearError = false,
   }) => DesktopLocalHermesSnapshot(
     phase: phase ?? this.phase,
@@ -118,6 +125,7 @@ class DesktopLocalHermesSnapshot {
     installError: clearError ? null : installError ?? this.installError,
     installTail: clearError ? const [] : installTail ?? this.installTail,
     serve: serve ?? this.serve,
+    restartPending: restartPending ?? this.restartPending,
   );
 }
 
@@ -205,8 +213,10 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
     LocalModelsApi Function(int port, String token)? modelsFactory,
     LatestHermesVersionLookup? latestVersion,
     HermesProcessRunner? runProcess,
+    AresLocalCatalog? localCatalog,
     this.observeAppLifecycle = true,
-  }) : _installerFactory = installerFactory ?? _defaultInstaller,
+  }) : _localCatalog = localCatalog ?? AresLocalCatalog(),
+       _installerFactory = installerFactory ?? _defaultInstaller,
        _supervisorFactory = supervisorFactory ?? _defaultSupervisor,
        _modelsFactory = modelsFactory ?? _defaultModels,
        _latestVersion = latestVersion ?? fetchLatestHermesRelease,
@@ -230,6 +240,7 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
   final LocalModelsApi Function(int, String) _modelsFactory;
   final LatestHermesVersionLookup _latestVersion;
   final HermesProcessRunner _run;
+  final AresLocalCatalog _localCatalog;
 
   /// Registers for app-exit so `hermes serve` stops when Ares quits.
   final bool observeAppLifecycle;
@@ -338,7 +349,13 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
     final status = _supervisor?.status ?? HermesServeStatus.stopped;
     if (!status.running) _closeModels();
     _syncLifecycleObserver(status);
-    _setSnapshot(_snapshot.copyWith(serve: status));
+    _setSnapshot(
+      _snapshot.copyWith(
+        serve: status,
+        // A server that stopped picks up the new code when it starts.
+        restartPending: status.running ? null : false,
+      ),
+    );
   }
 
   void _syncLifecycleObserver(HermesServeStatus status) {
@@ -382,12 +399,24 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
   Future<HermesInstallResult> _performInstall() async {
     await _ensureLoaded();
     final installer = _installer!;
+    final existing = _record;
+    if (existing != null) {
+      final fast = await _performFastUpdate(installer, existing);
+      if (fast != null) return fast;
+    }
     final updating = _record != null;
     // The installer replaces the venv the running server uses.
     if (_supervisor?.status.state != HermesServeState.stopped) {
       await _supervisor?.stop();
     }
-    _installLog.clear();
+    // After a failed `hermes update` keep its transcript above the
+    // installer's, so the log shows why the slow path ran.
+    if (existing == null) _installLog.clear();
+    // The installer stashes local changes in its checkout: hand it a clean
+    // one. startRuntime puts Ares's catalogue back.
+    try {
+      await _localCatalog.remove(_paths!);
+    } catch (_) {}
     _setSnapshot(
       _snapshot.copyWith(
         phase: DesktopHermesInstallPhase.installing,
@@ -431,6 +460,64 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
         ),
       );
     }
+    return result;
+  }
+
+  /// Hermes 1.0's own update: stages the new release and dependencies while
+  /// the running server keeps answering, so the only downtime is the
+  /// restart afterwards (about 4 s, against minutes for a reinstall with the
+  /// server stopped). Returns null to fall back to the full installer when
+  /// `hermes update` fails; Hermes rolls a failed update back first.
+  Future<HermesInstallResult?> _performFastUpdate(
+    HermesInstaller installer,
+    HermesInstallRecord record,
+  ) async {
+    // On Windows the running server holds the venv's native files open.
+    if (_paths!.os == HermesHostOs.windows &&
+        _supervisor?.status.state != HermesServeState.stopped) {
+      await _supervisor?.stop();
+    }
+    _installLog.clear();
+    // Hand Hermes a clean checkout; startRuntime puts the catalogue back.
+    try {
+      await _localCatalog.remove(_paths!);
+    } catch (_) {}
+    _setSnapshot(
+      _snapshot.copyWith(
+        phase: DesktopHermesInstallPhase.installing,
+        updating: true,
+        clearError: true,
+      ),
+    );
+    void onLine(String line) {
+      _installLog.add(line);
+      if (_installLog.length > 2000) _installLog.removeAt(0);
+      notifyListeners();
+    }
+
+    final result = await installer.update(
+      binary: record.binary,
+      onLine: onLine,
+    );
+    if (!result.ok && !result.cancelled) {
+      onLine('Falling back to the full Hermes installer.');
+      _setSnapshot(
+        _snapshot.copyWith(phase: DesktopHermesInstallPhase.installed),
+      );
+      return null;
+    }
+    final next = result.ok ? result.record : await installer.readRecord();
+    _record = next ?? record;
+    final serve = _supervisor?.status ?? HermesServeStatus.stopped;
+    _setSnapshot(
+      DesktopLocalHermesSnapshot(
+        phase: DesktopHermesInstallPhase.installed,
+        version: _record?.version,
+        latestVersion: _snapshot.latestVersion,
+        serve: serve,
+        restartPending: result.ok && serve.running,
+      ),
+    );
     return result;
   }
 
@@ -516,6 +603,15 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
     }
     final paths = _paths!;
     await Directory(paths.homeDir).create(recursive: true);
+    final environment = _installer!.childEnvironment();
+    // Ares's model list, with drafters and settings; Hermes's own when the
+    // installed Hermes no longer has what the patch hooks.
+    try {
+      if (await _localCatalog.apply(paths) == AresCatalogPatchState.applied) {
+        environment[AresLocalCatalog.environmentKey] =
+            AresLocalCatalog.catalogFile(paths);
+      }
+    } catch (_) {}
     try {
       final endpoint = await _supervisor!.start(
         executable: paths.binaryCommand(record.binary, const []).executable,
@@ -525,7 +621,7 @@ class DesktopLocalRuntimePlatform extends ChangeNotifier
               paths.serveArguments(port, isolated: record.supportsIsolated),
             )
             .arguments,
-        environment: _installer!.childEnvironment(),
+        environment: environment,
         workingDirectory: paths.homeDir,
       );
       await _writePid(paths, _supervisor!.pid);

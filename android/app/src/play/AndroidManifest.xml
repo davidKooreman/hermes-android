@@ -13,6 +13,12 @@
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
             tools:node="remove" />
         <receiver android:name=".AutoMessageReceiver" tools:node="remove" />
+        <!-- Google Play does not accept an assistant that reads and controls the
+             screen through the Accessibility API. The Play bundle ships without
+             the service; GitHub builds keep it. -->
+        <service
+            android:name="com.hermesagent.ares.phoneuse.PhoneAccessibilityService"
+            tools:node="remove" />
         <!-- Phone replies/read actions share the sealed action handler, not
              the removed Android Auto component. -->
         <receiver android:name=".PhoneMessageReceiver" android:exported="false" />

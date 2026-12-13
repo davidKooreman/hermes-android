@@ -482,7 +482,8 @@ class VoiceClientConfigStore {
       if (isOpenAi) ...tts.extraBody,
       if (isOpenAi) 'model': tts.model,
       if (isOpenAi) 'voice': tts.voice,
-      'input': text.trim(),
+      if (isOpenAi) 'input': text.trim(),
+      if (!isOpenAi) 'text': text.trim(),
       if (isOpenAi) 'response_format': 'mp3',
       if (!isOpenAi) 'model_id': tts.model,
     };

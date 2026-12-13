@@ -48,6 +48,7 @@ void TestIds() {
   CHECK(IsChildWindowMarker("--ares-workspace-chat-v1"));
   CHECK(IsChildWindowMarker("--ares-pet-companion-v1"));
   CHECK(IsChildWindowMarker("--ares-quick-entry-v1"));
+  CHECK(IsChildWindowMarker("--ares-agent-bubbles-v1"));
   CHECK(!IsChildWindowMarker("--ares-quick-entry-v2"));
   CHECK(!IsChildWindowMarker("hermes://launch"));
 }

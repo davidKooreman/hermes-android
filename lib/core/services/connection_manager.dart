@@ -41,6 +41,7 @@ part 'profile_dashboard_transport.dart';
 part 'host_dashboard_transport.dart';
 part 'host_terminal_socket.dart';
 part 'kanban_dashboard_transport.dart';
+part 'genui_dashboard_transport.dart';
 
 /// The API server answered `session_not_found` for this exact stored id.
 class SessionNotFoundException implements Exception {
@@ -4318,7 +4319,10 @@ class DashboardClient {
   /// contract proves support; neither successful config reads nor value masking
   /// can do so. Check before EVERY fallback read/write, so Retry can recover and
   /// a host downgrade cannot reuse previously established capability.
-  Future<void> _requireRawFallbackConfig({bool retried = false}) async {
+  Future<void> _requireRawFallbackConfig({
+    bool retried = false,
+    String? profile,
+  }) async {
     try {
       final generation = _authGeneration;
       final headers = await _authHeaders();
@@ -4333,7 +4337,7 @@ class DashboardClient {
       ))().timeout(ApiClient.requestTimeout);
       if (response.statusCode == 401 && !retried && _deploymentToken == null) {
         _resetAuth(ifGeneration: generation);
-        return _requireRawFallbackConfig(retried: true);
+        return _requireRawFallbackConfig(retried: true, profile: profile);
       }
       if (response.statusCode != 200) throw const FormatException();
       final schema = jsonDecode(response.body);
@@ -4357,7 +4361,7 @@ class DashboardClient {
       if (!declaresQuery('include_defaults', (s) => s['type'] == 'boolean')) {
         throw const FormatException();
       }
-      if (_gatewayProfile != null &&
+      if ((profile ?? _gatewayProfile) != null &&
           !declaresQuery('profile', (s) {
             if (s['type'] == 'string') return true;
             final alternatives = s['anyOf'];
@@ -4379,31 +4383,41 @@ class DashboardClient {
 
   /// Raw saved values preserve ${ENV} references and opaque entry metadata.
   /// Deliberately project immediately; never store/log unrelated configuration.
-  Future<FallbackConfig> getFallbackConfig() async {
-    await _requireRawFallbackConfig();
+  ///
+  /// [profile] names another profile on this gateway (an agent's own list);
+  /// null reads the connection's selected profile.
+  Future<FallbackConfig> getFallbackConfig({String? profile}) async {
+    await _requireRawFallbackConfig(profile: profile);
     return FallbackConfig.fromConfig(
       await apiGet(
         'config',
-        queryParameters: {...?_modelQuery(), 'include_defaults': 'false'},
+        queryParameters: {
+          ...?(profile == null ? _modelQuery() : {'profile': profile}),
+          'include_defaults': 'false',
+        },
       ),
     );
   }
 
   /// Only this chain is writable here. In particular, do not round-trip main,
   /// auxiliary, legacy fallback_model, credentials elsewhere, or server defaults.
-  Future<bool> setFallbackProviders(List<FallbackEntry> entries) async {
+  /// [profile] as in [getFallbackConfig].
+  Future<bool> setFallbackProviders(
+    List<FallbackEntry> entries, {
+    String? profile,
+  }) async {
     if (entries.any((entry) => !entry.complete)) {
       throw const FormatException('Incomplete fallback selection');
     }
     // Typed callers must be safe even without an earlier editor GET.
-    await _requireRawFallbackConfig();
+    await _requireRawFallbackConfig(profile: profile);
     final response = await apiPut(
       'config',
       body: {
         'config': {
           'fallback_providers': entries.map((e) => e.toJson()).toList(),
         },
-        'profile': ?_gatewayProfile,
+        'profile': ?(profile ?? _gatewayProfile),
       },
     );
     return response['ok'] == true;

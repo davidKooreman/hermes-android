@@ -109,6 +109,17 @@
         </receiver>
 
         <!-- Android Auto: notification-based messaging -->
+        <!-- Embedded mini-chat window for Android 11+ Agent Bubbles (Play Store safe,
+             no draw-over-other-apps permission). -->
+        <activity
+            android:name=".BubbleChatActivity"
+            android:allowEmbedded="true"
+            android:documentLaunchMode="always"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Notification-only messaging. No car launcher/category service. -->
         <meta-data android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
         <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"

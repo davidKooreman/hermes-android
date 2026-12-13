@@ -5354,6 +5354,91 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => '返信のあるチャットを強調表示';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      '未読の返信と更新を強調表示します。入力や承認の依頼、実行中の表示は常に見えます。';
+
+  @override
+  String get ng_bubbles_title => 'エージェントバブル';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares を最小化しているとき、ピン留めしたエージェントをフローティングバブルで表示します。バブルをタップすると、他のアプリの上で簡単なチャットを開けます。';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'ピン留めしたエージェントはまだありません。エージェントメニューからピン留めするとバブルで表示されます。';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'ピン留めしたバブル（$count/$max）';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Ares の Android バブルは許可されています。';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'ピン留めしたエージェントを他のアプリの上に表示するには、Android の通知設定でバブルを許可してください。';
+
+  @override
+  String get ng_bubbles_android_settings => 'バブルの設定';
+
+  @override
+  String get ng_bubbles_hide => 'バブルを隠す';
+
+  @override
+  String get ng_bubbles_working => '作業中…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Ares で開く';
+
+  @override
+  String get ng_bubbles_collapse => '折りたたむ';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '$name と簡単なチャットを始める';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '$name へのメッセージ…';
+  }
+
+  @override
+  String get ng_bubbles_send => '送信';
+
+  @override
+  String get ng_bubbles_pin => 'バブルとしてピン留め';
+
+  @override
+  String get ng_bubbles_unpin => 'バブルのピン留めを外す';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'エージェントバブルは最大 $max 個までピン留めできます。';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name をエージェントバブルにピン留めしました';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name をエージェントバブルから外しました';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Hermes ゲートウェイに接続されていません。';
+
+  @override
+  String get ng_bubbles_turn_failed => 'ターンが失敗しました';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -9333,6 +9418,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ng_bots_model_pair => 'プロバイダーとモデルの両方を入力してください。';
+
+  @override
+  String get ng_bots_fallback_hint => 'このエージェントのモデルが使えないとき、上から順に試します。';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name を作成しましたが、フォールバックモデルは保存されませんでした。プロフィールの編集で追加してください。';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md（任意 — 生成されたペルソナを置き換え）';
@@ -15542,6 +15635,54 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whats_new_520_skate => 'ワンボタンのスケートボードゲーム「スケート」が「その他」に加わりました。';
 
   @override
+  String get whats_new_521_agents_status =>
+      'エージェントのアバターが、それぞれの状態を表示するようになりました。作業中は緑、あなたの対応待ちは黄色、直前のターンが失敗したときは赤に光ります。エージェントのチャットでは、上部にアバター・名前・状態が表示されます。';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'エージェントのモデルはモデルホイールで選べます。作成・編集時に神のアバターも選べます。';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'エージェントバブル：設定でオンにすると、Ares を最小化している間もピン留めしたエージェントがチャットバブルとして画面に残ります。タップすると、今の作業の上で簡単なチャットができます。';
+
+  @override
+  String get whats_new_521_local_models =>
+      'ローカルモデル：ダウンロードを取り消せるようになり、もう一度タップすると「すでにダウンロード中」と表示されます。Gemma 4 E2B がツールを使えるようになり、速度カウンターが動作し、Hermes は数秒の再起動だけでその場で更新されます。';
+
+  @override
+  String get whats_new_521_genui =>
+      'Hermes の GenUI ボードのカードがチャットに表示され、返信に折りたたみセクションを含められるようになりました。';
+
+  @override
+  String get whats_new_521_highlights =>
+      '新しいチャット設定で、未読の返信があるチャットの強調表示をオフにできます。あなたへの依頼や実行中のチャットは引き続き表示されます。';
+
+  @override
+  String get whats_new_521_return_key =>
+      'スマートフォンでは Return キーで再び改行できます。送信は送信ボタンで行います。';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate は進むほど速くなり、すき間もさまざまになりますが、どのジャンプも必ずクリアできます。';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      '新しいエージェントとプロフィールの編集で、エージェントごとにフォールバックモデルを設定できます。エージェントのモデルが使えないとき、上から順に試します。';
+
+  @override
+  String get whats_new_522_fixes =>
+      'ルームタブが再びルームを読み込むようになり、新しいエージェントの「プロフィールから複製」ラベルが隠れなくなりました。';
+
+  @override
+  String get whats_new_523_mentions =>
+      'どのチャットでも @ を入力するとエージェントをタグ付けできます。エージェントがアバターと現在の状態付きで先頭に表示され、キーボード表示中もより多くの行が表示されます。';
+
+  @override
+  String get whats_new_524_questions =>
+      'Ares に戻ってもエージェントからの質問が消えなくなりました。長い回答の選択肢も折り返して表示され、すべて読めます。';
+
+  @override
   String get whats_new_512_slider =>
       '思考レベルのスライダーを端までドラッグしても、モデルピッカーが灰色のボックスに置き換わらなくなりました。';
 
@@ -15832,6 +15973,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_local_cancel_download => 'キャンセル';
 
   @override
+  String get ng_local_already_downloading => 'このモデルはすでにダウンロード中です';
+
+  @override
+  String get ng_agent_status_working => '作業中';
+
+  @override
+  String get ng_agent_status_waiting => 'あなたの対応待ち';
+
+  @override
+  String get ng_agent_status_error => '直前のターンが失敗しました';
+
+  @override
   String get ng_local_retry_download => '再試行';
 
   @override
@@ -16092,6 +16245,10 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get ng_phone_use_intro_body_ios =>
       'Hermes はカレンダーや連絡先の確認、位置情報の取得、リンクやアプリの起動、メッセージ・通話の下書き作成、クリップボードの利用を行えます。この設定がオンの間、許可したカテゴリに限って動作し、状態を変更する前には必ず確認します。';
+
+  @override
+  String get ng_phone_use_play_note =>
+      'Google Play 版の Ares には、画面の読み取りと操作は含まれていません。';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -16524,6 +16681,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_desktop_local_update => 'アップデート';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version の準備ができました。再起動すると更新が完了します（数秒で終わります）。';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '再起動して更新';
+
+  @override
   String get ng_desktop_local_install_failed => 'インストール失敗';
 
   @override
@@ -16708,5 +16873,15 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model をインポートしました';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最新の Hermes とそのモデルエンジンをインストールすると、さらに $count 個のモデルが表示されます。',
+    );
+    return '$_temp0';
   }
 }

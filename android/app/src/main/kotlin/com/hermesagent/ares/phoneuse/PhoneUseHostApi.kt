@@ -1,5 +1,6 @@
 package com.hermesagent.ares.phoneuse
 
+import com.hermesagent.hermes_android.BuildConfig
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
@@ -31,6 +32,12 @@ class PhoneUseHostApi(context: Context) {
     private val a11yComponent = ComponentName(app, PhoneAccessibilityService::class.java)
     private val listenerComponent = ComponentName(app, PhoneNotificationListener::class.java)
 
+    /** The Google Play build ships without the accessibility service, so it has no screen categories. */
+    private val screenAvailable = !BuildConfig.PLAY_BUILD
+    private val supportedCategories: List<PhoneCategory> = PhoneCategory.entries.filter {
+        screenAvailable || (it != PhoneCategory.SCREEN_READ && it != PhoneCategory.SCREEN_CONTROL)
+    }
+
     private fun enabledInSecureList(key: String, component: ComponentName): Boolean {
         val raw = Settings.Secure.getString(app.contentResolver, key) ?: return false
         return raw.split(':').any { entry ->
@@ -47,7 +54,9 @@ class PhoneUseHostApi(context: Context) {
         "screenshotSupported" to (Build.VERSION.SDK_INT >= 30),
         "packageName" to app.packageName,
         "settings" to jsonToMap(store.load().toJson()),
-        "accessibilityEnabled" to enabledInSecureList(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, a11yComponent),
+        "supported_categories" to supportedCategories.map { it.key },
+        "accessibilityEnabled" to (screenAvailable &&
+            enabledInSecureList(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, a11yComponent)),
         "notificationAccessEnabled" to enabledInSecureList("enabled_notification_listeners", listenerComponent),
         "permissions" to mapOf(
             "calendar" to granted(Manifest.permission.READ_CALENDAR),
@@ -103,7 +112,7 @@ class PhoneUseHostApi(context: Context) {
     }
 
     fun openAccessibilitySettings(activity: Activity?): Boolean =
-        open(activity, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        screenAvailable && open(activity, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
     fun openNotificationAccessSettings(activity: Activity?): Boolean = open(
         activity,

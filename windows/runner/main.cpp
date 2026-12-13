@@ -33,11 +33,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (role == ares::LaunchRole::invalid) return EXIT_FAILURE;
   const bool chat_child = role == ares::LaunchRole::chat;
   const bool quick_entry = role == ares::LaunchRole::quick_entry;
-  // The pet companion and quick entry are child processes too: no console,
-  // no single-instance mutex, no toast routing, no tray or hotkey, and a
-  // window class Home launches never target.
+  const bool agent_bubbles = role == ares::LaunchRole::agent_bubbles;
+  // The pet companion, quick entry and agent bubbles are child processes too:
+  // no console, no single-instance mutex, no toast routing, no tray or hotkey,
+  // and a window class Home launches never target.
   const bool pet_child =
-      chat_child || quick_entry || role == ares::LaunchRole::pet;
+      chat_child || quick_entry || agent_bubbles || role == ares::LaunchRole::pet;
   Win32Window::SetChatPopoutProcess(pet_child);
   // Preserve inherited IPC handles. A pop-out must not attach a console.
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -115,11 +116,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
   FlutterWindow window(project, std::move(token), !pet_child, std::move(link));
   Win32Window::Point origin(10, 10);
-  const wchar_t* title = chat_child    ? L"Ares - Chat"
-                         : quick_entry ? L"Ares - Quick entry"
-                         : pet_child   ? L"Ares - Companion"
-                                       : L"Ares";
-  Win32Window::Size size = quick_entry ? Win32Window::Size(640, 220)
+  const wchar_t* title = chat_child      ? L"Ares - Chat"
+                         : quick_entry   ? L"Ares - Quick entry"
+                         : agent_bubbles ? L"Ares - Agent bubbles"
+                         : pet_child     ? L"Ares - Companion"
+                                         : L"Ares";
+  Win32Window::Size size = quick_entry     ? Win32Window::Size(640, 220)
+                           : agent_bubbles ? Win32Window::Size(420, 500)
                            : pet_child && !chat_child
                                ? Win32Window::Size(360, 520)
                                : Win32Window::Size(1280, 720);

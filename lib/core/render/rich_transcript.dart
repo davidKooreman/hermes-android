@@ -7,6 +7,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../l10n/l10n.dart';
 import 'artifact_library.dart';
+import 'genui_board.dart';
 import 'plugin_slots.dart';
 import 'render_contract.dart';
 import 'render_scope.dart';
@@ -25,6 +26,8 @@ class WidgetHtmlSource {
 
 /// Reads a `::preview{file=…}` widget file for the chat that shows it.
 typedef WidgetHtmlReader = Future<WidgetHtmlSource?> Function(String path);
+typedef GenuiBoardReader = Future<Map<String, dynamic>> Function(String id);
+typedef GenuiMarkdownReader = Future<String> Function(String id);
 
 bool richProseContainsTable(String text) => splitRichProse(
   text,
@@ -35,6 +38,8 @@ List<Widget> richProseWidgets({
   required Widget Function(String text) markdown,
   bool tablesOnly = false,
   WidgetHtmlReader? readHtml,
+  GenuiBoardReader? readBoard,
+  GenuiMarkdownReader? readBoardMarkdown,
   Future<void> Function(String prompt)? onIntent,
 }) {
   final pieces = tablesOnly ? splitTableProse(text) : splitRichProse(text);
@@ -52,6 +57,8 @@ List<Widget> richProseWidgets({
           value: piece.value,
           markdown: markdown,
           readHtml: readHtml,
+          readBoard: readBoard,
+          readBoardMarkdown: readBoardMarkdown,
           onIntent: onIntent,
         ),
       );
@@ -119,12 +126,16 @@ class RichPieceView extends StatelessWidget {
     required this.value,
     required this.markdown,
     this.readHtml,
+    this.readBoard,
+    this.readBoardMarkdown,
     this.onIntent,
   });
 
   final Object value;
   final Widget Function(String text) markdown;
   final WidgetHtmlReader? readHtml;
+  final GenuiBoardReader? readBoard;
+  final GenuiMarkdownReader? readBoardMarkdown;
   final Future<void> Function(String prompt)? onIntent;
 
   @override
@@ -132,10 +143,29 @@ class RichPieceView extends StatelessWidget {
     final value = this.value;
     if (value is AlertPiece) return AlertBanner(alert: value);
     if (value is MathPiece) return MathBlock(piece: value);
+    if (value is DetailsPiece) {
+      return ExpansionTile(
+        title: Text(value.summary),
+        initiallyExpanded: value.open,
+        children: [markdown(value.body)],
+      );
+    }
     if (value is TablePiece) {
       return ResizableMarkdownTable(table: value, markdown: markdown);
     }
     if (value is DirectivePiece) {
+      if (value.name == 'blocks' && readBoard != null) {
+        final id = value.attrs['id'] ?? '';
+        if (RegExp(r'^[0-9a-f]{8}$').hasMatch(id)) {
+          return GenuiBoard(
+            id: id,
+            loadBoard: readBoard!,
+            loadMarkdown: readBoardMarkdown,
+            markdown: markdown,
+            onIntent: onIntent,
+          );
+        }
+      }
       if (value.name == 'preview') {
         return SandboxPreviewCard(
           file: value.attrs['file'] ?? '',

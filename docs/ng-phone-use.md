@@ -25,6 +25,15 @@ Hermes (the on-device runtime or any remote Hermes server) gets a `phone` toolse
 | `phone_notifications_read` | notifications | no | opt-in `NotificationListenerService.activeNotifications` (nothing buffered) |
 | `phone_clipboard_read`, `phone_clipboard_write` | clipboard | read / yes | `ClipboardManager` (Android 10+ reads only while Ares is foreground) |
 
+### Google Play version
+
+The Google Play bundle (`ARES_PLAY_BUILD=true`) ships without `PhoneAccessibilityService`
+(`android/app/src/play/AndroidManifest.xml` removes it; `scripts/verify_play_bundle.py` fails the
+bundle if any accessibility service is declared). Google Play does not accept an assistant that
+reads and controls the screen through the Accessibility API. In that build the `screen_read` and
+`screen_control` categories are absent: Settings does not list them, and the seven screen tools
+answer `phone_unavailable`. Every other category works as described here.
+
 ## Data flow
 
 ```

@@ -1280,7 +1280,11 @@ class _NgMainPageState extends State<_NgMainContent>
         initialCategory: settingsCategory,
       ),
     };
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page))
+        .then((_) {
+          if (mounted && d == NgDestination.settings) setState(() {});
+        });
   }
 
   @override

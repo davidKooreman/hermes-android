@@ -844,15 +844,22 @@ class BotsReviewGateway {
     data: {'code': 'viewer_mismatch'},
   );
 
+  /// `groups.list` rows as `tui_gateway` serves them: every member has a target.
   static Map<String, dynamic> _room(String id, String name) => {
     'room_id': id,
     'name': name,
     'members': [
-      {'member_id': 'workbot', 'profile': 'workbot', 'handle': 'workbot'},
+      {
+        'member_id': 'workbot',
+        'profile': 'workbot',
+        'handle': 'workbot',
+        'target': {'kind': 'local', 'profile': 'workbot'},
+      },
       {
         'member_id': 'researchbot',
         'profile': 'researchbot',
         'handle': 'researchbot',
+        'target': {'kind': 'local', 'profile': 'researchbot'},
       },
     ],
     'revision': 3,

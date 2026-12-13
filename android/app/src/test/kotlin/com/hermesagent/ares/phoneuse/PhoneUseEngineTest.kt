@@ -22,6 +22,25 @@ class PhoneUseEngineTest {
     private fun args(vararg pairs: Pair<String, Any?>) = JSONObject().apply { pairs.forEach { put(it.first, it.second) } }
 
     @Test
+    fun playBuildRefusesEveryScreenToolAndKeepsTheRest() {
+        val dev = FakePhoneDevice()
+        val e = PhoneUseEngine(own, { allOn }, dev, null, clock = { 1_000L }, screenAvailable = false)
+        val screen = PhoneTool.entries.filter {
+            it.category == PhoneCategory.SCREEN_READ || it.category == PhoneCategory.SCREEN_CONTROL
+        }
+        assertEquals(7, screen.size)
+        for (tool in screen) {
+            val r = e.handle(tool.wire, args("element_id" to "e1", "x" to 1, "y" to 1, "text" to "x", "action" to "home", "direction" to "down"))
+            assertFalse("${tool.wire} must be refused", r.getBoolean("ok"))
+            assertEquals(tool.wire, "phone_unavailable", r.getString("error"))
+        }
+        val status = e.handle("status", args())
+        assertFalse(status.getBoolean("screen_available"))
+        assertFalse(status.getBoolean("accessibility_connected"))
+        assertTrue(e.handle("clipboard_read", args()).optString("error") != "phone_unavailable")
+    }
+
+    @Test
     fun masterOffRefusesEveryToolExceptStatusAndNeverTouchesDevice() {
         val dev = FakePhoneDevice()
         val e = engine(dev, PhoneUseSettings(masterEnabled = false, enabled = PhoneCategory.entries.toSet()))

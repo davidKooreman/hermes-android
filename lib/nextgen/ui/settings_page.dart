@@ -1,5 +1,7 @@
 // NextGen settings: the gateway you're signed in to (with Kyllene's staged
 // connection check), saved gateways, appearance, and the NextGen switch.
+import '../../core/bubbles/agent_bubbles_prefs.dart';
+import '../../core/bubbles/agent_bubbles_settings_card.dart';
 import '../../core/desktop/desktop_os.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -310,6 +312,27 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
               ),
             ),
             SettingsItem(
+              id: 'ng.chat.highlightReplies',
+              category: SettingsCategory.chat,
+              title: (l) => l.ng_highlight_replies,
+              summary: (l) => l.ng_highlight_replies_hint,
+              builder: (_) => Card(
+                child: SwitchListTile(
+                  key: const ValueKey('ng-highlight-replies'),
+                  title: Text(ngL.ng_highlight_replies),
+                  subtitle: Text(ngL.ng_highlight_replies_hint),
+                  value: NextGenPreferences.highlightReplies(scope.prefs),
+                  onChanged: (value) async {
+                    await scope.prefs.setBool(
+                      NextGenPreferences.highlightRepliesKey,
+                      value,
+                    );
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+            ),
+            SettingsItem(
               id: 'ng.chat.reopen',
               category: SettingsCategory.chat,
               title: (l) => l.settings_reopen_chat,
@@ -329,6 +352,16 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                 ),
               ),
             ),
+            if (!isParkedAutomotive && supportsAgentBubbles)
+              SettingsItem(
+                id: 'ng.chat.agent_bubbles',
+                category: SettingsCategory.chat,
+                title: (_) => 'Agent bubbles',
+                summary: (_) =>
+                    'Floating chat bubbles for pinned agents when minimised',
+                terms: (_) => 'bubble bubbles floating chat head minimised overlay',
+                builder: (_) => const AgentBubblesSettingsCard(),
+              ),
             SettingsItem(
               id: 'ng.notifications',
               category: SettingsCategory.notifications,

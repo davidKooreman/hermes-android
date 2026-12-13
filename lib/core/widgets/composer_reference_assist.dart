@@ -3,7 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../bots/agent_activity.dart';
+import '../bots/mention_directory.dart';
+import '../bots/pantheon.dart';
 import '../l10n/l10n.dart';
+import '../screens/bot_profile_forms.dart' show BotFace;
+import '../../nextgen/theme/nextgen_theme.dart';
 import '../composer/emoji_completion.dart';
 import '../composer/reference_completion.dart';
 import '../composer/composer_commands.dart';
@@ -11,6 +16,10 @@ import '../composer/composer_commands.dart';
 /// Chips for references already in the draft, plus @ / : / argument rows.
 /// Suggestions come from [completePath] and [completeSlash]; a missing or
 /// failed completer leaves the list empty rather than inventing entries.
+///
+/// With [mentions], `@` lists the gateway's agents first, each with its
+/// avatar and live status, so tagging one (`@handle`) hands it the message;
+/// the gateway's own `@<profile>` rows are then not repeated below.
 ///
 /// Like Desktop's live completion adapter, a lookup waits [debounce] after
 /// the last keystroke unless its answer is cached; answers are cached per
@@ -22,6 +31,7 @@ class ComposerReferenceAssist extends StatefulWidget {
     this.completePath,
     this.completeSlash,
     this.cacheScope,
+    this.mentions,
     this.debounce = const Duration(milliseconds: 60),
   });
 
@@ -31,6 +41,9 @@ class ComposerReferenceAssist extends StatefulWidget {
 
   /// Answers belong to one session/gateway: a new scope empties the cache.
   final Object? cacheScope;
+
+  /// The agents `@` can tag, listed above every other `@` row.
+  final BotMentionDirectory? mentions;
   final Duration debounce;
 
   @override
@@ -51,6 +64,9 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
   int _argumentShift = 0;
   int _generation = 0;
   Timer? _debounce;
+
+  /// Rereads the agents' live status while `@` rows are up.
+  Timer? _mentionTimer;
   // Map literals are insertion-ordered: the oldest key goes first.
   final _pathCache = <String, List<ReferenceSuggestion>>{};
   final _slashCache = <String, ArgumentCompletion>{};
@@ -59,7 +75,12 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
   void initState() {
     super.initState();
     widget.controller.addListener(_refresh);
+    widget.mentions?.addListener(_onMentions);
     _collect(notify: false);
+  }
+
+  void _onMentions() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -68,6 +89,10 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
     if (oldWidget.cacheScope != widget.cacheScope) {
       _pathCache.clear();
       _slashCache.clear();
+    }
+    if (oldWidget.mentions != widget.mentions) {
+      oldWidget.mentions?.removeListener(_onMentions);
+      widget.mentions?.addListener(_onMentions);
     }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_refresh);
@@ -79,6 +104,8 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _mentionTimer?.cancel();
+    widget.mentions?.removeListener(_onMentions);
     widget.controller.removeListener(_refresh);
     super.dispose();
   }
@@ -105,6 +132,7 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
     final shift = line.length - line.trimLeft().length;
     final generation = ++_generation;
     _debounce?.cancel();
+    _syncMentions(at != null);
     final references = at == null
         ? const <ReferenceSuggestion>[]
         : _pathCache[at.query] ?? starterSuggestions(at.query);
@@ -178,6 +206,22 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
     _debounce = Timer(widget.debounce, run);
   }
 
+  /// While an `@` token is being typed, keeps the agents and their status
+  /// fresh; stops as soon as it is not.
+  void _syncMentions(bool active) {
+    final mentions = widget.mentions;
+    if (!active || mentions == null) {
+      _mentionTimer?.cancel();
+      _mentionTimer = null;
+      return;
+    }
+    unawaited(mentions.refresh());
+    _mentionTimer ??= Timer.periodic(mentions.activityEvery, (_) {
+      if (!mounted) return;
+      unawaited(widget.mentions?.refresh());
+    });
+  }
+
   void _apply(int start, int end, String insert) {
     final text = widget.controller.text;
     final next = applyInsert(text, start, end, insert);
@@ -204,18 +248,30 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
     final l10n = context.sharedL10n;
     final chips = referenceChips(widget.controller.text);
     final arguments = _arguments.hints;
+    final value = widget.controller.value;
+    final caret = value.selection.isValid
+        ? value.selection.extentOffset.clamp(0, value.text.length)
+        : value.text.length;
+    final at = activeTrigger(value.text, caret, '@');
+    final emoji = at == null ? activeTrigger(value.text, caret, ':') : null;
+    final mentions = widget.mentions;
+    final bots = at == null || mentions == null
+        ? const <MentionBot>[]
+        : matchMentionBots(mentions.bots, at.query);
+    // The gateway lists agents among its own `@` rows; they show above.
+    final references = mentions != null && mentions.loaded
+        ? [
+            for (final row in _references)
+              if (!mentions.isRosterMention(row.insert)) row,
+          ]
+        : _references;
     if (chips.isEmpty &&
-        _references.isEmpty &&
+        bots.isEmpty &&
+        references.isEmpty &&
         _emoji.isEmpty &&
         arguments.isEmpty) {
       return const SizedBox.shrink();
     }
-    final value = widget.controller.value;
-    final caret = value.selection.isValid
-        ? value.selection.extentOffset
-        : value.text.length;
-    final at = activeTrigger(value.text, caret, '@');
-    final emoji = at == null ? activeTrigger(value.text, caret, ':') : null;
     // Rows are ListTiles: their ink needs a Material between them and the
     // composer's decorated pill.
     return Material(
@@ -236,9 +292,17 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
                   ),
               ],
             ),
-          if (_references.isNotEmpty && at != null)
+          if (bots.isNotEmpty && at != null)
+            for (final bot in bots)
+              _MentionRow(
+                key: Key('composer-mention-${bot.name}'),
+                bot: bot,
+                board: mentions!.board,
+                onTap: () => _apply(at.start, at.end, '${bot.insert} '),
+              ),
+          if (references.isNotEmpty && at != null)
             _rows(
-              _references.map(
+              references.map(
                 (row) => (
                   row.label,
                   row.meta,
@@ -338,10 +402,139 @@ class _ComposerReferenceAssistState extends State<ComposerReferenceAssist> {
         for (final row in rows.take(8))
           ListTile(
             dense: true,
-            title: Text(row.$1),
-            subtitle: row.$2.isEmpty ? null : Text(row.$2),
+            visualDensity: VisualDensity.compact,
+            title: Text(row.$1, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: row.$2.isEmpty
+                ? null
+                : Text(row.$2, maxLines: 1, overflow: TextOverflow.ellipsis),
             onTap: row.$3,
           ),
+      ],
+    );
+  }
+}
+
+/// One agent in the `@` list: its face (wearing its live halo), its name and
+/// handle, what it is for, and its status in words.
+class _MentionRow extends StatelessWidget {
+  const _MentionRow({
+    super.key,
+    required this.bot,
+    required this.board,
+    required this.onTap,
+  });
+
+  static const double _face = 32;
+
+  final MentionBot bot;
+  final AgentActivityBoard board;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ListenableBuilder(
+      listenable: board,
+      builder: (context, _) {
+        final activity = bot.activity(board);
+        final picture = bot.picture;
+        final face = picture != null
+            ? AgentActivityHalo(
+                activity: activity,
+                size: _face,
+                child: BotFace(
+                  name: bot.name,
+                  shape: 'circle',
+                  image: picture,
+                  size: _face,
+                ),
+              )
+            : PantheonMedallion(
+                god: pantheonGod(bot.pantheon.god) ?? pantheonGods.first,
+                tone: bot.pantheon.tone,
+                size: _face,
+                activity: activity,
+              );
+        final subtitle = bot.subtitle;
+        return ListTile(
+          dense: true,
+          visualDensity: VisualDensity.compact,
+          contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
+          minLeadingWidth: _face,
+          leading: SizedBox.square(
+            dimension: _face + 4,
+            child: Center(child: face),
+          ),
+          title: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: bot.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(
+                  text: '  ${bot.insert}',
+                  style: TextStyle(color: muted),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: subtitle.isEmpty
+              ? null
+              : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 112),
+            child: _MentionStatus(activity: activity),
+          ),
+          onTap: onTap,
+        );
+      },
+    );
+  }
+}
+
+/// The agent's status in words, in its colour, shrinking to fit.
+class _MentionStatus extends StatelessWidget {
+  const _MentionStatus({required this.activity});
+
+  final AgentActivity activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = NgColors.of(context);
+    final l10n = context.sharedL10n;
+    final (text, color, dot) = switch (activity) {
+      AgentActivity.idle => (l10n.status_idle, c.text3, false),
+      AgentActivity.working => (l10n.ng_agent_status_working, c.success, true),
+      AgentActivity.waiting => (l10n.ng_agent_status_waiting, c.warning, true),
+      AgentActivity.error => (l10n.ng_agent_status_error, c.danger, true),
+    };
+    return Row(
+      key: ValueKey('agent-status-${activity.name}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NgType.caption.copyWith(
+              color: color,
+              fontWeight: dot ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
       ],
     );
   }

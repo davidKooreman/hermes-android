@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../../nextgen/nextgen_preferences.dart';
 import '../../nextgen/theme/nextgen_theme.dart';
+import 'agent_activity.dart';
 
 /// One mark of a glyph.
 @immutable
@@ -409,8 +410,8 @@ class PantheonLook {
   int get hashCode => Object.hash(god, tone);
 }
 
-/// A god's medallion. [working] spins the dashed ring, the pose an agent
-/// holds while it is busy.
+/// A god's medallion. While the agent works its border motif turns; with
+/// an [activity] it also wears that state's halo (see [AgentActivityHalo]).
 class PantheonMedallion extends StatefulWidget {
   const PantheonMedallion({
     super.key,
@@ -418,12 +419,17 @@ class PantheonMedallion extends StatefulWidget {
     this.tone = pantheonToneTheme,
     this.size = 40,
     this.working = false,
+    this.activity = AgentActivity.idle,
   });
 
   final PantheonGod god;
   final String tone;
   final double size;
   final bool working;
+  final AgentActivity activity;
+
+  /// Whether the border motif turns.
+  bool get spinning => working || activity == AgentActivity.working;
 
   @override
   State<PantheonMedallion> createState() => _PantheonMedallionState();
@@ -434,7 +440,7 @@ class _PantheonMedallionState extends State<PantheonMedallion>
   AnimationController? _spin;
 
   bool get _animate =>
-      widget.working &&
+      widget.spinning &&
       !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
   void _sync() {
@@ -476,21 +482,25 @@ class _PantheonMedallionState extends State<PantheonMedallion>
         god: widget.god,
         fill: colors.fill,
         ink: colors.ink,
-        working: widget.working,
+        working: widget.spinning,
         turn: turn,
       ),
     );
     return Semantics(
       image: true,
       label: widget.god.name,
-      child: SizedBox.square(
-        dimension: widget.size,
-        child: spin == null
-            ? paint(0)
-            : AnimatedBuilder(
-                animation: spin,
-                builder: (_, _) => paint(spin.value),
-              ),
+      child: AgentActivityHalo(
+        activity: widget.activity,
+        size: widget.size,
+        child: SizedBox.square(
+          dimension: widget.size,
+          child: spin == null
+              ? paint(0)
+              : AnimatedBuilder(
+                  animation: spin,
+                  builder: (_, _) => paint(spin.value),
+                ),
+        ),
       ),
     );
   }

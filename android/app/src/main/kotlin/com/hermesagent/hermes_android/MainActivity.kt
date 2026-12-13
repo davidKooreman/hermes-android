@@ -122,6 +122,7 @@ class MainActivity : FlutterActivity() {
         localRuntimeBridge?.detach(isFinishing = false)
         localRuntimeBridge = LocalRuntimeHost.install(this, flutterEngine)
         PhoneUseHost.install(this, flutterEngine)
+        AgentBubblesPlugin.install(this, flutterEngine)
         val connectorChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
             "com.hermesagent.hermes_android/connector_push")
         ConnectorPush.onChanged = { runOnUiThread { runCatching { connectorChannel.invokeMethod("changed", null) } } }

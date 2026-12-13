@@ -15,6 +15,7 @@ Widget app({
   GenerationSpeed? speed,
   double scale = 1,
   Brightness brightness = Brightness.light,
+  double? avgTps,
 }) => MaterialApp(
   theme: ThemeData(brightness: brightness, fontFamily: 'Geist'),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -37,7 +38,7 @@ Widget app({
                   compact: true,
                   showMenu: false,
                   layout: StatusBarLayout.defaults(),
-                  usage: const UsageReading(contextPercent: 25),
+                  usage: UsageReading(contextPercent: 25, avgTps: avgTps),
                   breakdown: const ContextReading(
                     usable: true,
                     categories: [
@@ -149,6 +150,34 @@ void main() {
       },
     );
   }
+  testWidgets('stock Hermes: avg_tps fills the readout when no measured '
+      'speed is sent', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(app(avgTps: 42.37));
+    expect(find.text('Avg 42.4 tok/s'), findsOneWidget);
+    expect(
+      find.byTooltip(RegExp('Average of the last few model calls')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('composer-context-breakdown-toggle')),
+    );
+    await tester.pump();
+    expect(find.text('Recent avg · 42.4 tok/s'), findsOneWidget);
+    expect(find.textContaining('not reported by this server'), findsNothing);
+
+    // Measured speed, when a server sends it, still wins.
+    await tester.pumpWidget(
+      app(speed: GenerationSpeed.fromJson(snapshot()), avgTps: 42.37),
+    );
+    expect(find.text('Last 30.0 tok/s'), findsOneWidget);
+
+    // Nothing reported at all stays honest.
+    await tester.pumpWidget(app(avgTps: 0));
+    expect(find.text('— tok/s'), findsOneWidget);
+  });
+
   for (final rate in [0, 5, 15, 40]) {
     testWidgets('visible colour boundary $rate', (tester) async {
       final data = snapshot();

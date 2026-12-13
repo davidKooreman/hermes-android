@@ -29,18 +29,32 @@ cli:
 so Hermes's launcher publication writes `<root>/agent/.hermes/bin/hermes` without modifying `~/.local/bin` or shadowing any existing user `hermes` command. On Windows, `install.ps1` adds `<HermesHome>\bin` to the User `PATH`; Ares removes that exact private entry immediately after installation using an environment variable (never interpolating paths into a shell string). The removal reads and writes `HKCU\Environment\Path` raw so it keeps the value's registry kind (REG_EXPAND_SZ by default) and unexpanded `%VAR%` entries. Note that `install.ps1` itself writes the PATH through `[Environment]::SetEnvironmentVariable`, which already flattens it to an expanded REG_SZ; that is upstream behaviour Ares cannot avoid without patching the installer.
 
 ### 2. Official installer execution
-Install and update both download and execute the official Nous Research installer from GitHub (`stable` channel, non-interactive, without browser or computer-use extras):
+A first install (and the fallback for a failed update, below) downloads and executes the official Nous Research installer from GitHub (`stable` channel, non-interactive, without browser or computer-use extras, login service declined):
 
 - **macOS / Linux**: downloads `https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh` to a temp file and runs:
   ```text
-  /bin/bash <script> --non-interactive --skip-browser --skip-computer-use --channel stable --dir <agent> --hermes-home <home>
+  /bin/bash <script> --non-interactive --skip-browser --skip-computer-use --channel stable --dir <agent> --hermes-home <home> --no-gateway-service
   ```
 - **Windows**: downloads `https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1` to a temp file and runs (with console window hidden):
   ```text
-  powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File <script> -NonInteractive -SkipBrowser -SkipComputerUse -Channel stable -InstallDir <agent> -HermesHome <home>
+  powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File <script> -NonInteractive -SkipBrowser -SkipComputerUse -Channel stable -InstallDir <agent> -HermesHome <home> -NoGatewayService
   ```
 
-All paths are passed as separate `argv` entries—never interpolated into a shell command string. Both installers automatically skip the interactive `setup` and `gateway` stages when `--non-interactive` / `-NonInteractive` is set. Output streams live to the UI and can be cancelled (SIGTERM → SIGKILL on Unix; `taskkill /PID <pid> /T /F` on Windows).
+All paths are passed as separate `argv` entries—never interpolated into a shell command string. Both installers automatically skip the interactive `setup` and `gateway` stages when `--non-interactive` / `-NonInteractive` is set. Output streams live to the UI and can be cancelled (SIGTERM → SIGKILL on Unix; `taskkill /PID <pid> /T /F` on Windows). Hermes 1.0's installers can register a "run at login" service; `--no-gateway-service` / `-NoGatewayService` saves the opt-out, because Ares starts and stops this private copy itself.
+
+### 2a. Updates: Hermes's own in-place update
+**Update** on an existing install runs that install's own `hermes update` instead of the installer:
+
+```text
+<agent>/.hermes/bin/hermes update --yes --keep-stash --no-gateway-restart --channel stable
+```
+
+Hermes 1.0 stages the new release and its dependencies (a new dependency generation) while the old ones stay selected, swaps at one commit point, and rolls back cleanly if anything fails before it. On macOS and Linux the running `hermes serve` keeps answering throughout, so Ares then shows **Restart to update**: it stops and starts the server and refreshes the saved This computer account's port and token in place. Measured on an M-series Mac updating v0.23.6 → v1.0.0: the update took 67 s with the server answering every health check (58/58), and the restart took 4 s. The old path (installer with the server stopped) took 146 s of downtime. An "already up to date" run takes about 35 s.
+
+- `--keep-stash` leaves Ares's catalogue patch parked rather than reapplied onto the new code; Ares removes it before the update anyway and `startRuntime` reapplies it.
+- `--no-gateway-restart`: Ares restarts its own server; Hermes restarts nothing.
+- On Windows the running server holds the venv's native files open, so Ares stops it first; there is no restart prompt afterwards.
+- If `hermes update` fails (or the install predates it), Ares logs "Falling back to the full Hermes installer." and runs the installer as before, keeping the update's transcript above it in the log.
 
 ### 3. Process supervision and connection binding
 When starting Local Hermes (`HermesServeSupervisor`):
@@ -60,6 +74,37 @@ When starting Local Hermes (`HermesServeSupervisor`):
 - `DELETE /api/local-models/models/{id}`
 
 `DesktopLocalRuntimePlatform` implements `LocalRuntimePlatform` and `DesktopLocalHermesService`, plugging directly into `LocalRuntimeController`, `NgLocalRuntimeScreen`, `NgConnectScreen`, `NgSettingsPage`, and `NextGenHome` recovery. Android continues using `MethodChannelLocalRuntimePlatform` and `defaultLocalHealthProbe` unchanged.
+
+### 5. Ares's model catalogue
+
+The **Model catalog** section lists Ares's own models, not Hermes's built-in ones. The list is `assets/local_models/ares_catalog.json`, in Hermes's catalogue format (schema 3):
+
+| Model | Build | Download | Drafter |
+|---|---|---|---|
+| AEON Qwen3.8 27B Uncensored | `mradermacher/…AEON-ULTIMATE-UNCENSORED-BF16-i1-GGUF` i1-Q4_K_M | 17.6 GB | z-lab DFlash2 (and the built-in MTP head) |
+| Inkling 2 Mini Uncensored | `AtomicChat/Inkling-2-Mini-Uncensored-GGUF` AD-IQ4_XS | 14.6 GB | none: `maternion`'s DFlash2 drafter fails every speculative batch on b12969 (tested on macOS) |
+| Qwen4 35B-A3B (16 GB) | `unsloth/Qwen4-35B-A3B-GGUF` UD-IQ2_M; its 11.5 GB n-gram table is read from disk | 26.0 GB | `foobarbif` DFlash2 (and the built-in MTP head) |
+| AEON Gemma 4 12B Abliterated | `mradermacher/Gemma-4-12B-it-AEON-Abliterated-K4-BF16-i1-GGUF` i1-Q4_K_M | 7.5 GB | unsloth's Gemma 4 12B MTP head |
+| Gemma 4 E2B (QAT + MTP) | `unsloth/gemma-4-E2B-it-qat-GGUF` qat-UD-Q4_K_XL; listed under **Small models**, as on the phone | 3.4 GB | unsloth's Gemma 4 assistant MTP head (59 MB) |
+| Qwen3.8 Flash Next Abliterated | `SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF` Q2_0 | 66.9 GB | SC117's MTP head (stock llama.cpp cannot run its DFlash2 drafter yet) |
+| GLM 5.3 Flash REAP | `patrickbdevaney/GLM-5.3-Flash-REAP50-GGUF` IQ3_M | 68.2 GB | none (its DFlash2 GGUF needs a llama.cpp fork) |
+| DeepSeek V4.1 Flash | `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF` IQ1_M; the 110.6 GB Engram table is read from disk | 223.8 GB | unsloth's DSpark head, used when the model spills past GPU memory |
+
+Every entry pins each file to a Hugging Face commit, carries its vision projector and the author's sampling (AEON: temperature 0.6, top-p 0.95, top-k 20, plus presence penalty 0.5 for Flash Next; AEON Gemma: temperature 1.0, top-k 64; Mia's Inkling and GLM recipes: temperature 0.7, top-k 20), and needs llama.cpp `b12969` (Hermes v1.0.0's engine). Hermes prices each one for the machine and marks the ones that do not fit as **Too large**. The **Small models** section is unchanged.
+
+Hermes reads companions and sampling only from its built-in catalogue and re-fetches that from GitHub, so Ares patches its private Hermes copy (`AresLocalCatalog`, `lib/core/services/desktop_local_runtime/ares_local_catalog.dart`):
+
+- `startRuntime` writes the list to `<home>/ares-local-catalog.json`, appends the block in `aresCatalogPatch` (`lib/core/services/desktop_local_runtime/ares_catalog_patch.dart`; kept out of the bundled assets because App Store export rejects Python text in the app) to `<agent>/hermes_cli/local_runtime/catalog.py`, and starts `hermes serve` with `ARES_LOCAL_CATALOG` naming the list. The block makes the list replace the packaged and refreshed catalogues, lets the list's sampling win over the GGUF's own `general.sampling.*` metadata, and tells Hermes that DeepSeek V4.1's Engram table is read from disk, as Hermes already does for Qwen4.
+- `install()` takes the block out first, so the official installer finds the checkout exactly as it left it and has nothing to stash.
+- When `catalog.py` no longer has `_load_catalog`, `CATALOG`, `refresh_catalog` and `entry_for_model`, Ares leaves it unpatched and does not set the variable. Hermes then shows its own catalogue.
+
+The block also adds ggml's ternary types (TQ1_0, TQ2_0) to Hermes's GGUF reader, which Gemma 4 E2B's mobile build uses; without them Hermes refuses to plan the file.
+
+A small model with a `catalogId` in `phone_models.dart` (Gemma 4 E2B) appears under **Small models** as its catalogue row, so its download brings the drafter and vision projector, and is left out of the catalogue list.
+
+The view shows catalogue models only once Hermes reports the engine installed and new enough for them. Until then a note counts the models still to come.
+
+Verified on macOS against Hermes v1.0.0 (Apple M-series, 24 GB). The patched catalogue replaced Hermes's and survived `refresh_catalog(force=True)`. Hermes priced Inkling 2 Mini and AEON Gemma as fitting and the rest as too large. Its download plan fetched AEON Gemma's three files at the pinned revisions with the expected byte counts. llama.cpp `b12969` (archive SHA-256 matching Hermes's lock) served it from Hermes's own preset: MTP drafting at 67.5% acceptance and 53 tok/s, and an image prompt answered correctly. Gemma 4 E2B ran the same way from Hermes's preset with its MTP draft and vision projector and described an image correctly. Inkling 2 Mini ran from Hermes's preset at 6.9 tok/s. The larger models were checked only through their GGUF headers, read with Hermes's own reader.
 
 ---
 

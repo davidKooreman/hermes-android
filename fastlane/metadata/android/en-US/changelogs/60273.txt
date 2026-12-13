@@ -1,0 +1,3 @@
+• Give each agent its own fallback models in New agent and Edit profile, tried in order when its model is unavailable.
+• The Rooms tab loads rooms again.
+• The Clone from profile label is no longer hidden in New agent.

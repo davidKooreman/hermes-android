@@ -144,6 +144,15 @@ static void my_application_activate(GApplication* application) {
         gtk_window_set_title(window, "Ares \u2014 Quick entry");
         break;
       }
+      if (g_strcmp0(*arg, "--ares-agent-bubbles-v1") == 0) {
+        // Floating always-on-top agent bubbles + mini-chat popup.
+        gtk_window_set_keep_above(window, TRUE);
+        gtk_window_stick(window);
+        gtk_window_set_default_size(window, 420, 500);
+        gtk_window_set_skip_taskbar_hint(window, TRUE);
+        gtk_window_set_title(window, "Ares \u2014 Agent bubbles");
+        break;
+      }
     }
   }
 

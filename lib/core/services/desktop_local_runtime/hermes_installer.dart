@@ -242,28 +242,7 @@ class HermesInstaller {
       }
       final command = paths.installCommand(script.path);
       log('Running the official Hermes installer');
-      final process = await _start(
-        command.executable,
-        command.arguments,
-        environment: childEnvironment(),
-        workingDirectory: paths.root,
-      );
-      _process = process;
-      final done = <Future<void>>[];
-      for (final stream in [process.stdout, process.stderr]) {
-        done.add(
-          stream
-              .transform(const Utf8Decoder(allowMalformed: true))
-              .transform(const LineSplitter())
-              .forEach(log)
-              .catchError((_) {}),
-        );
-      }
-      final exitCode = await process.exitCode;
-      await Future.wait(
-        done,
-      ).timeout(const Duration(seconds: 5), onTimeout: () => const []);
-      _process = null;
+      final exitCode = await _runLogged(command, log);
       if (_cancelled) {
         return HermesInstallResult(
           ok: false,
@@ -318,6 +297,112 @@ class HermesInstaller {
       if (temp != null) {
         await temp.delete(recursive: true).catchError((_) => temp!);
       }
+    }
+  }
+
+  /// Runs [command] in the install root, streaming every output line to
+  /// [log]; returns its exit code.
+  Future<int> _runLogged(
+    HermesCommand command,
+    void Function(String) log,
+  ) async {
+    final process = await _start(
+      command.executable,
+      command.arguments,
+      environment: childEnvironment(),
+      workingDirectory: paths.root,
+    );
+    _process = process;
+    final done = <Future<void>>[];
+    for (final stream in [process.stdout, process.stderr]) {
+      done.add(
+        stream
+            .transform(const Utf8Decoder(allowMalformed: true))
+            .transform(const LineSplitter())
+            .forEach(log)
+            .catchError((_) {}),
+      );
+    }
+    final exitCode = await process.exitCode;
+    await Future.wait(
+      done,
+    ).timeout(const Duration(seconds: 5), onTimeout: () => const []);
+    _process = null;
+    return exitCode;
+  }
+
+  /// Updates the existing install with its own `hermes update`
+  /// ([DesktopHermesPaths.updateArguments]). The running server keeps
+  /// serving the old code until Ares restarts it; a failed run leaves the
+  /// install as it was, and the caller falls back to [install].
+  Future<HermesInstallResult> update({
+    required String binary,
+    required void Function(String line) onLine,
+  }) async {
+    if (_process != null) {
+      return const HermesInstallResult(
+        ok: false,
+        errorMessage: 'An install is already running.',
+      );
+    }
+    _cancelled = false;
+    final lines = <String>[];
+    IOSink? logSink;
+    try {
+      final logFile = File(paths.installLogFile);
+      await logFile.parent.create(recursive: true);
+      logSink = logFile.openWrite();
+      void log(String line) {
+        lines.add(line);
+        if (lines.length > 400) lines.removeRange(0, lines.length - 400);
+        onLine(line);
+        logSink?.writeln(line);
+      }
+
+      log('Updating Hermes in place (hermes update)');
+      final exitCode = await _runLogged(
+        paths.binaryCommand(binary, paths.updateArguments),
+        log,
+      );
+      if (_cancelled) {
+        return HermesInstallResult(
+          ok: false,
+          cancelled: true,
+          exitCode: exitCode,
+          tail: _tailOf(lines),
+        );
+      }
+      if (exitCode != 0) {
+        return HermesInstallResult(
+          ok: false,
+          exitCode: exitCode,
+          errorMessage: 'hermes update failed (exit code $exitCode).',
+          tail: _tailOf(lines),
+        );
+      }
+      final found = await findBinary() ?? binary;
+      final version = await probeVersion(found);
+      final isolated = await probeSupportsIsolated(found);
+      final record = HermesInstallRecord(
+        binary: found,
+        version: version,
+        installedAt: DateTime.now(),
+        supportsIsolated: isolated,
+      );
+      await writeRecord(record);
+      log('Hermes ${version ?? ''} ready');
+      return HermesInstallResult(ok: true, exitCode: 0, record: record);
+    } catch (e) {
+      return HermesInstallResult(
+        ok: false,
+        cancelled: _cancelled,
+        errorMessage: '$e',
+        tail: _tailOf(lines),
+      );
+    } finally {
+      _process = null;
+      await logSink?.flush().catchError((_) {});
+      await logSink?.close().catchError((_) {});
     }
   }
 

@@ -202,9 +202,18 @@ void main() {
         '${paths.root}/agent',
         '--hermes-home',
         '${paths.root}/home',
+        // Hermes 1.0's install.sh can register a login service; Ares runs
+        // this private copy itself, so the opt-out is saved.
+        '--no-gateway-service',
       ]);
-      // Confirm no invalid flags (install.sh rejects unknown options).
-      expect(cmd.arguments, isNot(contains('--no-gateway-service')));
+      expect(paths.updateArguments, [
+        'update',
+        '--yes',
+        '--keep-stash',
+        '--no-gateway-restart',
+        '--channel',
+        'stable',
+      ]);
       expect(paths.binaryCandidates, [
         '${paths.root}/agent/.hermes/bin/hermes',
         '${paths.root}/agent/venv/bin/hermes',
@@ -241,8 +250,8 @@ void main() {
         r'C:\Users\First Last\AppData\Roaming\Ares\local-hermes\agent',
         '-HermesHome',
         r'C:\Users\First Last\AppData\Roaming\Ares\local-hermes\home',
+        '-NoGatewayService',
       ]);
-      expect(cmd.arguments, isNot(contains('-NoGatewayService')));
       expect(
         paths.binaryCommand(r'C:\a b\hermes.exe', ['serve']).executable,
         r'C:\a b\hermes.exe',
@@ -1078,5 +1087,142 @@ void main() {
         expect(File(paths.pidFile).existsSync(), isFalse);
       },
     );
+  });
+
+  group('fast in-place update (hermes update)', () {
+    /// A platform whose installer fakes both the official installer and
+    /// `hermes update`; [updateExit] is the latter's exit code.
+    Future<
+      ({
+        DesktopLocalRuntimePlatform platform,
+        LocalRuntimeController ctrl,
+        ConnectionManager connManager,
+        _FakeProcess serve,
+        List<List<String>> runs,
+        DesktopHermesPaths paths,
+      })
+    >
+    harness({required int updateExit}) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final connManager = ConnectionManager(
+        prefs,
+        credentialStore: _MemoryCredentials(),
+        nativePushSupported: false,
+      );
+      final temp = await Directory.systemTemp.createTemp('ares-fast-upd-');
+      addTearDown(() => temp.delete(recursive: true));
+      final paths = DesktopHermesPaths(
+        root: '${temp.path}/local-hermes',
+        os: HermesHostOs.macos,
+      );
+      final serve = _FakeProcess(pid: 9191);
+      final runs = <List<String>>[];
+      var version = '0.23.6';
+      final platform = DesktopLocalRuntimePlatform(
+        resolvePaths: () async => paths,
+        observeAppLifecycle: false,
+        latestVersion: () async => '1.0.0',
+        installerFactory: (p) => HermesInstaller(
+          paths: p,
+          download: (_, target) => target.writeAsString('#!/bin/bash\n'),
+          startProcess: (exe, args, {environment, workingDirectory}) async {
+            runs.add([exe, ...args]);
+            expect(environment?['HERMES_HOME'], p.homeDir);
+            final proc = _FakeProcess();
+            if (args.isNotEmpty && args.first == 'update') {
+              if (updateExit == 0) version = '1.0.0';
+              proc.emitStdout('✓ Update complete!\n');
+              proc.completeExit(updateExit);
+              return proc;
+            }
+            final bin = File(p.binaryCandidates.first);
+            await bin.parent.create(recursive: true);
+            await bin.writeAsString('#!/bin/sh\n');
+            version = runs.length == 1 ? '0.23.6' : '1.0.0';
+            proc.completeExit(0);
+            return proc;
+          },
+          runProcess: (_, args, {environment, workingDirectory}) async {
+            if (args.contains('--version')) {
+              return ProcessResult(0, 0, 'Hermes Agent v$version\n', '');
+            }
+            return ProcessResult(0, 0, '--isolated', '');
+          },
+        ),
+        supervisorFactory: (os) => HermesServeSupervisor(
+          os: os,
+          pickPort: () async => 43333,
+          mintToken: () => 'fast-update-token',
+          healthInterval: const Duration(milliseconds: 5),
+          startProcess: (_, _, {environment, workingDirectory}) async => serve,
+          healthCheck: (_, _) async => true,
+        ),
+      );
+      addTearDown(platform.dispose);
+      final ctrl = LocalRuntimeController(
+        platform: platform,
+        healthProbe: (port, token) async => true,
+      );
+      addTearDown(ctrl.dispose);
+      await ctrl.refresh();
+      expect((await platform.install()).ok, isTrue);
+      await ctrl.ensureRunningAndBind(connManager, label: 'This computer');
+      expect(ctrl.isRunning, isTrue);
+      return (
+        platform: platform,
+        ctrl: ctrl,
+        connManager: connManager,
+        serve: serve,
+        runs: runs,
+        paths: paths,
+      );
+    }
+
+    test('updates with hermes update while the server keeps running, then '
+        'asks for a restart', () async {
+      final h = await harness(updateExit: 0);
+      final res = await h.platform.install();
+      expect(res.ok, isTrue);
+      // The second run was `hermes update`, not the installer script.
+      expect(h.runs, hasLength(2));
+      expect(h.runs.last.first, h.paths.binaryCandidates.first);
+      expect(h.runs.last.sublist(1), h.paths.updateArguments);
+      // The server was never stopped and still answers on the old code.
+      expect(h.serve.signals, isEmpty);
+      expect(h.ctrl.isRunning, isTrue);
+      expect(h.platform.snapshot.version, '1.0.0');
+      expect(h.platform.snapshot.restartPending, isTrue);
+      expect(h.platform.installLog, contains('✓ Update complete!'));
+      // A restart (stop, start) clears it.
+      await h.ctrl.stopRuntime();
+      expect(h.platform.snapshot.restartPending, isFalse);
+    });
+
+    test('a failed hermes update falls back to the full installer', () async {
+      final h = await harness(updateExit: 1);
+      final res = await h.platform.install();
+      expect(res.ok, isTrue);
+      // update, then the installer script with the server stopped.
+      expect(h.runs, hasLength(3));
+      expect(h.runs[1].sublist(1), h.paths.updateArguments);
+      expect(h.runs[2].first, '/bin/bash');
+      expect(h.serve.signals, isNotEmpty);
+      expect(h.platform.snapshot.version, '1.0.0');
+      expect(h.platform.snapshot.restartPending, isFalse);
+      expect(
+        h.platform.installLog,
+        contains('Falling back to the full Hermes installer.'),
+      );
+    });
+
+    test('updating a stopped server needs no restart', () async {
+      final h = await harness(updateExit: 0);
+      await h.ctrl.stopRuntime();
+      final res = await h.platform.install();
+      expect(res.ok, isTrue);
+      expect(h.platform.snapshot.version, '1.0.0');
+      expect(h.platform.snapshot.restartPending, isFalse);
+    });
   });
 }

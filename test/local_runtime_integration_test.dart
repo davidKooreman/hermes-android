@@ -800,6 +800,8 @@ void main() {
         await tester.ensureVisible(dlBtn);
         await tester.pumpAndSettle();
         await tester.tap(dlBtn);
+        // A second, accidental tap before it shows starts nothing more.
+        await tester.tap(dlBtn, warnIfMissed: false);
         // A running download's bar keeps moving, so nothing "settles" from
         // here on: pump fixed steps instead.
         Future<void> step() async {
@@ -809,6 +811,7 @@ void main() {
 
         await step();
         expect(fake.startDownloadCalls, 1);
+        expect(find.text('This model is already downloading'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('ng-local-download-bar')),
           findsOneWidget,

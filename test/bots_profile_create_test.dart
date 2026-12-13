@@ -123,10 +123,14 @@ void main() {
         await _tapKey(tester, 'pantheon-tone-mono');
         await _tapKey(tester, 'bots-avatar-upload');
         expect(find.byKey(const Key('bots-avatar-remove')), findsOneWidget);
-        // The face Hermes Desktop draws is under Advanced.
+        // Advanced has no shape or colour grid: Ares draws the god, so they
+        // changed nothing here.
         await _tapKey(tester, 'bots-new-advanced');
-        await _tapKey(tester, 'bots-avatar-shape-hexagon');
-        await _tapKey(tester, 'bots-avatar-colour-2');
+        expect(
+          find.byKey(const Key('bots-avatar-shape-hexagon')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('bots-avatar-colour-2')), findsNothing);
         await _tapKey(tester, 'bots-new-no-skills');
         await _tapKey(tester, 'bots-form-save');
         await botsStep(tester, 6);
@@ -165,8 +169,9 @@ void main() {
         });
         expect(gateway.named('profiles.set_asset'), hasLength(1));
         final look = (configure['ui_meta'] as Map)['hermes-bots'] as Map;
-        expect(look['shape'], 'hexagon');
-        expect(look['color'], 'hsl(60 68% 58%)');
+        // Other Hermes apps get the name's own face.
+        expect(look['shape'], botDefaultShape('research-buddy'));
+        expect(look.containsKey('color'), isFalse);
         expect(look['imageKind'], 'photo');
         expect(look['title'], 'Scout');
         expect(look['created'], isA<int>());

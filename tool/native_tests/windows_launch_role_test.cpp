@@ -46,6 +46,10 @@ void TestQuickEntryRole() {
         LaunchRole::chat);
   CHECK(ClassifyLaunch(Args{"--ares-pet-companion-v1"}, true, false) ==
         LaunchRole::pet);
+  CHECK(ClassifyLaunch(Args{"--ares-agent-bubbles-v1"}, true, false) ==
+        LaunchRole::agent_bubbles);
+  CHECK(ClassifyLaunch(Args{"--ares-agent-bubbles-v1"}, false, false) ==
+        LaunchRole::invalid);
   CHECK(ClassifyLaunch(Args{"ares-notification:" + token}, false, false) ==
         LaunchRole::toast);
   CHECK(ClassifyLaunch(Args{"ares-notification:" + token,

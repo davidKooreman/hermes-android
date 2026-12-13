@@ -22,6 +22,8 @@ import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:hermes_android/nextgen/theme/nextgen_theme.dart';
 import 'package:hermes_android/nextgen/ui/chat_view.dart';
 import 'package:hermes_android/nextgen/ui/nextgen_scope.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _reply = r'''
@@ -257,6 +259,41 @@ void main() {
     expect(pluginGrants.showsDirective('c1', 'notes'), isFalse);
   });
 
+  test('board directives are only recognized on their own line', () {
+    expect(
+      splitRichProse('  ::blocks{id="1234abcd"}  ').single,
+      isA<RichPiece>(),
+    );
+    expect(
+      splitRichProse('Example: `::blocks{id="1234abcd"}`').single,
+      isA<ProsePiece>(),
+    );
+    expect(
+      splitRichProse('    ::blocks{id="1234abcd"}').single,
+      isA<ProsePiece>(),
+    );
+    expect(
+      splitRichProse('~~~\n::blocks{id="1234abcd"}\n~~~').single,
+      isA<ProsePiece>(),
+    );
+  });
+
+  test('Markdown details are not interpreted inside code examples', () {
+    const details =
+        '<details>\n<summary>More</summary>\n\nExtra text\n</details>';
+    expect(
+      splitRichProse(
+        '    <details>\n    <summary>Example</summary>\n    </details>',
+      ).single,
+      isA<ProsePiece>(),
+    );
+    expect(splitRichProse('~~~\n$details\n~~~').single, isA<ProsePiece>());
+    expect(
+      splitRichProse('<details>\n<summary>More</summary>\nUnclosed').single,
+      isA<ProsePiece>(),
+    );
+  });
+
   testWidgets('NextGen uses the same rich reply controls', (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -330,6 +367,75 @@ void main() {
     await tester.pump();
     expect(find.text('Inspected image'), findsOneWidget);
     expect(find.text('shot.png'), findsOneWidget);
+  });
+
+  testWidgets('NextGen resolves board tags through its dashboard', (
+    tester,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final requests = <Uri>[];
+    final connection = SavedConnection(
+      id: 'c1',
+      label: 'Home',
+      host: '127.0.0.1',
+      port: 9,
+      apiKey: '',
+      desktopGatewayUrl: 'http://127.0.0.1:9',
+      singleLogin: true,
+      signInMethod: 'none',
+    );
+    final dashboard = DashboardClient(
+      host: '127.0.0.1',
+      port: 9,
+      proxied: true,
+      httpClient: MockClient((request) async {
+        requests.add(request.url);
+        return http.Response(
+          '{"blocks":[{"type":"heading","text":"NextGen board"}]}',
+          200,
+        );
+      }),
+    );
+    final gateway = NextGenGateway(connection, dashboard: dashboard);
+    final chat = NgChatController(gateway, sessionId: 'stored')
+      ..runtimeId = 'stored';
+    chat.debugApplyHistory([
+      {'role': 'assistant', 'content': '::blocks{id="1234abcd"}', 'id': 'a1'},
+    ]);
+    addTearDown(() {
+      chat.dispose();
+      gateway.dispose();
+    });
+    await tester.pumpWidget(
+      _app(
+        theme: nextGenTheme(Brightness.light, NextGenLook.instance),
+        bounded: true,
+        child: NgScope(
+          connManager: ConnectionManager(prefs),
+          gateway: gateway,
+          connections: [connection],
+          switchTo: (_) async {},
+          addGateway: () async {},
+          signOut: (_) async {},
+          reload: () async {},
+          signInAgain: () async {},
+          child: NgChatView(chat: chat),
+        ),
+      ),
+    );
+    await tester.pump();
+    // The board is read over a real (mocked) HTTP stream: let it finish.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(find.text('NextGen board'), findsOneWidget);
+    expect(
+      requests.any(
+        (uri) => uri.path == '/api/plugins/hermes-genui/blocks/1234abcd',
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('markdown table columns can be dragged', (tester) async {

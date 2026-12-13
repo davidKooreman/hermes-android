@@ -9223,6 +9223,144 @@ abstract class AppLocalizations {
   /// **'Swipe sideways · Tap a model to select'**
   String get ng_wheel_models_hint;
 
+  /// No description provided for @ng_highlight_replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight chats with replies'**
+  String get ng_highlight_replies;
+
+  /// No description provided for @ng_highlight_replies_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight unread replies and updates. Requests for input or approval and running indicators stay visible.'**
+  String get ng_highlight_replies_hint;
+
+  /// No description provided for @ng_bubbles_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent bubbles'**
+  String get ng_bubbles_title;
+
+  /// No description provided for @ng_bubbles_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show floating bubbles for pinned agents when Ares is minimised. Tap a bubble to open a quick chat over other apps.'**
+  String get ng_bubbles_subtitle;
+
+  /// No description provided for @ng_bubbles_none_pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'No agents pinned yet. Pin agents from the Agents menu to show them as bubbles.'**
+  String get ng_bubbles_none_pinned;
+
+  /// No description provided for @ng_bubbles_pinned_count.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned bubbles ({count}/{max})'**
+  String ng_bubbles_pinned_count(int count, int max);
+
+  /// No description provided for @ng_bubbles_android_allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Bubbles are allowed for Ares.'**
+  String get ng_bubbles_android_allowed;
+
+  /// No description provided for @ng_bubbles_android_allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Bubbles in Android notification settings so pinned agents can float over other apps.'**
+  String get ng_bubbles_android_allow;
+
+  /// No description provided for @ng_bubbles_android_settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble settings'**
+  String get ng_bubbles_android_settings;
+
+  /// No description provided for @ng_bubbles_hide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide bubbles'**
+  String get ng_bubbles_hide;
+
+  /// No description provided for @ng_bubbles_working.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get ng_bubbles_working;
+
+  /// No description provided for @ng_bubbles_open_in_ares.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Ares'**
+  String get ng_bubbles_open_in_ares;
+
+  /// No description provided for @ng_bubbles_collapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get ng_bubbles_collapse;
+
+  /// No description provided for @ng_bubbles_start_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a quick chat with {name}'**
+  String ng_bubbles_start_chat(String name);
+
+  /// No description provided for @ng_bubbles_message_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}…'**
+  String ng_bubbles_message_hint(String name);
+
+  /// No description provided for @ng_bubbles_send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get ng_bubbles_send;
+
+  /// No description provided for @ng_bubbles_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin as bubble'**
+  String get ng_bubbles_pin;
+
+  /// No description provided for @ng_bubbles_unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin bubble'**
+  String get ng_bubbles_unpin;
+
+  /// No description provided for @ng_bubbles_pin_limit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pin up to {max} agent bubbles.'**
+  String ng_bubbles_pin_limit(int max);
+
+  /// No description provided for @ng_bubbles_pinned_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pinned to agent bubbles'**
+  String ng_bubbles_pinned_toast(String name);
+
+  /// No description provided for @ng_bubbles_unpinned_toast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} unpinned from agent bubbles'**
+  String ng_bubbles_unpinned_toast(String name);
+
+  /// No description provided for @ng_bubbles_not_connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to a Hermes gateway.'**
+  String get ng_bubbles_not_connected;
+
+  /// No description provided for @ng_bubbles_turn_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The turn failed'**
+  String get ng_bubbles_turn_failed;
+
   /// No description provided for @ng_wheel_model_picker.
   ///
   /// In en, this message translates to:
@@ -15904,6 +16042,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter both a provider and a model.'**
   String get ng_bots_model_pair;
+
+  /// No description provided for @ng_bots_fallback_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tried in order when this agent\'s model is unavailable.'**
+  String get ng_bots_fallback_hint;
+
+  /// No description provided for @ng_bots_fallback_create_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was created, but its fallback models were not saved. Add them in Edit profile.'**
+  String ng_bots_fallback_create_failed(String name);
 
   /// No description provided for @ng_bots_soul.
   ///
@@ -26134,6 +26284,78 @@ abstract class AppLocalizations {
   /// **'Skate, a one-button skateboard game, is under More.'**
   String get whats_new_520_skate;
 
+  /// No description provided for @whats_new_521_agents_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent avatars now show what each agent is doing: a green glow while it works, yellow while it waits for you, and red when its last turn failed. An agent\'s chat shows its avatar, name and status at the top.'**
+  String get whats_new_521_agents_status;
+
+  /// No description provided for @whats_new_521_agents_setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an agent\'s model on the model wheel, and choose its god avatar when you create or edit it.'**
+  String get whats_new_521_agents_setup;
+
+  /// No description provided for @whats_new_521_bubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent bubbles: turn them on in Settings and pinned agents stay on screen as chat bubbles while Ares is minimised. Tap one for a quick chat over whatever you are doing.'**
+  String get whats_new_521_bubbles;
+
+  /// No description provided for @whats_new_521_local_models.
+  ///
+  /// In en, this message translates to:
+  /// **'Local models: cancel a download, a second tap says the model is already downloading, Gemma 4 E2B now uses tools, the speed counter works, and Hermes updates in place with only a few seconds\' restart.'**
+  String get whats_new_521_local_models;
+
+  /// No description provided for @whats_new_521_genui.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards from Hermes\'s GenUI boards show in the chat, and replies can have collapsible sections.'**
+  String get whats_new_521_genui;
+
+  /// No description provided for @whats_new_521_highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'A new chat setting turns off the highlight on chats with unread replies. Requests for your input and running chats stay marked.'**
+  String get whats_new_521_highlights;
+
+  /// No description provided for @whats_new_521_return_key.
+  ///
+  /// In en, this message translates to:
+  /// **'On phones, Return adds a new line again; send with the send button.'**
+  String get whats_new_521_return_key;
+
+  /// No description provided for @whats_new_521_skate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skate gets faster as you go, with more varied gaps, and every jump can still be cleared.'**
+  String get whats_new_521_skate;
+
+  /// No description provided for @whats_new_522_fallbacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Give each agent its own fallback models in New agent and Edit profile. They are tried in order when the agent\'s model is unavailable.'**
+  String get whats_new_522_fallbacks;
+
+  /// No description provided for @whats_new_522_fixes.
+  ///
+  /// In en, this message translates to:
+  /// **'The Rooms tab loads rooms again, and the Clone from profile label is no longer hidden in New agent.'**
+  String get whats_new_522_fixes;
+
+  /// No description provided for @whats_new_523_mentions.
+  ///
+  /// In en, this message translates to:
+  /// **'Type @ in any chat to tag an agent. Agents now come first, with their avatar and live status, and the list shows more rows while the keyboard is open.'**
+  String get whats_new_523_mentions;
+
+  /// No description provided for @whats_new_524_questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from an agent no longer disappear when you come back to Ares, and long answer options now wrap so you can read every word.'**
+  String get whats_new_524_questions;
+
   /// No description provided for @whats_new_512_slider.
   ///
   /// In en, this message translates to:
@@ -26632,6 +26854,30 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get ng_local_cancel_download;
 
+  /// Shown when Download is pressed for a model that is already downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'This model is already downloading'**
+  String get ng_local_already_downloading;
+
+  /// No description provided for @ng_agent_status_working.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get ng_agent_status_working;
+
+  /// No description provided for @ng_agent_status_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get ng_agent_status_waiting;
+
+  /// No description provided for @ng_agent_status_error.
+  ///
+  /// In en, this message translates to:
+  /// **'Last turn failed'**
+  String get ng_agent_status_error;
+
   /// No description provided for @ng_local_retry_download.
   ///
   /// In en, this message translates to:
@@ -27093,6 +27339,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hermes can check your calendar and contacts, use your location, open links and apps, draft messages and calls, and use your clipboard: only while this is on, only for the categories you allow, and it asks before changing anything.'**
   String get ng_phone_use_intro_body_ios;
+
+  /// No description provided for @ng_phone_use_play_note.
+  ///
+  /// In en, this message translates to:
+  /// **'The Google Play version of Ares does not include reading or controlling the screen.'**
+  String get ng_phone_use_play_note;
 
   /// No description provided for @ng_phone_use_intro_servers.
   ///
@@ -27796,6 +28048,18 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get ng_desktop_local_update;
 
+  /// No description provided for @ng_desktop_local_restart_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes {version} is ready. Restart to finish updating; it takes a few seconds.'**
+  String ng_desktop_local_restart_pending(String version);
+
+  /// No description provided for @ng_desktop_local_restart_update.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to update'**
+  String get ng_desktop_local_restart_update;
+
   /// No description provided for @ng_desktop_local_install_failed.
   ///
   /// In en, this message translates to:
@@ -28125,6 +28389,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Imported {model}'**
   String ng_desktop_local_sideload_success(String model);
+
+  /// No description provided for @ng_desktop_local_catalog_engine_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more model appears} other{{count} more models appear}} once the latest Hermes and its model engine are installed.'**
+  String ng_desktop_local_catalog_engine_hint(int count);
 }
 
 class _AppLocalizationsDelegate

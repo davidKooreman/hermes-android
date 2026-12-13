@@ -7,12 +7,14 @@
 
 namespace ares {
 // deep_link: the sole argument is a hermes:// link (shell or browser open).
-enum class LaunchRole { primary, chat, pet, quick_entry, toast, deep_link, invalid };
+enum class LaunchRole { primary, chat, pet, quick_entry, agent_bubbles, toast, deep_link, invalid };
 
 inline constexpr char kChatPopoutMarker[] = "--ares-workspace-chat-v1";
 inline constexpr char kPetCompanionMarker[] = "--ares-pet-companion-v1";
 // The quick-entry window: a child like a pop-out, never an activator.
 inline constexpr char kQuickEntryMarker[] = "--ares-quick-entry-v1";
+// Floating agent bubbles overlay child window.
+inline constexpr char kAgentBubblesMarker[] = "--ares-agent-bubbles-v1";
 
 inline LaunchRole ClassifyLaunch(const std::vector<std::string>& args,
                                  bool pipe_input, bool packaged) {
@@ -27,6 +29,10 @@ inline LaunchRole ClassifyLaunch(const std::vector<std::string>& args,
     return args.size() == 1 && pipe_input ? LaunchRole::quick_entry
                                           : LaunchRole::invalid;
   }
+  if (args.front() == kAgentBubblesMarker) {
+    return args.size() == 1 && pipe_input ? LaunchRole::agent_bubbles
+                                          : LaunchRole::invalid;
+  }
   if (args.front().rfind("ares-", 0) == 0) {
     return args.size() == 1 && !toast::ParseActivation(args.front(), packaged).empty()
         ? LaunchRole::toast : LaunchRole::invalid;
@@ -37,7 +43,8 @@ inline LaunchRole ClassifyLaunch(const std::vector<std::string>& args,
   }
   for (const auto& arg : args) {
     if (arg == kChatPopoutMarker || arg == kPetCompanionMarker ||
-        arg == kQuickEntryMarker || arg.rfind("ares-", 0) == 0 ||
+        arg == kQuickEntryMarker || arg == kAgentBubblesMarker ||
+        arg.rfind("ares-", 0) == 0 ||
         deep_link::LooksLikeLink(arg)) {
       return LaunchRole::invalid;  // Reserved arguments cannot be mixed with others.
     }

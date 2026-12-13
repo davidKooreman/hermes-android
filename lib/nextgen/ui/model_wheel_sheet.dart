@@ -5,8 +5,19 @@ enum _WheelMode { providers, models, search }
 /// A compact two-level picker. The same inertial rainbow presents providers,
 /// then the selected provider's models; model IDs and selection stay canonical.
 class _NgModelWheelSheet extends StatefulWidget {
-  const _NgModelWheelSheet({required this.chat});
-  final NgChatController chat;
+  const _NgModelWheelSheet({
+    required this.chat,
+    this.pickedProvider,
+    this.pickedModel,
+  });
+
+  /// The chat whose model the wheel switches. Null makes it a plain picker:
+  /// a pick pops the sheet with the choice and nothing is switched.
+  final NgChatController? chat;
+
+  /// What a plain picker shows as chosen now.
+  final String? pickedProvider;
+  final String? pickedModel;
 
   @override
   State<_NgModelWheelSheet> createState() => _NgModelWheelSheetState();
@@ -65,6 +76,19 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     super.dispose();
   }
 
+  String? get _chosenProvider => switch (widget.chat) {
+    final chat? => chat.provider,
+    null => _blankToNull(widget.pickedProvider),
+  };
+
+  String? get _chosenModel => switch (widget.chat) {
+    final chat? => chat.model,
+    null => _blankToNull(widget.pickedModel),
+  };
+
+  static String? _blankToNull(String? value) =>
+      value == null || value.trim().isEmpty ? null : value.trim();
+
   Future<void> _load() async {
     try {
       final scope = NgScope.of(context);
@@ -84,10 +108,11 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
         data.providers,
         data.configuredSlugs,
         data.visibility,
-        widget.chat,
+        _chosenProvider,
+        _chosenModel,
       );
       final current = filtered.providers.indexWhere(
-        (p) => p.slug == widget.chat.provider,
+        (p) => p.slug == _chosenProvider,
       );
       setState(() {
         _providers = filtered.providers;
@@ -177,9 +202,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
     final current = query.trim().isNotEmpty
         ? -1
         : results.indexWhere(
-            (r) =>
-                r.provider == widget.chat.provider &&
-                r.model == widget.chat.model,
+            (r) => r.provider == _chosenProvider && r.model == _chosenModel,
           );
     setState(() {
       _mode = _WheelMode.search;
@@ -230,7 +253,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
         after: () {
           if (!mounted) return;
           final provider = _providers[_provider];
-          final current = provider.models.indexOf(widget.chat.model ?? '');
+          final current = provider.models.indexOf(_chosenModel ?? '');
           setState(() {
             _mode = _WheelMode.models;
             _position = current < 0 ? 0 : current.toDouble();
@@ -247,9 +270,14 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   Future<void> _pick(NgModelChoice choice) async {
     if (_switching) return;
+    final chat = widget.chat;
+    if (chat == null) {
+      Navigator.of(context).pop(choice);
+      return;
+    }
     setState(() => _switching = true);
     try {
-      await _pickNgModelChoice(context, widget.chat, choice);
+      await _pickNgModelChoice(context, chat, choice);
     } finally {
       if (mounted) setState(() => _switching = false);
     }
@@ -272,11 +300,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
 
   /// Turn the wheel back to the model this chat is using.
   void _showCurrent() {
-    final provider = _providers.indexWhere(
-      (p) => p.slug == widget.chat.provider,
-    );
+    final provider = _providers.indexWhere((p) => p.slug == _chosenProvider);
     if (provider < 0 || _switching) return;
-    final model = _providers[provider].models.indexOf(widget.chat.model ?? '');
+    final model = _providers[provider].models.indexOf(_chosenModel ?? '');
     _ticker.stop();
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -600,9 +626,7 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                 ? '$model, ${choice!.providerName}'
                 : model!;
             final committed =
-                !isProvider &&
-                slug == widget.chat.provider &&
-                model == widget.chat.model;
+                !isProvider && slug == _chosenProvider && model == _chosenModel;
             // Logos sink with their wedge: dim towards the slot lip.
             final sink = ((_half + 0.3 - relative.abs()) / 0.5).clamp(0.0, 1.0);
             final logo = Opacity(
@@ -724,8 +748,8 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                         colors: c,
                         committed: choices.indexWhere(
                           (choice) =>
-                              choice.provider == widget.chat.provider &&
-                              choice.model == widget.chat.model,
+                              choice.provider == _chosenProvider &&
+                              choice.model == _chosenModel,
                         ),
                         visibleHalf: _half,
                         wraps: _wraps,
@@ -861,13 +885,12 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
         ),
       );
     }
-    final currentProvider = _providers.where(
-      (p) => p.slug == widget.chat.provider,
-    );
+    final currentProvider = _providers.where((p) => p.slug == _chosenProvider);
     final pillProvider = currentProvider.isEmpty
         ? _providers[_provider]
         : currentProvider.first;
-    final pillModel = widget.chat.model ?? pillProvider.models.first;
+    final pillModel = _chosenModel ?? pillProvider.models.first;
+    final chat = widget.chat;
     final capabilityBadges = <Widget>[
       for (final provider in _providers)
         for (final model in provider.models)
@@ -897,7 +920,9 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
             children: [
               _header(c),
               _wheel(c),
-              if (!typing)
+              // A plain picker with nothing chosen has no current model to
+              // show and no chat to set a thinking level on.
+              if (!typing && (chat != null || currentProvider.isNotEmpty))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
                   child: Row(
@@ -929,10 +954,10 @@ class _NgModelWheelSheetState extends State<_NgModelWheelSheet>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: _NgSpaceThinkingSlider(chat: widget.chat),
-                      ),
+                      if (chat != null) ...[
+                        const SizedBox(width: 13),
+                        Expanded(child: _NgSpaceThinkingSlider(chat: chat)),
+                      ],
                     ],
                   ),
                 ),

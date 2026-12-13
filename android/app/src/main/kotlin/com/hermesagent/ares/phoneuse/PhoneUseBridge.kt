@@ -1,5 +1,6 @@
 package com.hermesagent.ares.phoneuse
 
+import com.hermesagent.hermes_android.BuildConfig
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
@@ -46,6 +47,7 @@ object PhoneUseBridge {
             settings = { store.load() },
             device = AndroidPhoneDevice(ctx),
             audit = PhoneAuditLog(File(dir, PhoneAuditLog.FILE_NAME)),
+            screenAvailable = !BuildConfig.PLAY_BUILD,
         )
     }
 

@@ -5534,6 +5534,92 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'Destacar conversas com respostas';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Destaca respostas e atualizações não lidas. Pedidos de dados ou aprovação e indicadores de execução continuam visíveis.';
+
+  @override
+  String get ng_bubbles_title => 'Bolhas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Mostra bolhas flutuantes dos agentes afixados quando o Ares está minimizado. Toque numa bolha para abrir um chat rápido sobre outras apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Ainda não há agentes afixados. Afixe agentes no menu Agentes para os mostrar como bolhas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Bolhas afixadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'As bolhas do Android estão permitidas para o Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permita as bolhas nas definições de notificações do Android para que os agentes afixados flutuem sobre outras apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Definições das bolhas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar bolhas';
+
+  @override
+  String get ng_bubbles_working => 'A trabalhar…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir no Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Recolher';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Comece um chat rápido com $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensagem para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Afixar como bolha';
+
+  @override
+  String get ng_bubbles_unpin => 'Desafixar bolha';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Pode afixar até $max bolhas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name afixado nas bolhas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name desafixado das bolhas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Sem ligação a um gateway Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'A vez falhou';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -9661,6 +9747,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get ng_bots_model_pair => 'Informe um provedor e um modelo.';
+
+  @override
+  String get ng_bots_fallback_hint =>
+      'Experimentados por ordem quando o modelo deste agente não está disponível.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name foi criado, mas os modelos alternativos não foram guardados. Adicione-os em Editar perfil.';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md (opcional — substitui a persona gerada)';
@@ -16220,6 +16315,54 @@ class AppLocalizationsPt extends AppLocalizations {
       'Skate, um jogo de skate de um só botão, está em Mais.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Os avatares dos agentes mostram agora o que cada um está a fazer: brilho verde enquanto trabalha, amarelo enquanto espera por si e vermelho quando a última vez falhou. O chat de um agente mostra no topo o avatar, o nome e o estado.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Escolha o modelo de um agente na roda de modelos e o avatar de deus ao criá-lo ou editá-lo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Bolhas de agentes: ative-as nas Definições e os agentes afixados ficam no ecrã como bolhas de chat enquanto o Ares está minimizado. Toque numa para um chat rápido por cima do que estiver a fazer.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locais: cancele uma transferência, um segundo toque avisa que o modelo já está a ser transferido, o Gemma 4 E2B já usa ferramentas, o contador de velocidade funciona e o Hermes atualiza-se no local com um reinício de poucos segundos.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Os cartões dos painéis GenUI do Hermes aparecem no chat, e as respostas podem ter secções recolhíveis.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Uma nova definição do chat desliga o realce dos chats com respostas por ler. Os pedidos que esperam por si e os chats em curso continuam assinalados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Nos telemóveis, Enter volta a acrescentar uma linha; envie com o botão de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'O Skate fica mais rápido à medida que avança, com intervalos mais variados, e todos os saltos continuam possíveis.';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      'Dê a cada agente os seus próprios modelos alternativos em Novo agente e Editar perfil. São experimentados por ordem quando o modelo do agente não está disponível.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'O separador Salas volta a carregar as salas e a etiqueta Clonar a partir do perfil já não fica tapada em Novo agente.';
+
+  @override
+  String get whats_new_523_mentions =>
+      'Escreva @ em qualquer conversa para identificar um agente. Os agentes aparecem agora primeiro, com o avatar e o estado em tempo real, e a lista mostra mais linhas com o teclado aberto.';
+
+  @override
+  String get whats_new_524_questions =>
+      'As perguntas de um agente já não desaparecem quando volta ao Ares, e as opções de resposta longas passam agora para a linha seguinte para poder ler todas as palavras.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controlo de esforço de raciocínio até uma das extremidades já não substitui o seletor de modelos por uma caixa cinzenta.';
 
@@ -16520,6 +16663,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_local_cancel_download => 'Cancelar';
 
   @override
+  String get ng_local_already_downloading =>
+      'Este modelo já está a ser transferido';
+
+  @override
+  String get ng_agent_status_working => 'A trabalhar';
+
+  @override
+  String get ng_agent_status_waiting => 'À sua espera';
+
+  @override
+  String get ng_agent_status_error => 'A última vez falhou';
+
+  @override
   String get ng_local_retry_download => 'Tentar novamente';
 
   @override
@@ -16797,6 +16953,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get ng_phone_use_intro_body_ios =>
       'O Hermes pode consultar o seu calendário e contactos, utilizar a sua localização, abrir ligações e aplicações, preparar rascunhos de mensagens e chamadas e utilizar a área de transferência: apenas enquanto estiver ativo, apenas nas categorias que permitir e pedindo sempre confirmação antes de alterar algo.';
+
+  @override
+  String get ng_phone_use_play_note =>
+      'A versão do Ares no Google Play não inclui ler nem controlar o ecrã.';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -17257,6 +17417,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_desktop_local_update => 'Atualizar';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'O Hermes $version está pronto. Reinicie para concluir a atualização; demora poucos segundos.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Reiniciar para atualizar';
+
+  @override
   String get ng_desktop_local_install_failed => 'Falha na instalação';
 
   @override
@@ -17449,6 +17617,17 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model importado';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aparecerão mais $count modelos',
+      one: 'Aparecerá mais 1 modelo',
+    );
+    return '$_temp0 quando a versão mais recente do Hermes e o respetivo motor de modelos estiverem instalados.';
   }
 }
 
@@ -22977,6 +23156,92 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'Destacar conversas com respostas';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Destaca respostas e atualizações não lidas. Pedidos de informação ou aprovação e indicadores de execução continuam visíveis.';
+
+  @override
+  String get ng_bubbles_title => 'Bolhas de agentes';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Mostra bolhas flutuantes dos agentes fixados quando o Ares está minimizado. Toque em uma bolha para abrir um chat rápido sobre outros apps.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Nenhum agente fixado ainda. Fixe agentes no menu Agentes para mostrá-los como bolhas.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Bolhas fixadas ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed =>
+      'As bolhas do Android estão permitidas para o Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Permita as bolhas nas configurações de notificação do Android para que os agentes fixados flutuem sobre outros apps.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Configurações de bolhas';
+
+  @override
+  String get ng_bubbles_hide => 'Ocultar bolhas';
+
+  @override
+  String get ng_bubbles_working => 'Trabalhando…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Abrir no Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Recolher';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Comece um chat rápido com $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Mensagem para $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Enviar';
+
+  @override
+  String get ng_bubbles_pin => 'Fixar como bolha';
+
+  @override
+  String get ng_bubbles_unpin => 'Desafixar bolha';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Você pode fixar até $max bolhas de agentes.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name fixado nas bolhas de agentes';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name desafixado das bolhas de agentes';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Sem conexão com um gateway Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'A rodada falhou';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -27100,6 +27365,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_bots_model_pair => 'Informe um provedor e um modelo.';
+
+  @override
+  String get ng_bots_fallback_hint =>
+      'Tentados em ordem quando o modelo deste agente não está disponível.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name foi criado, mas os modelos alternativos não foram salvos. Adicione-os em Editar perfil.';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md (opcional — substitui a persona gerada)';
@@ -33642,6 +33916,54 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Skate, um jogo de skate de um botão só, está em Mais.';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Os avatares dos agentes agora mostram o que cada um está fazendo: brilho verde enquanto trabalha, amarelo enquanto espera por você e vermelho quando a última rodada falhou. O chat de um agente mostra no topo o avatar, o nome e o status.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Escolha o modelo de um agente na roda de modelos e o avatar de deus ao criá-lo ou editá-lo.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Bolhas de agentes: ative nas Configurações e os agentes fixados ficam na tela como bolhas de chat enquanto o Ares está minimizado. Toque em uma para um chat rápido sobre o que você estiver fazendo.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Modelos locais: cancele um download, um segundo toque avisa que o modelo já está baixando, o Gemma 4 E2B agora usa ferramentas, o contador de velocidade funciona e o Hermes se atualiza no lugar com um reinício de poucos segundos.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Os cards dos painéis GenUI do Hermes aparecem no chat, e as respostas podem ter seções recolhíveis.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Uma nova configuração do chat desativa o destaque de chats com respostas não lidas. Pedidos aguardando você e chats em andamento continuam marcados.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'Nos celulares, Enter volta a inserir uma nova linha; envie com o botão de enviar.';
+
+  @override
+  String get whats_new_521_skate =>
+      'O Skate fica mais rápido conforme você avança, com espaços mais variados, e todos os saltos continuam possíveis.';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      'Defina modelos alternativos para cada agente em Novo agente e Editar perfil. Eles são tentados em ordem quando o modelo do agente não está disponível.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'A aba Salas volta a carregar as salas, e o rótulo Clonar do perfil não fica mais escondido em Novo agente.';
+
+  @override
+  String get whats_new_523_mentions =>
+      'Digite @ em qualquer conversa para marcar um agente. Os agentes agora aparecem primeiro, com avatar e status em tempo real, e a lista mostra mais linhas com o teclado aberto.';
+
+  @override
+  String get whats_new_524_questions =>
+      'As perguntas de um agente não somem mais quando você volta ao Ares, e as opções de resposta longas agora quebram a linha para você ler todas as palavras.';
+
+  @override
   String get whats_new_512_slider =>
       'Arrastar o controle de esforço de raciocínio até uma das extremidades não substitui mais o seletor de modelos por uma caixa cinza.';
 
@@ -33942,6 +34264,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get ng_local_cancel_download => 'Cancelar';
 
   @override
+  String get ng_local_already_downloading =>
+      'Este modelo já está sendo baixado';
+
+  @override
+  String get ng_agent_status_working => 'Trabalhando';
+
+  @override
+  String get ng_agent_status_waiting => 'Aguardando você';
+
+  @override
+  String get ng_agent_status_error => 'A última rodada falhou';
+
+  @override
   String get ng_local_retry_download => 'Tentar novamente';
 
   @override
@@ -34219,6 +34554,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get ng_phone_use_intro_body_ios =>
       'O Hermes pode consultar seu calendário e contatos, usar sua localização, abrir links e apps, preparar rascunhos de mensagens e chamadas e usar sua área de transferência: só enquanto estiver ativado, só nas categorias que você permitir e pedindo confirmação antes de alterar qualquer coisa.';
+
+  @override
+  String get ng_phone_use_play_note =>
+      'A versão do Ares no Google Play não inclui ler nem controlar a tela.';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -34678,6 +35017,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get ng_desktop_local_update => 'Atualizar';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'O Hermes $version está pronto. Reinicie para concluir a atualização; leva poucos segundos.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Reiniciar para atualizar';
+
+  @override
   String get ng_desktop_local_install_failed => 'Falha na instalação';
 
   @override
@@ -34870,5 +35217,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model importado';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mais $count modelos aparecerão',
+      one: 'Mais 1 modelo aparecerá',
+    );
+    return '$_temp0 quando a versão mais recente do Hermes e seu mecanismo de modelos estiverem instalados.';
   }
 }

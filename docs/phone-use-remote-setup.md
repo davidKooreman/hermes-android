@@ -68,6 +68,10 @@ Then reconnect Ares (pull to refresh the connection, or close and reopen Ares).
 
 ## 4. Verify
 
+The Google Play version of Ares has no **Read the screen** or **Control the screen**
+(Google Play does not accept them). There, skip the accessibility part of step 1 and
+enable **Open apps and links** instead; steps 2 to 4 are the same.
+
 1. In Ares open **Settings → Phone use**, switch phone use on, enable **Read the screen**, and turn on the Ares accessibility service when asked.
 2. Start a **new chat** on the remote server (chats opened before you switched phone use on do not get the tools).
 3. Ask: *"Use phone_status and tell me what you find."* Hermes should answer with your phone's phone-use state.

@@ -63,8 +63,12 @@ class Session {
 
   /// The gateway's shared read state (`SessionDB.session_unread`): set when a
   /// client marked the chat unread, or it had activity after a client last
-  /// marked it read. False from gateways that don't track it.
+  /// marked it read.
   final bool unread;
+
+  /// Whether the gateway supplied [unread]. An explicit false is a shared
+  /// read state; an omitted field must use the local fallback instead.
+  final bool unreadKnown;
 
   /// The shared read watermark (`last_read_at`, epoch seconds); null when the
   /// gateway doesn't track it, zero for an explicit mark-unread.
@@ -91,6 +95,7 @@ class Session {
     this.archived = false,
     this.isLocalDraft = false,
     this.unread = false,
+    this.unreadKnown = false,
     this.lastReadAt,
   });
 
@@ -125,6 +130,7 @@ class Session {
     archived: archived,
     isLocalDraft: isLocalDraft,
     unread: unread,
+    unreadKnown: unreadKnown,
     lastReadAt: lastReadAt,
   );
 
@@ -150,6 +156,7 @@ class Session {
     archived: archived,
     isLocalDraft: isLocalDraft,
     unread: unread,
+    unreadKnown: unreadKnown,
     lastReadAt: lastReadAt,
   );
 
@@ -175,6 +182,7 @@ class Session {
     archived: archived,
     isLocalDraft: isLocalDraft,
     unread: unread,
+    unreadKnown: unreadKnown,
     lastReadAt: lastReadAt,
   );
 
@@ -200,6 +208,7 @@ class Session {
     archived: archived,
     isLocalDraft: isLocalDraft,
     unread: unread,
+    unreadKnown: true,
     lastReadAt: lastReadAt,
   );
 
@@ -226,6 +235,7 @@ class Session {
     archived: archived,
     isLocalDraft: false,
     unread: unread,
+    unreadKnown: unreadKnown,
     lastReadAt: lastReadAt,
   );
 
@@ -311,6 +321,8 @@ class Session {
       archived: json['archived'] == true,
       isLocalDraft: false,
       unread: json['unread'] == true || json['unread'] == 1,
+      unreadKnown:
+          json['unread'] is bool || json['unread'] == 0 || json['unread'] == 1,
       lastReadAt: json['last_read_at'] is num
           ? (json['last_read_at'] as num).toDouble()
           : null,

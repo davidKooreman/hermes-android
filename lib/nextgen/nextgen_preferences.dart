@@ -292,6 +292,9 @@ abstract final class NextGenPreferences {
   static const reopenKey = 'nextgen_reopen_last_chat';
   static bool reopenLastChat(SharedPreferences prefs) =>
       prefs.getBool(reopenKey) ?? true;
+  static const highlightRepliesKey = 'nextgen_highlight_replies';
+  static bool highlightReplies(SharedPreferences prefs) =>
+      prefs.getBool(highlightRepliesKey) ?? true;
   static const _lastSessionOwnerPrefix = 'nextgen_last_session_owner.';
   static const _defaultProfileMarker = '__default__';
 

@@ -1,0 +1,2 @@
+• Type @ in any chat to tag an agent: agents come first, with their avatar and live status.
+• The @ list shows more rows while the keyboard is open.

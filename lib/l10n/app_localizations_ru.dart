@@ -5521,6 +5521,91 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => 'Выделять чаты с ответами';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      'Выделяет непрочитанные ответы и обновления. Запросы на ввод или одобрение и индикаторы выполнения остаются видны.';
+
+  @override
+  String get ng_bubbles_title => 'Пузыри агентов';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Показывает плавающие пузыри закреплённых агентов, когда Ares свёрнут. Коснитесь пузыря, чтобы открыть быстрый чат поверх других приложений.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      'Закреплённых агентов пока нет. Закрепите агентов в меню «Агенты», чтобы они появились в виде пузырей.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return 'Закреплённые пузыри ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Пузыри Android разрешены для Ares.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      'Разрешите пузыри в настройках уведомлений Android, чтобы закреплённые агенты отображались поверх других приложений.';
+
+  @override
+  String get ng_bubbles_android_settings => 'Настройки пузырей';
+
+  @override
+  String get ng_bubbles_hide => 'Скрыть пузыри';
+
+  @override
+  String get ng_bubbles_working => 'Работает…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Открыть в Ares';
+
+  @override
+  String get ng_bubbles_collapse => 'Свернуть';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return 'Начните быстрый чат с $name';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return 'Сообщение для $name…';
+  }
+
+  @override
+  String get ng_bubbles_send => 'Отправить';
+
+  @override
+  String get ng_bubbles_pin => 'Закрепить пузырём';
+
+  @override
+  String get ng_bubbles_unpin => 'Открепить пузырь';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return 'Можно закрепить не больше $max пузырей агентов.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name закреплён в пузырях агентов';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name откреплён от пузырей агентов';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Нет подключения к шлюзу Hermes.';
+
+  @override
+  String get ng_bubbles_turn_failed => 'Ход завершился ошибкой';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -9651,6 +9736,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ng_bots_model_pair => 'Укажите и провайдера, и модель.';
+
+  @override
+  String get ng_bots_fallback_hint =>
+      'Используются по порядку, когда модель этого агента недоступна.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return 'Агент $name создан, но его резервные модели не сохранены. Добавьте их в разделе «Изменить профиль».';
+  }
 
   @override
   String get ng_bots_soul =>
@@ -16179,6 +16273,54 @@ class AppLocalizationsRu extends AppLocalizations {
       'Скейт, игра со скейтбордом на одну кнопку, находится в разделе «Ещё».';
 
   @override
+  String get whats_new_521_agents_status =>
+      'Аватары агентов теперь показывают, чем занят каждый: зелёное свечение во время работы, жёлтое, пока агент ждёт вас, и красное, если последний ход завершился ошибкой. В чате агента вверху видны его аватар, имя и состояние.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      'Модель агента выбирается на колесе моделей, а аватар-бог — при создании или изменении агента.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      'Пузыри агентов: включите их в настройках, и закреплённые агенты останутся на экране пузырями чата, пока Ares свёрнут. Коснитесь пузыря, чтобы быстро пообщаться поверх того, чем вы заняты.';
+
+  @override
+  String get whats_new_521_local_models =>
+      'Локальные модели: загрузку можно отменить, повторное нажатие сообщает, что модель уже загружается, Gemma 4 E2B теперь использует инструменты, счётчик скорости работает, а Hermes обновляется на месте с перезапуском всего на несколько секунд.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Карточки из досок GenUI в Hermes показываются в чате, а в ответах могут быть сворачиваемые разделы.';
+
+  @override
+  String get whats_new_521_highlights =>
+      'Новая настройка чата отключает выделение чатов с непрочитанными ответами. Запросы к вам и выполняющиеся чаты по-прежнему отмечаются.';
+
+  @override
+  String get whats_new_521_return_key =>
+      'На телефонах клавиша Return снова добавляет новую строку; отправляйте кнопкой отправки.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate ускоряется по ходу игры, промежутки становятся разнообразнее, но каждый прыжок по-прежнему можно пройти.';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      'Задайте каждому агенту собственные резервные модели в разделах «Новый агент» и «Изменить профиль». Они используются по порядку, когда модель агента недоступна.';
+
+  @override
+  String get whats_new_522_fixes =>
+      'Вкладка «Комнаты» снова загружает комнаты, а подпись «Клонировать из профиля» в окне «Новый агент» больше не скрыта.';
+
+  @override
+  String get whats_new_523_mentions =>
+      'Введите @ в любом чате, чтобы отметить агента. Агенты теперь показываются первыми, с аватаром и текущим статусом, а при открытой клавиатуре в списке видно больше строк.';
+
+  @override
+  String get whats_new_524_questions =>
+      'Вопросы агента больше не исчезают, когда вы возвращаетесь в Ares, а длинные варианты ответа теперь переносятся, чтобы можно было прочитать каждое слово.';
+
+  @override
   String get whats_new_512_slider =>
       'При перетаскивании ползунка глубины рассуждений до края выбор модели больше не заменяется серым прямоугольником.';
 
@@ -16479,6 +16621,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_local_cancel_download => 'Отмена';
 
   @override
+  String get ng_local_already_downloading => 'Эта модель уже загружается';
+
+  @override
+  String get ng_agent_status_working => 'Работает';
+
+  @override
+  String get ng_agent_status_waiting => 'Ждёт вас';
+
+  @override
+  String get ng_agent_status_error => 'Последний ход завершился ошибкой';
+
+  @override
   String get ng_local_retry_download => 'Повторить загрузку';
 
   @override
@@ -16759,6 +16913,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ng_phone_use_intro_body_ios =>
       'Hermes может проверять календарь и контакты, определять ваше местоположение, открывать ссылки и приложения, готовить черновики сообщений и звонков и использовать буфер обмена — только пока эта функция включена, только для разрешённых категорий и с запросом подтверждения перед любыми изменениями.';
+
+  @override
+  String get ng_phone_use_play_note =>
+      'Версия Ares из Google Play не умеет читать экран и управлять им.';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -17225,6 +17383,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_desktop_local_update => 'Обновить';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version готов. Перезапустите, чтобы завершить обновление; это займёт несколько секунд.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => 'Перезапустить для обновления';
+
+  @override
   String get ng_desktop_local_install_failed => 'Ошибка установки';
 
   @override
@@ -17415,5 +17581,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return 'Импортировано: $model';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ещё $count модели появятся',
+      many: 'Ещё $count моделей появятся',
+      few: 'Ещё $count модели появятся',
+      one: 'Ещё $count модель появится',
+    );
+    return '$_temp0 после установки последней версии Hermes и его движка моделей.';
   }
 }

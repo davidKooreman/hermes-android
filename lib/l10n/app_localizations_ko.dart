@@ -5357,6 +5357,91 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_wheel_models_hint => 'Swipe sideways · Tap a model to select';
 
   @override
+  String get ng_highlight_replies => '답장이 있는 채팅 강조';
+
+  @override
+  String get ng_highlight_replies_hint =>
+      '읽지 않은 답장과 업데이트를 강조합니다. 입력이나 승인 요청, 실행 중 표시는 계속 보입니다.';
+
+  @override
+  String get ng_bubbles_title => '에이전트 버블';
+
+  @override
+  String get ng_bubbles_subtitle =>
+      'Ares를 최소화하면 고정한 에이전트를 떠 있는 버블로 보여 줍니다. 버블을 탭하면 다른 앱 위에서 간단한 채팅이 열립니다.';
+
+  @override
+  String get ng_bubbles_none_pinned =>
+      '아직 고정한 에이전트가 없습니다. 에이전트 메뉴에서 고정하면 버블로 표시됩니다.';
+
+  @override
+  String ng_bubbles_pinned_count(int count, int max) {
+    return '고정한 버블 ($count/$max)';
+  }
+
+  @override
+  String get ng_bubbles_android_allowed => 'Ares에 Android 버블이 허용되어 있습니다.';
+
+  @override
+  String get ng_bubbles_android_allow =>
+      '고정한 에이전트가 다른 앱 위에 뜨도록 Android 알림 설정에서 버블을 허용하세요.';
+
+  @override
+  String get ng_bubbles_android_settings => '버블 설정';
+
+  @override
+  String get ng_bubbles_hide => '버블 숨기기';
+
+  @override
+  String get ng_bubbles_working => '작업 중…';
+
+  @override
+  String get ng_bubbles_open_in_ares => 'Ares에서 열기';
+
+  @override
+  String get ng_bubbles_collapse => '접기';
+
+  @override
+  String ng_bubbles_start_chat(String name) {
+    return '$name와(과) 간단한 채팅 시작';
+  }
+
+  @override
+  String ng_bubbles_message_hint(String name) {
+    return '$name에게 메시지…';
+  }
+
+  @override
+  String get ng_bubbles_send => '보내기';
+
+  @override
+  String get ng_bubbles_pin => '버블로 고정';
+
+  @override
+  String get ng_bubbles_unpin => '버블 고정 해제';
+
+  @override
+  String ng_bubbles_pin_limit(int max) {
+    return '에이전트 버블은 최대 $max개까지 고정할 수 있습니다.';
+  }
+
+  @override
+  String ng_bubbles_pinned_toast(String name) {
+    return '$name을(를) 에이전트 버블에 고정했습니다';
+  }
+
+  @override
+  String ng_bubbles_unpinned_toast(String name) {
+    return '$name을(를) 에이전트 버블에서 해제했습니다';
+  }
+
+  @override
+  String get ng_bubbles_not_connected => 'Hermes 게이트웨이에 연결되어 있지 않습니다.';
+
+  @override
+  String get ng_bubbles_turn_failed => '턴이 실패했습니다';
+
+  @override
   String get ng_wheel_model_picker => 'Wheel model picker';
 
   @override
@@ -9345,6 +9430,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ng_bots_model_pair => '공급자와 모델을 모두 입력하세요.';
+
+  @override
+  String get ng_bots_fallback_hint => '이 에이전트의 모델을 사용할 수 없을 때 순서대로 시도합니다.';
+
+  @override
+  String ng_bots_fallback_create_failed(String name) {
+    return '$name을(를) 만들었지만 대체 모델은 저장되지 않았습니다. 프로필 편집에서 추가하세요.';
+  }
 
   @override
   String get ng_bots_soul => 'SOUL.md(선택 — 생성된 페르소나를 대체)';
@@ -15550,6 +15643,54 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whats_new_520_skate => '버튼 하나로 즐기는 스케이트보드 게임 \'스케이트\'가 더보기에 있습니다.';
 
   @override
+  String get whats_new_521_agents_status =>
+      '에이전트 아바타가 이제 각 에이전트의 상태를 보여 줍니다. 작업 중이면 초록색, 사용자를 기다리면 노란색, 마지막 턴이 실패하면 빨간색으로 빛납니다. 에이전트 채팅 상단에는 아바타, 이름, 상태가 표시됩니다.';
+
+  @override
+  String get whats_new_521_agents_setup =>
+      '에이전트의 모델은 모델 휠에서 고르고, 만들거나 편집할 때 신 아바타를 고를 수 있습니다.';
+
+  @override
+  String get whats_new_521_bubbles =>
+      '에이전트 버블: 설정에서 켜면 Ares를 최소화한 동안에도 고정한 에이전트가 채팅 버블로 화면에 남습니다. 탭하면 지금 하던 작업 위에서 간단히 채팅할 수 있습니다.';
+
+  @override
+  String get whats_new_521_local_models =>
+      '로컬 모델: 다운로드를 취소할 수 있고, 한 번 더 탭하면 이미 다운로드 중이라고 알려 줍니다. Gemma 4 E2B가 이제 도구를 사용하고, 속도 카운터가 작동하며, Hermes는 몇 초의 재시작만으로 제자리에서 업데이트됩니다.';
+
+  @override
+  String get whats_new_521_genui =>
+      'Hermes GenUI 보드의 카드가 채팅에 표시되고, 답장에 접을 수 있는 섹션을 넣을 수 있습니다.';
+
+  @override
+  String get whats_new_521_highlights =>
+      '새 채팅 설정으로 읽지 않은 답장이 있는 채팅의 강조 표시를 끌 수 있습니다. 사용자 입력 요청과 실행 중인 채팅은 계속 표시됩니다.';
+
+  @override
+  String get whats_new_521_return_key =>
+      '휴대전화에서 Return 키가 다시 줄을 바꿉니다. 보내기 버튼으로 보내세요.';
+
+  @override
+  String get whats_new_521_skate =>
+      'Skate는 진행할수록 빨라지고 간격도 다양해지지만, 모든 점프는 여전히 넘을 수 있습니다.';
+
+  @override
+  String get whats_new_522_fallbacks =>
+      '새 에이전트와 프로필 편집에서 에이전트마다 대체 모델을 지정할 수 있습니다. 에이전트의 모델을 사용할 수 없을 때 순서대로 시도합니다.';
+
+  @override
+  String get whats_new_522_fixes =>
+      '방 탭이 다시 방을 불러오고, 새 에이전트의 \'프로필에서 복제\' 레이블이 더 이상 가려지지 않습니다.';
+
+  @override
+  String get whats_new_523_mentions =>
+      '아무 채팅에서나 @를 입력해 에이전트를 태그하세요. 이제 에이전트가 아바타와 실시간 상태와 함께 맨 위에 표시되고, 키보드가 열려 있어도 목록에 더 많은 행이 보입니다.';
+
+  @override
+  String get whats_new_524_questions =>
+      'Ares로 돌아와도 에이전트의 질문이 더 이상 사라지지 않으며, 긴 답변 선택지는 줄바꿈되어 모든 단어를 읽을 수 있습니다.';
+
+  @override
   String get whats_new_512_slider =>
       '사고 수준 슬라이더를 끝까지 드래그해도 모델 선택기가 회색 상자로 바뀌지 않습니다.';
 
@@ -15841,6 +15982,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_local_cancel_download => '취소';
 
   @override
+  String get ng_local_already_downloading => '이 모델은 이미 다운로드 중입니다';
+
+  @override
+  String get ng_agent_status_working => '작업 중';
+
+  @override
+  String get ng_agent_status_waiting => '응답을 기다리는 중';
+
+  @override
+  String get ng_agent_status_error => '마지막 턴이 실패했습니다';
+
+  @override
   String get ng_local_retry_download => '다시 시도';
 
   @override
@@ -16099,6 +16252,10 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ng_phone_use_intro_body_ios =>
       'Hermes는 캘린더와 연락처 확인, 위치 사용, 링크 및 앱 열기, 메시지·통화 초안 작성, 클립보드 사용을 할 수 있습니다. 이 기능이 켜져 있고 사용자가 허용한 범주에서만 동작하며, 변경 전에는 항상 확인합니다.';
+
+  @override
+  String get ng_phone_use_play_note =>
+      'Google Play 버전의 Ares에는 화면 읽기와 화면 제어가 포함되어 있지 않습니다.';
 
   @override
   String get ng_phone_use_intro_servers =>
@@ -16528,6 +16685,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_desktop_local_update => '업데이트';
 
   @override
+  String ng_desktop_local_restart_pending(String version) {
+    return 'Hermes $version 준비가 끝났습니다. 다시 시작하면 업데이트가 완료됩니다. 몇 초면 됩니다.';
+  }
+
+  @override
+  String get ng_desktop_local_restart_update => '다시 시작하여 업데이트';
+
+  @override
   String get ng_desktop_local_install_failed => '설치 실패';
 
   @override
@@ -16712,5 +16877,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String ng_desktop_local_sideload_success(String model) {
     return '$model 가져옴';
+  }
+
+  @override
+  String ng_desktop_local_catalog_engine_hint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최신 Hermes와 모델 엔진을 설치하면 모델 $count개가 더 표시됩니다.',
+    );
+    return '$_temp0';
   }
 }

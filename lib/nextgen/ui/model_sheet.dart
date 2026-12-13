@@ -121,10 +121,9 @@ Future<NgModelPickerData> _loadNgModelPickerData(BuildContext context) async {
   List<NgProviderModels> providers,
   Set<String> configuredSlugs,
   ModelPickerVisibility visibility,
-  NgChatController chat,
+  String? pinnedProvider,
+  String? pinnedModel,
 ) {
-  final pinnedProvider = chat.provider;
-  final pinnedModel = chat.model;
   final result = filterModelPickerChoices(
     [
       for (final p in providers)
@@ -212,6 +211,21 @@ Future<void> _pickNgModelChoice(
   }
 }
 
+/// The sheet is built under the navigator, outside [scope]: hand it on.
+Widget _ngSheetScope(NgScope scope, Widget child) => NgScope(
+  connManager: scope.connManager,
+  gateway: scope.gateway,
+  connections: scope.connections,
+  switchTo: scope.switchTo,
+  switchServerProfile: scope.switchServerProfile,
+  testProfileLoader: scope.testProfileLoader,
+  addGateway: scope.addGateway,
+  signOut: scope.signOut,
+  reload: scope.reload,
+  signInAgain: scope.signInAgain,
+  child: child,
+);
+
 /// navigator's bottom sheet.
 Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
   final scope = NgScope.of(context);
@@ -219,18 +233,33 @@ Future<void> showNgModelSheet(BuildContext context, NgChatController chat) {
       scope.prefs.getBool(NextGenPreferences.wheelModelPickerKey) ?? true;
   return showNgSheet<void>(
     context,
-    builder: (_) => NgScope(
-      connManager: scope.connManager,
-      gateway: scope.gateway,
-      connections: scope.connections,
-      switchTo: scope.switchTo,
-      switchServerProfile: scope.switchServerProfile,
-      testProfileLoader: scope.testProfileLoader,
-      addGateway: scope.addGateway,
-      signOut: scope.signOut,
-      reload: scope.reload,
-      signInAgain: scope.signInAgain,
-      child: wheel ? _NgModelWheelSheet(chat: chat) : _ModelSheet(chat: chat),
+    builder: (_) => _ngSheetScope(
+      scope,
+      wheel ? _NgModelWheelSheet(chat: chat) : _ModelSheet(chat: chat),
+    ),
+  );
+}
+
+/// The model wheel as a plain picker: nothing is switched, the picked
+/// provider and model are returned (null when the sheet is dismissed).
+/// [provider] and [model] mark what is chosen now. [scope] is for a caller
+/// whose [context] is not under an [NgScope] (a pushed form).
+Future<NgModelChoice?> showNgModelWheelPicker(
+  BuildContext context, {
+  NgScope? scope,
+  String? provider,
+  String? model,
+}) {
+  final ng = scope ?? NgScope.of(context);
+  return showNgSheet<NgModelChoice>(
+    context,
+    builder: (_) => _ngSheetScope(
+      ng,
+      _NgModelWheelSheet(
+        chat: null,
+        pickedProvider: provider,
+        pickedModel: model,
+      ),
     ),
   );
 }
@@ -370,7 +399,8 @@ class _ModelSheetState extends State<_ModelSheet> {
         providers,
         _configuredSlugs,
         _visibility,
-        chat,
+        chat.provider,
+        chat.model,
       );
       shownProviders = result.providers;
       hiddenByUser = result.hiddenByUser;

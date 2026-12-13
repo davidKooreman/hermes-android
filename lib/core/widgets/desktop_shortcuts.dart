@@ -155,6 +155,7 @@ class SendOnEnter extends StatelessWidget {
 /// newline: plain Enter sends, Shift+Enter inserts a newline (the desktop
 /// convention; mobile soft keyboards keep their own action button).
 bool shouldSendOnEnter(KeyEvent event) =>
+    desktopShortcutsAvailable() &&
     (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
     !HardwareKeyboard.instance.isShiftPressed;

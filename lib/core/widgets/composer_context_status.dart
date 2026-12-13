@@ -584,7 +584,10 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                           const SizedBox(width: gap),
                           ConstrainedBox(
                             constraints: BoxConstraints(maxWidth: speedMax),
-                            child: GenerationSpeedLabel(speed: speed),
+                            child: GenerationSpeedLabel(
+                              speed: speed,
+                              averageTps: reading.avgTps,
+                            ),
                           ),
                           const SizedBox(width: chevronGap),
                           ExcludeSemantics(
@@ -627,7 +630,10 @@ class _ComposerContextStatusState extends State<ComposerContextStatus> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _breakdown(l10n),
-                    GenerationSpeedBreakdown(speed: speed),
+                    GenerationSpeedBreakdown(
+                      speed: speed,
+                      averageTps: reading.avgTps,
+                    ),
                   ],
                 ),
               ),

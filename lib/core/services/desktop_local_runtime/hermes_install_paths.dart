@@ -132,6 +132,9 @@ class DesktopHermesPaths {
         agentDir,
         '-HermesHome',
         homeDir,
+        // Hermes 1.0 installers can register a login service; Ares starts
+        // and stops this private copy itself, so the opt-out is saved.
+        '-NoGatewayService',
       ]);
     }
     return HermesCommand('/bin/bash', [
@@ -145,8 +148,24 @@ class DesktopHermesPaths {
       agentDir,
       '--hermes-home',
       homeDir,
+      '--no-gateway-service',
     ]);
   }
+
+  /// `hermes update` for the fast in-place update (Hermes 1.0's source
+  /// update): it stages the new release and its dependencies while the
+  /// running `hermes serve` keeps answering, then swaps at one commit point
+  /// and rolls back if anything fails before it. Non-interactive; local
+  /// edits (Ares's catalogue patch) stay parked instead of riding along;
+  /// Ares restarts its own server, so Hermes restarts nothing.
+  List<String> get updateArguments => const [
+    'update',
+    '--yes',
+    '--keep-stash',
+    '--no-gateway-restart',
+    '--channel',
+    hermesInstallChannel,
+  ];
 
   /// Wraps a `.cmd`/`.bat` fallback launcher on Windows in `cmd.exe /d /c`;
   /// invokes native executables directly with no shell.

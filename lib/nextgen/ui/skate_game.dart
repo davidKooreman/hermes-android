@@ -150,6 +150,10 @@ const List<String> _skaterDown = [
 ];
 
 /// The rules, with no Flutter in them, so tests can drive them directly.
+///
+/// It gets harder the further you go: faster, with a wider spread of gaps and,
+/// later on, pairs of obstacles close enough to clear in one jump. Every gap
+/// is worked out from the jump itself, so a well-timed jump always clears it.
 class SkateGameModel {
   SkateGameModel({math.Random? random, this.fieldWidth = 120})
     : _random = random ?? math.Random();
@@ -160,7 +164,35 @@ class SkateGameModel {
   static const double gravity = 300;
   static const double jumpSpeed = 104;
   static const double startSpeed = 62;
-  static const double topSpeed = 132;
+  static const double topSpeed = 166;
+
+  /// Distance (game pixels) per extra pixel/second of speed.
+  static const double rampDistance = 50;
+
+  /// The part of the skater an obstacle can hit (see [_hits]): the board and
+  /// legs, not the arms or head.
+  static const double hitLeft = skaterX + 3.0;
+  static const double hitRight = skaterX + skaterWidth - 3.0;
+  static const double hitWidth = hitRight - hitLeft;
+
+  /// Seconds in the air for one jump.
+  static double get airTime => 2 * jumpSpeed / gravity;
+
+  /// Seconds a jump spends clear of an obstacle [height] pixels tall (the
+  /// skater hits it while the board is below `height - 1`).
+  static double clearWindow(int height) {
+    final h = (height - 1).toDouble();
+    final d = jumpSpeed * jumpSpeed - 2 * gravity * h;
+    return d <= 0 ? 0 : 2 * math.sqrt(d) / gravity;
+  }
+
+  /// Seconds from take-off until the board is above an obstacle [height]
+  /// pixels tall.
+  static double riseTime(int height) {
+    final h = (height - 1).toDouble();
+    return (jumpSpeed - math.sqrt(jumpSpeed * jumpSpeed - 2 * gravity * h)) /
+        gravity;
+  }
 
   /// The best distance this run of the app, shared by every copy of the game.
   static int best = 0;
@@ -183,6 +215,10 @@ class SkateGameModel {
   int get score => distance ~/ 8;
   bool get airborne => lift > 0;
 
+  /// 0 at the start, 1 once at top speed.
+  double get difficulty =>
+      ((speed - startSpeed) / (topSpeed - startSpeed)).clamp(0.0, 1.0);
+
   /// The one button: start, jump, or start again.
   void press() {
     switch (phase) {
@@ -204,7 +240,7 @@ class SkateGameModel {
   bool step(double seconds) {
     if (phase != SkatePhase.running) return false;
     final dt = seconds.clamp(0.0, 0.05);
-    speed = math.min(topSpeed, startSpeed + distance / 55);
+    speed = math.min(topSpeed, startSpeed + distance / rampDistance);
     final moved = speed * dt;
     distance += moved;
 
@@ -223,16 +259,7 @@ class SkateGameModel {
     obstacles.removeWhere((o) => o.x + o.width < -2);
 
     _nextGap -= moved;
-    if (_nextGap <= 0) {
-      const kinds = SkateObstacleKind.values;
-      obstacles.add(
-        SkateObstacle(kinds[_random.nextInt(kinds.length)], fieldWidth + 2),
-      );
-      // Always room to land and take off again at the current speed.
-      final air = 2 * jumpSpeed / gravity;
-      final least = speed * (air + 0.45);
-      _nextGap = least + _random.nextDouble() * least * 0.9;
-    }
+    if (_nextGap <= 0) _spawn();
 
     if (obstacles.any(_hits)) {
       phase = SkatePhase.crashed;
@@ -242,12 +269,50 @@ class SkateGameModel {
     return false;
   }
 
+  SkateObstacleKind _kind() {
+    const kinds = SkateObstacleKind.values;
+    return kinds[_random.nextInt(kinds.length)];
+  }
+
+  /// Places one obstacle, or later on sometimes a close pair, and how far
+  /// on the next one comes.
+  void _spawn() {
+    final d = difficulty;
+    final x = fieldWidth + 2;
+    final first = SkateObstacle(_kind(), x);
+    obstacles.add(first);
+    // The speed a little further on: it keeps climbing through the gap.
+    final ahead = math.min(topSpeed, speed + 6);
+
+    // A pair: both cleared by one jump, with room to spare for timing.
+    if (d >= .25 && _random.nextDouble() < .38 * d) {
+      final second = _kind();
+      final tallest = math.max(first.height, _heightOf(second));
+      final reach = speed * clearWindow(tallest) * .72 - hitWidth;
+      final room = reach - first.width - _widthOf(second);
+      if (room >= 3) {
+        final inner = 3 + _random.nextDouble() * (room - 3);
+        obstacles.add(SkateObstacle(second, x + first.width + inner));
+      }
+    }
+
+    // From one jump's take-off to the next: a full jump, plus time to see
+    // the next one coming. That time shrinks and the spread widens as the
+    // game speeds up.
+    final margin = .45 - .19 * d;
+    final spread = .9 + 1.1 * d;
+    final least = ahead * (airTime + margin);
+    _nextGap = least + _random.nextDouble() * least * spread;
+  }
+
+  static int _widthOf(SkateObstacleKind kind) =>
+      skateObstacleSprites[kind]!.first.length;
+  static int _heightOf(SkateObstacleKind kind) =>
+      skateObstacleSprites[kind]!.length;
+
   bool _hits(SkateObstacle o) {
-    // A forgiving box: the board and legs, not the arms or head.
-    const left = skaterX + 3.0;
-    const right = skaterX + skaterWidth - 3.0;
     final bottom = lift;
-    return o.x < right && o.x + o.width > left && bottom < o.height - 1;
+    return o.x < hitRight && o.x + o.width > hitLeft && bottom < o.height - 1;
   }
 }
 

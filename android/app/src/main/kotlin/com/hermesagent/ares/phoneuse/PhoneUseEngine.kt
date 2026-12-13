@@ -21,6 +21,8 @@ class PhoneUseEngine(
     private val device: PhoneDevice,
     private val audit: PhoneAuditLog?,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** False in the Google Play build, which ships without the accessibility service. */
+    private val screenAvailable: Boolean = true,
 ) {
     private class Refusal(val code: String, override val message: String) : RuntimeException(message)
 
@@ -39,6 +41,12 @@ class PhoneUseEngine(
         val detail = JSONObject()
         var targetPackage: String? = null
         val result: JSONObject = try {
+            if (tool in screenTools && !screenAvailable) {
+                throw Refusal(
+                    "phone_unavailable",
+                    "Reading and controlling the screen are not included in this version of Ares.",
+                )
+            }
             refuseIf(PhonePolicy.decide(tool, s, ownPackage))
             if (tool in screenTools && !device.accessibilityConnected()) {
                 throw Refusal(
@@ -338,7 +346,8 @@ class PhoneUseEngine(
         return ok()
             .put("master_enabled", s.masterEnabled)
             .put("enabled_categories", enabled)
-            .put("accessibility_connected", device.accessibilityConnected())
+            .put("screen_available", screenAvailable)
+            .put("accessibility_connected", screenAvailable && device.accessibilityConnected())
             .put("notification_listener_connected", device.notificationListenerConnected())
             .put("sdk_int", device.sdkInt())
             .put("foreground_package", if (s.masterEnabled) device.foregroundPackage() ?: JSONObject.NULL else JSONObject.NULL)

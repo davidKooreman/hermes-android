@@ -12,10 +12,7 @@ import 'widgets.dart';
 /// Prominent in-app disclosure copy for each sensitive Android access gate.
 @immutable
 class _DisclosureCopy {
-  const _DisclosureCopy({
-    required this.title,
-    required this.dataAccessed,
-  });
+  const _DisclosureCopy({required this.title, required this.dataAccessed});
 
   final String title;
   final String dataAccessed;
@@ -40,7 +37,8 @@ class PhoneUseSettingsPage extends StatefulWidget {
 
 class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     with WidgetsBindingObserver {
-  PhoneUsePlatform get _platform => widget.platform ?? PhoneUsePlatform.instance;
+  PhoneUsePlatform get _platform =>
+      widget.platform ?? PhoneUsePlatform.instance;
   PhoneUseStatus? _status;
   List<Map<String, Object?>> _audit = const [];
   bool _saving = false;
@@ -163,7 +161,9 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     final status = await _platform.status();
     var audit = const <Map<String, Object?>>[];
     if (status.supported) {
-      audit = await _platform.audit(limit: 50).catchError((_) => const <Map<String, Object?>>[]);
+      audit = await _platform
+          .audit(limit: 50)
+          .catchError((_) => const <Map<String, Object?>>[]);
     }
     if (!mounted || generation != _generation) return;
     setState(() {
@@ -311,6 +311,12 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
       for (final k in PhoneCategories.all)
         if (supported.contains(k)) k,
     ];
+    // The Google Play build has no screen categories (no accessibility service).
+    final noScreen =
+        !isIos &&
+        supported.isNotEmpty &&
+        !supported.contains(PhoneCategories.screenRead) &&
+        !supported.contains(PhoneCategories.screenControl);
     final hasAccessRows =
         supported.contains(PhoneCategories.screenRead) ||
         supported.contains(PhoneCategories.screenControl) ||
@@ -333,7 +339,7 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
                 key: const ValueKey('phone-use-settings-list'),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
-                  _intro(c, l, isIos: isIos),
+                  _intro(c, l, isIos: isIos, noScreen: noScreen),
                   const SizedBox(height: 12),
                   if (!status.supported || visibleCategories.isEmpty)
                     NgCard(
@@ -373,7 +379,13 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
                       ],
                       const SizedBox(height: 16),
                       NgSectionLabel(l.ng_phone_use_section_categories),
-                      _categories(c, l, status, visibleCategories, isIos: isIos),
+                      _categories(
+                        c,
+                        l,
+                        status,
+                        visibleCategories,
+                        isIos: isIos,
+                      ),
                     ],
                     const SizedBox(height: 16),
                     NgSectionLabel(
@@ -397,7 +409,12 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
     );
   }
 
-  Widget _intro(NgColors c, AppLocalizations l, {required bool isIos}) => NgCard(
+  Widget _intro(
+    NgColors c,
+    AppLocalizations l, {
+    required bool isIos,
+    bool noScreen = false,
+  }) => NgCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -407,9 +424,19 @@ class _PhoneUseSettingsPageState extends State<PhoneUseSettingsPage>
         ),
         const SizedBox(height: 8),
         Text(
-          isIos ? l.ng_phone_use_intro_body_ios : l.ng_phone_use_intro_body,
+          isIos || noScreen
+              ? l.ng_phone_use_intro_body_ios
+              : l.ng_phone_use_intro_body,
           style: NgType.body.copyWith(color: c.text2),
         ),
+        if (noScreen) ...[
+          const SizedBox(height: 8),
+          Text(
+            l.ng_phone_use_play_note,
+            key: const ValueKey('phone-use-play-note'),
+            style: NgType.body.copyWith(color: c.text2),
+          ),
+        ],
         const SizedBox(height: 12),
         Text(
           isIos

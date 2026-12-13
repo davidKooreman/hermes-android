@@ -296,6 +296,10 @@ rows and offers Retry rather than claiming the archive is empty.
   tool cards show a time for each call, and a collapsed card shows the latest
   known activity. Live events use the phone's observation time; persisted
   results use the server's recorded time. Unknown times are not guessed.
+- **Settings → Chat → Highlight chats with replies** is on by default. Turn it
+  off to hide green unread-reply and blue update highlights (and their attention
+  badges) when, for example, you read replies on another client. Input/approval
+  highlights and running indicators remain visible; unread tracking is unchanged.
 - Tap a delegated task to inspect its recorded messages, tool arguments/results
   and exposed reasoning in a read-only sheet or dialog above the parent chat.
   Missing durable references show an unavailable explanation; omitted compression
@@ -389,45 +393,35 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
-## What's new in v5.2.0
+## What's new in v5.2.4
 
-- **Agents.** A new Agents entry in the sidebar lists rooms and agents; a tap
-  opens an agent's chat. Each agent wears the medallion of a Greek god, picked
-  when you create it or from Change avatar. Archived chats moved to More.
-- **Skate.** A one-button skateboard game under More.
-- **Model picker wheel.** Raised keys that slide into a slot at each end of
-  the fan, five models at a time, and a search across every provider's models.
-- **Live widgets.** Widgets in replies run inside the chat on Android, iOS,
-  macOS and Windows, with working scripts, styles and send buttons. On Linux
-  the card opens the widget in your browser.
-- **Context meter.** A thicker starfield bar with its label and percentage
-  inside.
-- **Local Hermes on Windows and Linux.** Ares can install and run Hermes on
-  this computer, with local models, a percentage on every install bar and a
-  small skateboard game for the wait. macOS can connect to a Hermes already
-  running on the Mac.
+- **Questions stay on screen.** A question or approval from an agent now shows
+  when it arrives while Ares is in the background, and no longer disappears
+  when you come back to the app.
+- **Readable options.** Long answer options wrap onto several lines, and Skip
+  and Answer stay in view.
 
-See [5.2.0 release notes](docs/releases/5.2.0.md).
+See [5.2.4 release notes](docs/releases/5.2.4.md).
 
-## What's new in v5.1.2
+## What's new in v5.2.3
 
-- **Thinking-effort slider.** Dragging the slider in the model picker to either
-  end no longer replaces the picker with a grey box.
-- **Every platform.** Android and iOS also get the 5.1.1 link fixes below.
+- **Tag an agent with @.** Typing `@` in any chat lists your agents first, with
+  their avatar and live status (working, waiting for you or idle). Tap one to
+  hand it the message.
+- **A taller list.** With the keyboard open, the `@` list shows about five rows
+  instead of two.
 
-See [5.1.2 release notes](docs/releases/5.1.2.md).
+See [5.2.3 release notes](docs/releases/5.2.3.md).
 
-## What's new in v5.1.1
+## What's new in v5.2.2
 
-- **Links in replies.** A link to a file Hermes wrote (`sandbox:/path`) now
-  opens inside Ares. Before, Windows asked you to "get an app to open this
-  'sandbox' link" and macOS and Linux did nothing.
-- **Email and phone links** (`mailto:`, `tel:`) open in your mail and phone
-  apps. Links with any other scheme do nothing.
-- 5.1.1 was a desktop release (macOS, Windows, Linux). Android and iOS get
-  these fixes in 5.1.2.
+- **Fallback models per agent.** New agent and Edit profile list each agent's
+  own fallback models, tried in order when its model is unavailable. Add them
+  on the model wheel, reorder or remove them.
+- **Fixes.** The Rooms tab loads rooms again, and the Clone from profile label
+  is no longer hidden in New agent.
 
-See [5.1.1 release notes](docs/releases/5.1.1.md).
+See [5.2.2 release notes](docs/releases/5.2.2.md).
 
 ## Features
 
@@ -728,7 +722,14 @@ Android app (Flutter)
 - **Verbose mode** — Toggle in the app settings. Off shows the conversation only;
   on exposes retained reasoning, tools, tasks and message metadata in collapsed
   sections. The bottom status bar shows current work in both modes.
-- **Markdown rendering** — Assistant messages render markdown (code blocks, tables, lists, links).
+- **Markdown rendering** — Assistant messages render markdown (code blocks,
+  tables, lists, links and simple `<details>` sections).
+- **Hermes GenUI boards** — When the `hermes-genui` plugin and its dashboard
+  API are available on the chat's gateway, supported board blocks render in
+  the reply. Message buttons continue an idle chat. Unsupported blocks are
+  identified and can be read using the plugin's plain-text fallback when
+  available; interactive charts, forms and persistent checklist state are
+  not yet supported.
 - **Message times:** local-clock footers follow your device locale and 12/24-hour setting. A tooltip shows the full date and server-recorded versus device-observed provenance. Missing server times are not guessed. Conversation lists retain relative ages.
 
 ### Inspect a delegated task

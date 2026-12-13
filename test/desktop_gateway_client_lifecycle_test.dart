@@ -10,6 +10,93 @@ import 'package:hermes_android/core/services/desktop_gateway_client.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 
 void main() {
+  for (final profile in [null, 'work']) {
+    for (final missingOnRestart in [false, true]) {
+      test(
+        '#87 gateway-minted identity survives reconnect and a new client '
+        '(profile=$profile, missing=$missingOnRestart)',
+        () async {
+          final gateway = await _Gateway.start();
+          final first = gateway.client(profile: profile);
+          final restarted = gateway.client(profile: profile);
+          addTearDown(() async {
+            first.close();
+            restarted.close();
+            await gateway.close();
+          });
+          first.setReconnectAllowed(false);
+          restarted.setReconnectAllowed(false);
+          first.setSessionEventListener((_, _) {});
+          restarted.setSessionEventListener((_, _) {});
+          String? savedKey;
+          first.setSessionBoundListener((local, stored) {
+            savedKey = stored;
+            first.bindStoredSession(local, stored);
+          });
+          gateway.missing.add('local-draft');
+          await first.ensureSession(
+            'local-draft',
+            workingDirectory: '/srv/project',
+          );
+          expect(savedKey, 'stored-created-1');
+          expect(gateway.calls('session.create').single.params, {
+            'source': 'desktop',
+            'cwd': '/srv/project',
+            'profile': ?profile,
+          });
+
+          final disconnected = Completer<void>();
+          first.setConnectionListener((state) {
+            if (state == DesktopConnectionState.disconnected &&
+                !disconnected.isCompleted) {
+              disconnected.complete();
+            }
+          });
+          await gateway.sockets.last.close();
+          await disconnected.future.timeout(_deadline);
+          await first.ensureSession('local-draft');
+          expect(first.storedSessionKeyFor('local-draft'), savedKey);
+          first.close();
+
+          restarted.bindStoredSession(savedKey!, savedKey!);
+          if (missingOnRestart) gateway.missing.add(savedKey!);
+          if (missingOnRestart) {
+            await expectLater(
+              restarted.ensureSession(savedKey!),
+              throwsA(isA<JsonRpcError>().having((e) => e.code, 'code', 4007)),
+            );
+          } else {
+            await restarted.ensureSession(savedKey!);
+          }
+          expect(restarted.storedSessionKeyFor(savedKey!), savedKey);
+          expect(gateway.calls('session.create'), hasLength(1));
+          expect(
+            gateway.calls('session.resume').map((rpc) => rpc.params),
+            [
+              {
+                'session_id': 'local-draft',
+                'source': 'desktop',
+                'omit_messages': true,
+                'defer_history': true,
+                'inline_images': false,
+                'profile': ?profile,
+              },
+              for (var i = 0; i < 2; i++)
+                {
+                  'session_id': savedKey,
+                  'source': 'desktop',
+                  'omit_messages': true,
+                  'defer_history': true,
+                  'inline_images': false,
+                  'profile': ?profile,
+                },
+            ],
+          );
+        },
+      );
+    }
+  }
+
   test(
     'notification revocation during real session.resume prevents prompt and create',
     () async {
@@ -793,18 +880,20 @@ class _Gateway {
     return gateway;
   }
 
-  DesktopGatewayClient client() => DesktopGatewayClient.fromConnection(
-    SavedConnection(
-      id: 'lifecycle-fixture',
-      label: 'Fixture',
-      host: '127.0.0.1',
-      port: server.port,
-      apiKey: 'fixture',
-      dashboardPortOverride: server.port,
-      dashboardProxied: true,
-      desktopGatewayUrl: 'http://127.0.0.1:${server.port}',
-    ),
-  );
+  DesktopGatewayClient client({String? profile}) =>
+      DesktopGatewayClient.fromConnection(
+        SavedConnection(
+          id: 'lifecycle-fixture',
+          label: 'Fixture',
+          host: '127.0.0.1',
+          port: server.port,
+          apiKey: 'fixture',
+          dashboardPortOverride: server.port,
+          dashboardProxied: true,
+          desktopGatewayUrl: 'http://127.0.0.1:${server.port}',
+          gatewayProfile: profile,
+        ),
+      );
 
   Iterable<_Rpc> calls(String method, {WebSocket? socket}) => requests.where(
     (rpc) =>

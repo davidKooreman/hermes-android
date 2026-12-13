@@ -21,10 +21,86 @@ Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
 
+## [5.2.4] - 2026-12-10
+
+Release `5.2.4+6031` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.4.md](docs/releases/5.2.4.md).
+
+### Fixed
+- **Questions and approvals no longer vanish.** A question or approval from an
+  agent is shown when it arrives while Ares is in the background, and stays on
+  screen when Ares catches up after returning to the foreground (#493).
+- **Long answer options wrap.** Each option of a question is a full-width row
+  whose wording wraps, and Skip and Answer stay in view (#493).
+
+## [5.2.3] - 2026-12-10
+
+Release `5.2.3+6029` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.3.md](docs/releases/5.2.3.md).
+
+### Added
+- **Agents first in the @ list.** Typing `@` in any chat lists your agents
+  above the `@file:`, `@diff` and `@git` hints, each with its avatar, handle,
+  description and live status (Idle, Working, Waiting for you, Last turn
+  failed). Tapping one inserts `@handle` so the gateway hands the message to
+  that agent (#491).
+
+### Changed
+- The `@` and argument completion list shows about five rows with the keyboard
+  open, instead of two (#491).
+
+## [5.2.2] - 2026-12-10
+
+Release `5.2.2+6027` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.2.md](docs/releases/5.2.2.md).
+
+### Added
+- **Fallback models per agent.** New agent and Edit profile list the agent's
+  own fallback models: add them on the model wheel, reorder or remove them
+  (#488).
+
+### Fixed
+- The Rooms tab loads gateway rooms again (#483, #484).
+- The Clone from profile label is no longer clipped in New agent (#488).
+
+## [5.2.1] - 2026-12-09
+
+Release `5.2.1+6026` for Android, iOS, macOS, Windows and Linux. Details:
+[docs/releases/5.2.1.md](docs/releases/5.2.1.md).
+
+### Added
+- **Live agent status.** Avatars glow green and move while an agent works,
+  yellow while it waits for you, red after a failed turn; an agent's chat shows
+  its avatar, name and status in the top bar.
+- **Agent Bubbles** (Android, macOS, Windows, Linux): pinned agents float as
+  chat bubbles while Ares is minimised, with a quick-chat window.
+- **Hermes GenUI boards** and collapsible sections in replies (#425).
+- **Reply highlights setting** (#485).
+- **Local Hermes updates in place** with `hermes update` and a few seconds'
+  restart, falling back to the installer.
+- Local model downloads can be cancelled; a duplicate download is refused.
+
+### Changed
+- New agent and Edit profile use the god avatars; models are picked on the
+  model wheel.
+- Gemma 4 E2B downloads the 4-bit QAT build, which uses tools.
+- Skate gets faster with more varied gaps.
+
+### Fixed
+- Return inserts a new line on Android and iOS again (#447).
+- The tokens-per-second counter works with Ares's own Hermes.
+- Agent Bubbles are translated into every language Ares ships.
+
 ## [5.2.0] - 2026-12-08
 
 Release `5.2.0+6021` for Android, iOS, macOS, Windows and Linux. It replaces
 5.1.3, which was prepared but never published.
+
+Google Play gets build `6022`: the same release without the accessibility
+service. Google Play does not accept an assistant that reads and controls the
+screen through the Accessibility API, so Phone use in the Google Play version
+has no **Read the screen** or **Control the screen**; its other categories
+are unchanged. GitHub APKs keep every category.
 
 ### Added
 - **Agents.** The sidebar has an Agents entry where Archived was (Archived

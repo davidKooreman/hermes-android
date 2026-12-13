@@ -65,7 +65,8 @@ inline std::string CleanLabel(std::string_view text, size_t max_chars) {
 // or quick entry). Children never own a tray icon, hotkey or power watcher.
 inline bool IsChildWindowMarker(std::string_view arg) {
   return arg == "--ares-workspace-chat-v1" ||
-         arg == "--ares-pet-companion-v1" || arg == "--ares-quick-entry-v1";
+         arg == "--ares-pet-companion-v1" || arg == "--ares-quick-entry-v1" ||
+         arg == "--ares-agent-bubbles-v1";
 }
 
 // True for a hermes: link the runner may hand to Dart's validated router

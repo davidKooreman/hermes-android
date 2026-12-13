@@ -406,8 +406,6 @@ void main() {
           // The pickers and switches scroll into reach (at 2.0x a long
           // label can be taller than what the keyboard leaves).
           for (final key in [
-            'bots-avatar-shape-drop',
-            'bots-avatar-colour-11',
             'bots-avatar-remove',
             'bots-new-no-skills',
             'bots-new-share-auth',

@@ -431,9 +431,24 @@ class NextGenGateway extends ChangeNotifier {
   /// is dropped; the listed ones are (re)delivered. A reply without the list
   /// ([open] not a List) says nothing and changes nothing. Never answers
   /// anything.
-  void reconcileOpenRequests(Object? open, {required Set<String> known}) {
+  ///
+  /// [listsPrompts] is false for a canonical `session.events.since` reply:
+  /// its list holds the owner's server requests only, never the questions
+  /// and approvals it publishes as events (those come back in a
+  /// `session.resume` snapshot's `prompts`). A prompt missing from it is
+  /// still open, and is left alone; its own `*.settled` event takes it down.
+  void reconcileOpenRequests(
+    Object? open, {
+    required Set<String> known,
+    bool listsPrompts = true,
+  }) {
     if (open is! List) return;
-    _dropUnlisted(open, known);
+    final socket = this.socket;
+    _dropUnlisted(open, {
+      for (final id in known)
+        if (listsPrompts || socket == null || !socket.holdsCanonicalPrompt(id))
+          id,
+    });
     if (open.isNotEmpty) socket?.deliverOpenRequests(open);
   }
 

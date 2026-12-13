@@ -254,6 +254,56 @@ class _FakeLocalModelsApi implements LocalModelsApi {
   }
 }
 
+/// Hermes as it really behaves: each download POST starts a running job.
+class _JobMakingApi extends _FakeLocalModelsApi {
+  var _next = 0;
+
+  @override
+  Future<LocalJobStart> download(String modelId) async {
+    calls.add('download:$modelId');
+    final id = 'dl-${++_next}';
+    currentJobs = [
+      ...currentJobs,
+      LocalModelJob(
+        jobId: id,
+        kind: 'model-download',
+        target: '$modelId (Q4_K_M)',
+        modelId: modelId,
+        status: 'running',
+        phase: 'downloading',
+        detail: 'Downloading $modelId',
+        totalBytes: 1000,
+        doneBytes: 100,
+        percent: 10,
+        canPause: true,
+      ),
+    ];
+    return LocalJobStart(jobId: id, modelId: modelId);
+  }
+
+  @override
+  Future<bool> pauseDownload(String jobId) async {
+    calls.add('pause:$jobId');
+    currentJobs = [
+      for (final j in currentJobs)
+        j.jobId == jobId
+            ? LocalModelJob(
+                jobId: j.jobId,
+                kind: j.kind,
+                target: j.target,
+                modelId: j.modelId,
+                status: 'paused',
+                phase: j.phase,
+                totalBytes: j.totalBytes,
+                doneBytes: j.doneBytes,
+                canResume: true,
+              )
+            : j,
+    ];
+    return true;
+  }
+}
+
 class _FakeDesktopPlatform extends ChangeNotifier
     implements LocalRuntimePlatform, DesktopLocalHermesService {
   _FakeDesktopPlatform({
@@ -560,6 +610,71 @@ void main() {
       expect(platform.installCalls, 1);
     });
 
+    testWidgets('an update staged under a running server offers Restart to '
+        'update, which restarts and refreshes the local account in place', (
+      tester,
+    ) async {
+      final cm = await _connManager();
+      await cm.saveLocalDeviceConnection(
+        port: 1111,
+        sessionToken: 'old-token',
+        label: 'This computer (Local Hermes)',
+      );
+      final platform = _FakeDesktopPlatform(
+        initialSnapshot: const DesktopLocalHermesSnapshot(
+          phase: DesktopHermesInstallPhase.installed,
+          version: '1.0.0',
+          latestVersion: '1.0.0',
+          restartPending: true,
+          serve: HermesServeStatus(
+            state: HermesServeState.running,
+            port: 1111,
+            generation: 1,
+          ),
+        ),
+      );
+      final ctrl = LocalRuntimeController(
+        platform: platform,
+        healthProbe: (_, _) async => true,
+      );
+      addTearDown(ctrl.dispose);
+      SavedConnection? connected;
+      await tester.pumpWidget(
+        _wrap(
+          NgLocalRuntimeScreen(
+            connManager: cm,
+            controller: ctrl,
+            onConnected: (saved) => connected = saved,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Hermes 1.0.0 is ready. Restart to finish updating; it takes a few '
+          'seconds.',
+        ),
+        findsOneWidget,
+      );
+      // The update-available pill gives way to the restart.
+      expect(find.textContaining('Update available'), findsNothing);
+      final restart = find.byKey(
+        const ValueKey('ng-desktop-restart-update-btn'),
+      );
+      await tester.ensureVisible(restart);
+      await tester.tap(restart);
+      await tester.pumpAndSettle();
+
+      expect(platform.stopCalls, 1);
+      expect(platform.startCalls, 1);
+      // The saved account follows the new port and token; the screen does
+      // not switch the user to it.
+      final local = cm.getConnections().singleWhere((c) => c.isLocalDevice);
+      expect(local.port, 43210);
+      expect(connected, isNull);
+    });
+
     testWidgets('installed shows update badge and Use this computer binds', (
       tester,
     ) async {
@@ -727,6 +842,10 @@ void main() {
           api.calls,
           contains('downloadBrowsed:Qwen/Qwen3-0.6B-GGUF:Qwen3-0.6B-Q8_0.gguf'),
         );
+        // A download scrolls back up to the downloads; let it finish.
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 80));
+        }
 
         api.calls.clear();
 
@@ -778,6 +897,107 @@ void main() {
         expect(api.calls, contains('sideload:/Users/test/custom.gguf'));
       },
     );
+
+    testWidgets('a download scrolls to its progress, a second press says it '
+        'is already downloading, and Cancel stops it', (tester) async {
+      tester.view.physicalSize = const Size(1000, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final cm = await _connManager();
+      final api = _JobMakingApi();
+      final platform = _FakeDesktopPlatform(
+        initialSnapshot: const DesktopLocalHermesSnapshot(
+          phase: DesktopHermesInstallPhase.installed,
+          version: '0.19.0',
+          serve: HermesServeStatus(
+            state: HermesServeState.running,
+            port: 43210,
+            generation: 1,
+          ),
+        ),
+        modelsApi: api,
+      );
+      final ctrl = LocalRuntimeController(
+        platform: platform,
+        healthProbe: (_, _) async => true,
+      );
+      addTearDown(ctrl.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          NgLocalRuntimeScreen(
+            connManager: cm,
+            controller: ctrl,
+            onConnected: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final button = find.byKey(const ValueKey('ng-desktop-download-qwen3-8b'));
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(1));
+
+      // The list scrolled up so the new download's card is on screen.
+      final card = find.byKey(const ValueKey('ng-desktop-job-dl-1'));
+      expect(card, findsOneWidget);
+      final top = tester.getTopLeft(card).dy;
+      expect(top, greaterThanOrEqualTo(0));
+      expect(top, lessThan(900));
+
+      // Pressing Download again does not start a second download.
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      expect(find.text('This model is already downloading'), findsOneWidget);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(1));
+      expect(tester.getTopLeft(card).dy, lessThan(900));
+
+      // Cancel stops it (Hermes pauses it) and the card goes, once the
+      // message has gone from over the button.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('ng-desktop-job-cancel-dl-1')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(api.calls, contains('pause:dl-1'));
+      expect(card, findsNothing);
+
+      // After cancelling, the model can be downloaded again.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.scrollUntilVisible(
+        button,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      expect(api.calls.where((c) => c == 'download:qwen3-8b'), hasLength(2));
+      expect(find.byKey(const ValueKey('ng-desktop-job-dl-2')), findsOneWidget);
+    });
 
     testWidgets('404 Not Found shows local models unavailable card', (
       tester,
@@ -1011,6 +1231,134 @@ void main() {
           find.byKey(const ValueKey('ng-settings-local-hermes')),
           findsNothing,
         );
+      },
+    );
+    testWidgets(
+      'catalogue models wait for the engine that loads them, with a count',
+      (tester) async {
+        tester.view.physicalSize = const Size(1000, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final cm = await _connManager();
+        final api = _FakeLocalModelsApi(
+          status: const LocalModelsStatus(enabled: true, serverRunning: true),
+          catalog: const [
+            LocalCatalogEntry(
+              id: 'aeon-gemma-4-12b',
+              displayName: 'AEON Gemma 4 12B Abliterated',
+              fits: true,
+              sizeLabel: '7.5 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'inkling-2-mini-uncensored',
+              displayName: 'Inkling 2 Mini Uncensored',
+              fits: true,
+              sizeLabel: '14.9 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'deepseek-v4.1-flash-1017',
+              displayName: 'DeepSeek V4.1 Flash',
+              needsEngine: true,
+              minEngine: 'b12969',
+              sizeLabel: '223.8 GB',
+            ),
+            LocalCatalogEntry(
+              id: 'gemma-4-e2b-qat',
+              displayName: 'Gemma 4 E2B (QAT + MTP)',
+              fits: true,
+              vision: true,
+              sizeLabel: '3.0 GB',
+            ),
+          ],
+        );
+        final platform = _FakeDesktopPlatform(
+          initialSnapshot: const DesktopLocalHermesSnapshot(
+            phase: DesktopHermesInstallPhase.installed,
+            version: '1.0.0',
+            serve: HermesServeStatus(
+              state: HermesServeState.running,
+              port: 43210,
+              generation: 1,
+            ),
+          ),
+          modelsApi: api,
+        );
+        final ctrl = LocalRuntimeController(
+          platform: platform,
+          healthProbe: (_, _) async => true,
+        );
+        addTearDown(ctrl.dispose);
+
+        Future<void> show() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _wrap(
+              NgLocalRuntimeScreen(
+                connManager: cm,
+                controller: ctrl,
+                onConnected: (_) {},
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.scrollUntilVisible(
+            find.byKey(const ValueKey('ng-desktop-catalog-engine-hint')),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+        }
+
+        // No engine yet: every catalogue model waits.
+        await show();
+        expect(find.text('AEON Gemma 4 12B Abliterated'), findsNothing);
+        expect(find.text('DeepSeek V4.1 Flash'), findsNothing);
+        expect(
+          find.text(
+            '4 more models appear once the latest Hermes and its model '
+            'engine are installed.',
+          ),
+          findsOneWidget,
+        );
+
+        // Engine installed: only the model this engine is too old for waits.
+        api.currentStatus = const LocalModelsStatus(
+          enabled: true,
+          runtimeInstalled: true,
+          runtimeBackend: 'metal',
+          serverRunning: true,
+        );
+        await show();
+        expect(find.text('AEON Gemma 4 12B Abliterated'), findsOneWidget);
+        expect(find.text('Inkling 2 Mini Uncensored'), findsOneWidget);
+        expect(find.text('DeepSeek V4.1 Flash'), findsNothing);
+        expect(
+          find.text(
+            '1 more model appears once the latest Hermes and its model '
+            'engine are installed.',
+          ),
+          findsOneWidget,
+        );
+        // Gemma 4 E2B is a small model: its catalogue row (drafter and
+        // vision) sits under Small models, once, and not in the catalogue.
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('ng-desktop-catalog-gemma-4-e2b-qat')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Gemma 4 E2B (QAT + MTP)'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ng-desktop-phone-gemma-4-e2b-qat-mtp')),
+          findsNothing,
+        );
+        final smallLabel = tester.getTopLeft(find.text('SMALL MODELS')).dy;
+        final gemmaRow = tester
+            .getTopLeft(
+              find.byKey(const ValueKey('ng-desktop-catalog-gemma-4-e2b-qat')),
+            )
+            .dy;
+        expect(gemmaRow, greaterThan(smallLabel));
       },
     );
   });

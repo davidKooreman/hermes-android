@@ -63,12 +63,6 @@ class VerifyPlayBundleTest(unittest.TestCase):
             for perm in sorted(v.PHONE_USE_PERMISSIONS):
                 ET.SubElement(root, 'uses-permission', {a+'name': perm})
             ET.SubElement(app, 'receiver', {a+'name': '.PhoneMessageReceiver', a+'exported': 'false'})
-            a11y = ET.SubElement(app, 'service', {
-                a+'name': v.PHONE_USE_ACCESSIBILITY_SERVICE,
-                a+'exported': 'true',
-                a+'permission': v.BIND_ACCESSIBILITY,
-            })
-            ET.SubElement(ET.SubElement(a11y, 'intent-filter'), 'action', {a+'name': v.ACTION_ACCESSIBILITY})
             listener = ET.SubElement(app, 'service', {
                 a+'name': v.PHONE_USE_NOTIFICATION_LISTENER,
                 a+'exported': 'true',
@@ -173,14 +167,15 @@ class VerifyPlayBundleTest(unittest.TestCase):
         parked = ET.parse(ROOT / 'android/app/src/parked/AndroidManifest.xml').getroot()
         main_perms = {e.get(v.A + 'name') for e in main.findall('uses-permission')}
         self.assertTrue(v.PHONE_USE_PERMISSIONS <= main_perms)
-        # Play phone overlay must not strip phone-use permissions or services.
+        # Play phone overlay keeps phone-use permissions and the notification listener, and
+        # removes exactly one phone-use service: the accessibility service.
         play_removed = {
             e.get(v.A + 'name')
             for e in play.iter()
             if e.get(tools + 'node') == 'remove'
         }
         self.assertTrue(play_removed.isdisjoint(v.PHONE_USE_PERMISSIONS))
-        self.assertTrue(play_removed.isdisjoint(v.PHONE_USE_SERVICES))
+        self.assertEqual(play_removed & v.PHONE_USE_SERVICES, {v.PHONE_USE_ACCESSIBILITY_SERVICE})
         # Parked Automotive overlay must remove every phone-use permission and service.
         parked_removed_perms = {
             e.get(v.A + 'name')
@@ -214,23 +209,23 @@ class VerifyPlayBundleTest(unittest.TestCase):
                 self.pack(root)
                 with self.assertRaisesRegex(ValueError, 'disallowed permissions'):
                     self.verify(False)
-        # Rogue accessibility service or missing BIND_ACCESSIBILITY_SERVICE.
-        for bad_name, bad_perm in (
-            ('.RogueAccessibilityService', v.BIND_ACCESSIBILITY),
-            (v.PHONE_USE_ACCESSIBILITY_SERVICE, ''),
+        # Any accessibility service, including Ares's own, fails the mobile Play bundle.
+        for name, perm, action in (
+            (v.PHONE_USE_ACCESSIBILITY_SERVICE, v.BIND_ACCESSIBILITY, True),
+            ('.RogueAccessibilityService', v.BIND_ACCESSIBILITY, False),
+            ('.RogueAccessibilityService', '', True),
         ):
-            with self.subTest(bad_a11y=(bad_name, bad_perm)):
+            with self.subTest(a11y=(name, perm, action)):
                 root = self.manifest(False)
                 app = child(root, 'application')
-                if bad_name == v.PHONE_USE_ACCESSIBILITY_SERVICE:
-                    app.remove(child(app, f"service[@{v.A}name='{v.PHONE_USE_ACCESSIBILITY_SERVICE}']"))
-                attrs = {v.A + 'name': bad_name, v.A + 'exported': 'true'}
-                if bad_perm:
-                    attrs[v.A + 'permission'] = bad_perm
+                attrs = {v.A + 'name': name, v.A + 'exported': 'true'}
+                if perm:
+                    attrs[v.A + 'permission'] = perm
                 svc = ET.SubElement(app, 'service', attrs)
-                ET.SubElement(ET.SubElement(svc, 'intent-filter'), 'action', {v.A + 'name': v.ACTION_ACCESSIBILITY})
+                if action:
+                    ET.SubElement(ET.SubElement(svc, 'intent-filter'), 'action', {v.A + 'name': v.ACTION_ACCESSIBILITY})
                 self.pack(root)
-                with self.assertRaisesRegex(ValueError, 'unexpected accessibility service'):
+                with self.assertRaisesRegex(ValueError, 'declares an accessibility service'):
                     self.verify(False)
         # Rogue notification listener or missing BIND_NOTIFICATION_LISTENER_SERVICE.
         for bad_name, bad_perm in (

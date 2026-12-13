@@ -2,11 +2,12 @@
 
 ## Model picker
 
-Ares now has four explicit local options:
+Ares now has five explicit local options:
 
 | Option | Tools | Acceleration | RAM gate | Download |
 |---|---|---|---|---|
 | Qwen3 0.6B Q8_0 | Disabled — **Basic chat only** | None | 2 GB+ | 639,446,688 bytes |
+| Gemma 4 E2B QAT + MTP | Enabled, 32K | Native two-token MTP from the Gemma 4 assistant head | 6 GB+; 8 GB recommended | 2,245,422,432 bytes |
 | Qwen4 35B Tarkh 96E | Enabled, 64K | Updated native two-token MTP Q4_K | 12 GB+; 16 GB recommended | 12,420,629,152 bytes |
 | MiniCPM5 15B A2.5B Q4_K_M | Enabled, 64K | Native two-token DSpark | 16 GB+; 24 GB recommended | 9,978,329,408 bytes |
 | Inkling 2 Mini dondon Q2_K_XXS | Enabled, 64K | Native two-token DSpark | 12 GB+; 16 GB recommended | 6,986,328,640 bytes |
@@ -76,3 +77,22 @@ Other draft types fail startup. There is no silent non-speculative fallback. Bot
 ## Remaining physical-device gate
 
 No compatible high-RAM phone is attached. Actual MiniCPM5/Inkling target+drafter loading, accepted-token parity, tool round trips, speedup, thermals, RSS/PSS, swap/LMK and foreground reload remain unproven. No complete packaged localdebug APK has been produced. These options must remain experimental until those checks pass.
+
+## Gemma 4 E2B artifacts
+
+- Target: `unsloth/gemma-4-E2B-it-qat-GGUF` @ `66a399f68ddd113b06dff02fca9523e55465d11d`
+  - `gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf` (Google's QAT build, 4-bit)
+  - 2,620,370,976 bytes
+  - SHA-256 `e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889`
+  - Replaced the 2-bit mobile build (`qat-UD-Q2_K_XL`, `unsloth/gemma-4-E2B-it-qat-mobile-GGUF`), which emitted a schema-valid
+    tool call for Hermes's real request (17 tools) in 3 of 24 streamed runs; this build did in 24 of 24
+    (llama.cpp b12969, default sampling).
+- Drafter: same repository and revision, `MTP/mtp-gemma-4-E2B-it-Q4_0.gguf`
+  - 59,235,648 bytes
+  - SHA-256 `586f2460b909008640981ec34060aa864e03c144fbabfb3173c4335087e4aae0`
+
+llama.cpp recognises an MTP draft by its `nextn.eh_proj` tensor (Qwen's layout). Gemma's draft is a separate `gemma4-assistant` model with no such tensor, so the engine (`ares_llama_jni.cpp` and its Apple port `ares_llama_c.cpp`) now treats a draft whose architecture ends in `-assistant` and that declares `nextn_predict_layers` as MTP. The draft context is already linked to the target (`ctx_other`), which the assistant head needs.
+
+Image input needs llama.cpp's `mtmd`, which the phone engine does not build, so Gemma 4 E2B is text and tools only on the phone. On the desktop it runs through Hermes with its vision projector.
+
+Measured with the Apple port of the engine on macOS (CPU only, 4 threads, the pinned llama.cpp `1579b025`): the target alone ran 50 tok/s on code and 54 tok/s on prose. With the MTP draft the output was identical, 68% of drafted tokens were accepted on code and 32% on prose, and speed was 47 and 34 tok/s. On this CPU the draft costs more than it saves. Phone speed is not measured.
