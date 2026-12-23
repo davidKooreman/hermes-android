@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../free_models/free_models_entry.dart';
 import '../parked_automotive.dart';
 import '../settings/settings_browser.dart';
 import 'model_picker_settings_screen.dart';
@@ -12,6 +13,7 @@ import '../utils/platform_capabilities.dart';
 import '../widgets/completion_sound_settings.dart';
 import '../widgets/recent_notifications_sheet.dart';
 import '../services/locale_preference.dart';
+import '../services/prompt_cache_ui_preference.dart';
 import 'provider_oauth_screen.dart';
 import '../services/config_backup_io.dart';
 import '../services/config_backup_service.dart';
@@ -30,18 +32,21 @@ import '../widgets/keyboard_shortcuts_settings_card.dart';
 import '../theme/hermes_theme.dart';
 import '../presentation/presentation_settings.dart';
 import '../../main.dart';
+import '../../nextgen/nextgen_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../services/legal_links.dart';
 import '../desktop/desktop_integration_card.dart';
 import '../desktop/desktop_os.dart';
 
 import 'package:hermes_android/core/l10n/l10n.dart';
+import '../widgets/read_aloud_settings_card.dart';
 
 class SettingsScreen extends StatefulWidget {
   final SavedConnection connection;
   final DashboardClient? dashboardClient;
   final ConnectionManager? connectionManager;
   final List<SettingsItem> extraItems;
+  final Widget Function(List<SettingsItem>)? catalogueBuilder;
   final SettingsCategory? initialCategory;
   final String? initialTarget;
   const SettingsScreen({
@@ -49,6 +54,7 @@ class SettingsScreen extends StatefulWidget {
     this.dashboardClient,
     this.connectionManager,
     this.extraItems = const [],
+    this.catalogueBuilder,
     this.initialCategory,
     this.initialTarget,
     super.key,
@@ -68,15 +74,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = _manager.prefs;
     final app = context.findAncestorStateOfType<HermesAppState>();
     final extraIds = {for (final item in widget.extraItems) item.id};
-    return SettingsBrowser(
-      key: ValueKey((
-        widget.connection.id,
-        widget.connection.gatewayProfile,
-        widget.connection.baseUrl,
-        widget.dashboardClient,
-      )),
-      initialCategory: widget.initialCategory,
-      initialTarget: widget.initialTarget,
+    Widget browse({required List<SettingsItem> items}) =>
+        widget.catalogueBuilder?.call(items) ??
+        SettingsBrowser(
+          key: ValueKey((
+            widget.connection.id,
+            widget.connection.gatewayProfile,
+            widget.connection.baseUrl,
+            widget.dashboardClient,
+          )),
+          initialCategory: widget.initialCategory,
+          initialTarget: widget.initialTarget,
+          items: items,
+        );
+    return browse(
       items: [
         ...widget.extraItems.where(
           (item) => item.id != 'ng.connection.sign-out',
@@ -139,6 +150,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         SettingsItem(
+          id: 'asks-you-highlight',
+          category: SettingsCategory.appearance,
+          title: (l) => l.ng_asks_you_highlight,
+          summary: (l) => l.ng_asks_you_highlight_summary,
+          builder: (_) => ValueListenableBuilder<bool>(
+            valueListenable: asksYouHighlightEnabled,
+            builder: (context, enabled, _) => Card(
+              child: SwitchListTile(
+                key: const ValueKey('asks-you-highlight-setting'),
+                title: Text(context.sharedL10n.ng_asks_you_highlight),
+                subtitle: Text(
+                  context.sharedL10n.ng_asks_you_highlight_summary,
+                ),
+                value: enabled,
+                onChanged: (value) =>
+                    NextGenPreferences.setAsksYouHighlight(prefs, value),
+              ),
+            ),
+          ),
+        ),
+        SettingsItem(
           id: 'presentation',
           category: SettingsCategory.appearance,
           title: (l) => l.appearance_imported_themes,
@@ -198,6 +230,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               '${l.appearance_chat_font} ${l.appearance_terminal_font} ${l.appearance_tour_direction_title} ${l.appearance_inline_embeds} ${l.appearance_pet_companion} ${l.appearance_radio} ${l.appearance_replay_tour}',
           builder: (_) => PresentationSettingsPanel(preferences: prefs),
         ),
+        SettingsItem(
+          id: 'chat.prompt_cache_status',
+          category: SettingsCategory.chat,
+          title: (l) => l.ng_cacheui_setting_status_title,
+          summary: (l) => l.ng_cacheui_setting_status_title,
+          terms: (l) =>
+              '${l.ng_cacheui_setting_status_title} '
+              '${l.ng_cacheui_setting_status_subtitle} '
+              '${l.ng_cacheui_setting_animate_title} '
+              '${l.ng_cacheui_setting_animate_subtitle}',
+          targets: [
+            SettingsTarget(
+              'chat.prompt_cache_status.show',
+              (l) => l.ng_cacheui_setting_status_title,
+              const ValueKey('settings-prompt-cache-status-switch'),
+            ),
+            SettingsTarget(
+              'chat.prompt_cache_status.animate',
+              (l) => l.ng_cacheui_setting_animate_title,
+              const ValueKey('settings-prompt-cache-animation-switch'),
+            ),
+          ],
+          builder: (_) => _PromptCacheSettingsCard(preferences: prefs),
+        ),
         if (!isParkedAutomotive) ...[
           SettingsItem(
             id: 'voice.reply',
@@ -216,6 +272,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             category: SettingsCategory.voice,
             title: (l) => l.barge_in_title,
             builder: (_) => const _BargeInToggle(),
+          ),
+          SettingsItem(
+            id: 'voice.read-aloud',
+            category: SettingsCategory.voice,
+            title: (l) => l.ng_voice_stream_segments_title,
+            summary: (l) => l.ng_voice_stream_segments_subtitle,
+            terms: (l) =>
+                '${l.ng_voice_stream_segments_title} '
+                '${l.ng_voice_stream_segments_subtitle} ${l.ng_read_aloud} '
+                '${l.ng_voice_highlight_title} ${l.ng_voice_highlight_subtitle}',
+            targets: [
+              SettingsTarget(
+                'voice.read-aloud.segments',
+                (l) => l.ng_voice_stream_segments_title,
+                ReadAloudSettingsCard.segmentsSwitchKey,
+              ),
+              SettingsTarget(
+                'voice.read-aloud.highlight',
+                (l) => l.ng_voice_highlight_title,
+                ReadAloudSettingsCard.highlightSwitchKey,
+              ),
+            ],
+            builder: (_) => const ReadAloudSettingsCard(),
           ),
         ],
         if (!isParkedAutomotive &&
@@ -281,7 +360,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             id: 'background',
             category: SettingsCategory.device,
             title: (l) => l.background_work,
-            builder: (_) => const BackgroundWorkSettings(),
+            // The shortcut opens the push enrolment that exists here (#543).
+            builder: (_) => BackgroundWorkSettings(
+              pushSettings: isParkedAutomotive || !supportsEmbeddedMobilePush
+                  ? null
+                  : extraIds.contains('ng.notifications')
+                  ? widget.connection.isLocalDevice
+                        ? null
+                        : BackgroundPushSettings.connector
+                  : BackgroundPushSettings.classic,
+            ),
           ),
         ],
         SettingsItem(
@@ -371,6 +459,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+        if (!isParkedAutomotive)
+          SettingsItem(
+            id: 'privacy.discover_directories',
+            category: SettingsCategory.security,
+            title: (l) => l.ng_discover_setting_title,
+            summary: (l) => l.ng_discover_setting_subtitle,
+            terms: (l) =>
+                '${l.ng_discover_title} ${l.ng_discover_setting_title} ${l.ng_discover_setting_subtitle}',
+            targets: [
+              SettingsTarget(
+                'privacy.discover_directories',
+                (l) => l.ng_discover_setting_title,
+                const ValueKey('settings-discover-directories-switch'),
+              ),
+            ],
+            builder: (context) => ValueListenableBuilder<bool>(
+              valueListenable: nextGenDiscoverNoticeAccepted,
+              builder: (context, _, _) {
+                final accepted = NextGenPreferences.discoverNoticeAccepted(
+                  prefs,
+                );
+                return Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('settings-discover-directories-switch'),
+                    secondary: const Icon(Icons.explore_outlined),
+                    title: Text(context.l10n.ng_discover_setting_title),
+                    subtitle: Text(context.l10n.ng_discover_setting_subtitle),
+                    value: accepted,
+                    onChanged: (value) => unawaited(
+                      NextGenPreferences.setDiscoverNoticeAccepted(
+                        prefs,
+                        value,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         SettingsItem(
           id: 'about.privacy',
           category: SettingsCategory.security,
@@ -574,6 +701,86 @@ class _BargeInToggle extends StatelessWidget {
   }
 }
 
+class _PromptCacheSettingsCard extends StatefulWidget {
+  const _PromptCacheSettingsCard({required this.preferences});
+
+  final SharedPreferences preferences;
+
+  @override
+  State<_PromptCacheSettingsCard> createState() =>
+      _PromptCacheSettingsCardState();
+}
+
+class _PromptCacheSettingsCardState extends State<_PromptCacheSettingsCard> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.preferences.containsKey(
+          PromptCacheUiPreferenceStore.statusStorageKey,
+        ) ||
+        widget.preferences.containsKey(
+          PromptCacheUiPreferenceStore.animationStorageKey,
+        )) {
+      PromptCacheUiPreferenceStore.loadFromPrefs(widget.preferences);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        promptCacheStatusEnabled,
+        promptCacheAnimationEnabled,
+      ]),
+      builder: (context, _) {
+        final statusEnabled = promptCacheStatusEnabled.value;
+        final animateEnabled = promptCacheAnimationEnabled.value;
+        return Card(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                key: const ValueKey('settings-prompt-cache-status-switch'),
+                secondary: const Icon(Icons.local_fire_department_outlined),
+                title: Text(l.ng_cacheui_setting_status_title),
+                subtitle: Text(l.ng_cacheui_setting_status_subtitle),
+                value: statusEnabled,
+                onChanged: (on) => unawaited(
+                  PromptCacheUiPreferenceStore.setStatusEnabled(
+                    on,
+                    widget.preferences,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                key: const ValueKey('settings-prompt-cache-animation-switch'),
+                secondary: const Icon(Icons.motion_photos_on_outlined),
+                title: Text(l.ng_cacheui_setting_animate_title),
+                subtitle: Text(
+                  statusEnabled
+                      ? l.ng_cacheui_setting_animate_subtitle
+                      : l.ng_cacheui_setting_animate_disabled_hint,
+                ),
+                value: animateEnabled,
+                onChanged: statusEnabled
+                    ? (on) => unawaited(
+                        PromptCacheUiPreferenceStore.setAnimationEnabled(
+                          on,
+                          widget.preferences,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _VoicePicker extends StatefulWidget {
   @override
   State<_VoicePicker> createState() => _VoicePickerState();
@@ -770,6 +977,10 @@ class _NotificationSettingsState extends State<_NotificationSettings>
         HermesNotificationKind.backgroundDone => l10n.background_task_completed,
         HermesNotificationKind.credits => l10n.credit_notifications,
         HermesNotificationKind.plugin => l10n.plugin_notifications,
+        HermesNotificationKind.newFreeModels =>
+          l10n.ng_free_models_notify_new_title,
+        HermesNotificationKind.assignedFreeModelUnavailable =>
+          l10n.ng_free_models_notify_unavailable_title,
       };
 
   static String _kindDescription(
@@ -787,6 +998,10 @@ class _NotificationSettingsState extends State<_NotificationSettings>
       context.l10n.credit_notifications_description,
     HermesNotificationKind.plugin =>
       context.l10n.plugin_notifications_description,
+    HermesNotificationKind.newFreeModels =>
+      context.l10n.ng_free_models_notify_new_hint,
+    HermesNotificationKind.assignedFreeModelUnavailable =>
+      context.l10n.ng_free_models_notify_unavailable_hint,
   };
 
   Future<void> _sendTest() async {
@@ -838,11 +1053,49 @@ class _NotificationSettingsState extends State<_NotificationSettings>
                 subtitle: Text(_kindDescription(context, kind)),
                 value: prefs.enabled && prefs.kinds[kind] == true,
                 onChanged: prefs.enabled
-                    ? (on) =>
-                          unawaited(NotificationPrefsStore.setKind(kind, on))
+                    ? (on) {
+                        if (kind == HermesNotificationKind.newFreeModels ||
+                            kind ==
+                                HermesNotificationKind
+                                    .assignedFreeModelUnavailable) {
+                          final settings = context
+                              .findAncestorWidgetOfExactType<SettingsScreen>();
+                          final manager = settings?.connectionManager;
+                          if (settings != null && manager != null) {
+                            unawaited(
+                              FreeModelsMonitorRegistry.forSavedConnection(
+                                manager,
+                                settings.connection,
+                                dashboardClient: settings.dashboardClient,
+                              ).setNotificationKindEnabled(kind, on),
+                            );
+                            return;
+                          }
+                        }
+                        unawaited(NotificationPrefsStore.setKind(kind, on));
+                      }
                     : null,
               ),
             ],
+            const Divider(height: 1),
+            ListTile(
+              key: const ValueKey('classic-open-free-models'),
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(context.l10n.ng_free_models_open_monitor),
+              onTap: () {
+                final settings = context
+                    .findAncestorWidgetOfExactType<SettingsScreen>();
+                final manager = settings?.connectionManager;
+                if (settings != null && manager != null) {
+                  FreeModelsMonitorRegistry.forSavedConnection(
+                    manager,
+                    settings.connection,
+                    dashboardClient: settings.dashboardClient,
+                  );
+                  unawaited(openFreeModelsPage(context, prefs: manager.prefs));
+                }
+              },
+            ),
             const Divider(height: 1),
             ListTile(
               key: const ValueKey('notifications-test'),

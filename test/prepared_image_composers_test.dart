@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'normal_gateway_alias_handoff_wire_test.dart' show widgetUntil;
 import 'support/pump_chat_updates.dart';
 import 'support/strict_nextgen_gateway.dart';
+import 'support/released_temp_dir.dart';
 
 class _Paths extends PathProviderPlatform {
   _Paths(this.dir);
@@ -89,9 +90,11 @@ void main() {
     HttpOverrides.global = null;
   });
   tearDown(() async {
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
     HttpOverrides.global = overrides;
     PathProviderPlatform.instance = old;
-    await root.delete(recursive: true);
+    await deleteTempDirWhenReleased(root);
   });
   for (final mode in ['nextgen-empty', 'nextgen-restore', 'nextgen-edited']) {
     testWidgets('$mode: real composer tap and stock submission identity', (
@@ -250,7 +253,12 @@ void main() {
         edited ? [prepared.id] : isEmpty,
       );
       await t.pumpWidget(const SizedBox());
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
       await t.pump();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await t.pump(const Duration(minutes: 1));
     });
   }

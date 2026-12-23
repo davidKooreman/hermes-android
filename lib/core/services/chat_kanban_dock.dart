@@ -203,6 +203,7 @@ class ChatKanbanCard {
     required this.archived,
     required this.linked,
     required this.confirmed,
+    this.sessionId,
   });
 
   final String id;
@@ -222,6 +223,11 @@ class ChatKanbanCard {
   /// The board itself has reported this card; otherwise the row still shows
   /// what the tool call said.
   final bool confirmed;
+
+  /// Originating creation-scope session ID reported by the board card
+  /// (`Task.session_id`), when present. Ordinary dock metadata only — never
+  /// worker-navigation authority.
+  final String? sessionId;
 
   /// Finished work: drawn dimmed, and the only rows that can be dismissed.
   bool get settled => archived || status == 'done';
@@ -347,6 +353,7 @@ class _Entry {
   String title = '';
   String status = '';
   String? assignee;
+  String? sessionId;
   bool archived = false;
   bool linked = false;
   bool confirmed = false;
@@ -365,6 +372,7 @@ class _Entry {
     archived: archived,
     linked: linked,
     confirmed: confirmed,
+    sessionId: sessionId,
   );
 }
 
@@ -380,6 +388,7 @@ class ChatKanbanDockController extends ChangeNotifier {
     Future<SharedPreferences> Function()? preferences,
     this.pollInterval = const Duration(seconds: 15),
     this.frameWindow = const Duration(milliseconds: 300),
+    this.onlyLinkedCards = false,
   }) : profile = profile?.trim().isEmpty ?? true ? null : profile!.trim(),
        _preferences = preferences ?? SharedPreferences.getInstance;
 
@@ -387,6 +396,75 @@ class ChatKanbanDockController extends ChangeNotifier {
   /// through this chat's own owner; these name the scope for stored state.
   final String connectionId;
   final String? profile;
+  final bool onlyLinkedCards;
+  final Set<String> _linkedKeys = {};
+  final Set<String> _linkedBoards = {};
+  String _linkKey(String board, String id) => '$board/$id';
+  bool get loading => _reading != null;
+  Set<String>? linkedIdsForBoard(String? board) =>
+      !onlyLinkedCards || board == null
+      ? null
+      : {
+          for (final key in _linkedKeys)
+            if (key.startsWith('$board/')) key.substring(board.length + 1),
+        };
+
+  /// Replaces authoritative room references, rather than accumulating session
+  /// aliases or inferring cards from a global board. Removed references revoke
+  /// rows and subscriptions immediately, including while an old read is held.
+  void replaceLinkedCards(Iterable<ChatKanbanSeed> references) {
+    if (!onlyLinkedCards) throw StateError('Not a linked-card controller');
+    if (_disposed) return;
+    final seeds = references.toList();
+    if (seeds.length > _maxEntries ||
+        seeds.any(
+          (seed) =>
+              _board(seed.board) != seed.board ||
+              seed.board == null ||
+              _taskId(seed.taskId) != seed.taskId,
+        )) {
+      throw ArgumentError('Invalid linked card references');
+    }
+    final keys = {for (final seed in seeds) _linkKey(seed.board!, seed.taskId)};
+    if (setEquals(keys, _linkedKeys)) {
+      if (keys.isNotEmpty &&
+          _attached &&
+          (_block == ChatKanbanBlock.unreachable ||
+              _block == ChatKanbanBlock.stale ||
+              (_block == null && !debugWatching && _reading == null))) {
+        unawaited(refresh());
+      }
+      return;
+    }
+    _stop();
+    _reading = null;
+    _block = null;
+    _gone.clear();
+    _cursors.clear();
+    _noStream.clear();
+    _linkedKeys
+      ..clear()
+      ..addAll(keys);
+    _linkedBoards
+      ..clear()
+      ..addAll(seeds.map((seed) => seed.board!));
+    _entries.removeWhere(
+      (entry) =>
+          entry.board == null ||
+          !keys.contains(_linkKey(entry.board!, entry.id)),
+    );
+    for (final seed in seeds) {
+      if (_find(seed.taskId, seed.board) == null) {
+        _add(
+          _Entry(seed.taskId)
+            ..board = seed.board
+            ..linked = true,
+        );
+      }
+    }
+    _changed();
+    if (_attached) unawaited(refresh());
+  }
 
   /// The board screen's own fallback poll interval; the dock never re-reads
   /// faster, and only polls a board whose event stream is unavailable.
@@ -406,6 +484,9 @@ class ChatKanbanDockController extends ChangeNotifier {
   static const _maxCardReads = 8;
   static const _maxMisses = 3;
   static const _dismissedKey = 'kanban_dock.dismissed.v1';
+
+  /// Per chat scope: the block reason whose notice the user dismissed.
+  static const blockNoticeDismissedKey = 'kanban_dock.block_dismissed.v1';
   static const _maxDismissedChats = 60;
   static const _maxDismissedPerChat = 200;
 
@@ -465,13 +546,37 @@ class ChatKanbanDockController extends ChangeNotifier {
   /// chat made them; dismissed ones left out.
   List<ChatKanbanCard> get cards => [
     for (final e in _entries)
-      if (!e.settled && !_dismissed.contains(e.id)) e.card,
+      if (!e.settled &&
+          !_dismissed.contains(
+            onlyLinkedCards ? _linkKey(e.board!, e.id) : e.id,
+          ))
+        e.card,
     for (final e in _entries)
-      if (e.settled && !_dismissed.contains(e.id)) e.card,
+      if (e.settled &&
+          !_dismissed.contains(
+            onlyLinkedCards ? _linkKey(e.board!, e.id) : e.id,
+          ))
+        e.card,
   ];
 
   /// Why live status and the board are unavailable, when they are.
   ChatKanbanBlock? get block => _block;
+
+  /// The block whose notice this chat should still show: null once the user
+  /// dismissed the notice for this same reason (#546).
+  ChatKanbanBlock? get blockNotice =>
+      _block == null || _block == _dismissedBlock ? null : _block;
+
+  ChatKanbanBlock? _dismissedBlock;
+
+  /// Hides the current block notice for this chat until the reason changes.
+  void dismissBlockNotice() {
+    final block = _block;
+    if (_disposed || block == null || block == _dismissedBlock) return;
+    _dismissedBlock = block;
+    _changed();
+    unawaited(_saveDismissedBlock());
+  }
 
   /// The board [card] is on: its own, else the gateway's current board.
   String? boardFor(ChatKanbanCard card) => card.board ?? _currentBoard;
@@ -546,6 +651,7 @@ class ChatKanbanDockController extends ChangeNotifier {
 
   void _stop() {
     _epoch = Object();
+    _reading = null;
     _unfollow();
     _retry?.cancel();
     _retry = null;
@@ -600,13 +706,14 @@ class ChatKanbanDockController extends ChangeNotifier {
     if (_primaryId == null && primary.isNotEmpty) {
       _primaryId = primary;
       unawaited(_loadDismissed());
+      unawaited(_loadDismissedBlock());
     }
     if (added && discover && _attached) unawaited(refresh());
   }
 
   /// Takes cards this chat's own tool calls reported.
   void observeSeeds(Iterable<ChatKanbanSeed> seeds) {
-    if (_disposed) return;
+    if (_disposed || onlyLinkedCards) return;
     var added = false;
     var changed = false;
     for (final seed in seeds) {
@@ -657,17 +764,21 @@ class ChatKanbanDockController extends ChangeNotifier {
   /// A turn of this chat ended. With a live event stream the board has
   /// already said what changed; without one, read once now.
   void turnEnded() {
-    if (!_attached || _entries.isEmpty) return;
-    final streamed = _entries.every(
-      (e) => e.settled || (e.board != null && _subs.containsKey(e.board)),
-    );
+    if (!_attached || (_entries.isEmpty && _sessionIds.isEmpty)) return;
+    final streamed = _wanted.isNotEmpty && _wanted.every(_subs.containsKey);
     if (!streamed) unawaited(refresh());
   }
 
   /// Hides a finished card from this chat's dock. It returns if the card is
   /// reopened; the board still lists it.
   void dismiss(ChatKanbanCard card) {
-    if (_disposed || !card.settled || !_dismissed.add(card.id)) return;
+    if (_disposed ||
+        !card.settled ||
+        !_dismissed.add(
+          onlyLinkedCards ? _linkKey(card.board!, card.id) : card.id,
+        )) {
+      return;
+    }
     _changed();
     unawaited(_saveDismissed());
   }
@@ -711,10 +822,13 @@ class ChatKanbanDockController extends ChangeNotifier {
     if (!_attached || !(_dueFull || _dueBoards.isNotEmpty)) {
       return Future.value();
     }
+    final epoch = _epoch;
     late final Future<void> mine;
     mine = () async {
       try {
-        while (_attached && (_dueFull || _dueBoards.isNotEmpty)) {
+        while (_attached &&
+            identical(epoch, _epoch) &&
+            (_dueFull || _dueBoards.isNotEmpty)) {
           if (_dueFull) {
             _dueFull = false;
             _dueBoards.clear();
@@ -729,7 +843,10 @@ class ChatKanbanDockController extends ChangeNotifier {
           }
         }
       } finally {
-        if (identical(_reading, mine)) _reading = null;
+        if (identical(_reading, mine)) {
+          _reading = null;
+          _changed();
+        }
       }
     }();
     return _reading = mine;
@@ -767,23 +884,35 @@ class ChatKanbanDockController extends ChangeNotifier {
     WorkspaceFailure.unsupported => ChatKanbanBlock.unsupported,
     WorkspaceFailure.denied => ChatKanbanBlock.denied,
     WorkspaceFailure.insecure => ChatKanbanBlock.insecure,
+    WorkspaceFailure.stale when e.socketGone => ChatKanbanBlock.unreachable,
     WorkspaceFailure.stale ||
     WorkspaceFailure.mismatch => ChatKanbanBlock.stale,
     _ => ChatKanbanBlock.unreachable,
   };
 
   void _blocked(ChatKanbanBlock block) {
-    // A board that cannot be read is not followed; unfinished cards on an
-    // unreachable one are tried again at the board screen's poll interval.
+    // A board that cannot be read is not followed; an unreachable one is tried
+    // again at the board screen's poll interval while cards or room links are
+    // tracked.
     _unfollow();
     _retry?.cancel();
     _retry = null;
-    if (block == ChatKanbanBlock.unreachable &&
-        _entries.any((e) => !e.settled)) {
+    final shouldRetry =
+        block == ChatKanbanBlock.unreachable &&
+        (onlyLinkedCards
+            ? _linkedKeys.isNotEmpty
+            : (_entries.any((e) => !e.settled) ||
+                  (_entries.isEmpty && _sessionIds.isNotEmpty)));
+    if (shouldRetry) {
       _retry = Timer.periodic(pollInterval, (_) => unawaited(refresh()));
     }
     if (_block == block) return;
     _block = block;
+    // A different reason is news: an earlier dismissal no longer applies.
+    if (_dismissedBlock != null && _dismissedBlock != block) {
+      _dismissedBlock = null;
+      unawaited(_saveDismissedBlock());
+    }
     _changed();
   }
 
@@ -791,7 +920,12 @@ class ChatKanbanDockController extends ChangeNotifier {
   Future<void> _read() async {
     final epoch = _epoch;
     bool stale() => _disposed || !identical(epoch, _epoch);
-    if (stale() || (_sessionIds.isEmpty && _entries.isEmpty)) return;
+    if (stale() ||
+        (onlyLinkedCards
+            ? _linkedKeys.isEmpty
+            : (_sessionIds.isEmpty && _entries.isEmpty))) {
+      return;
+    }
     final source = _source ??= _openSource();
     if (source == null) {
       _blocked(ChatKanbanBlock.noDashboard);
@@ -799,10 +933,16 @@ class ChatKanbanDockController extends ChangeNotifier {
     }
     if (!(_online?.call() ?? true)) return;
     try {
-      final current = await source.currentBoard();
-      if (stale()) return;
-      _currentBoard = current;
-      final boards = <String>{current, for (final e in _entries) ?e.board};
+      final Set<String> boards;
+      if (onlyLinkedCards) {
+        boards = {..._linkedBoards};
+        _currentBoard = boards.firstOrNull;
+      } else {
+        final current = await source.currentBoard();
+        if (stale()) return;
+        _currentBoard = current;
+        boards = <String>{current, for (final e in _entries) ?e.board};
+      }
       for (final board in boards) {
         if (!await _readBoard(source, board, stale)) return;
       }
@@ -826,7 +966,12 @@ class ChatKanbanDockController extends ChangeNotifier {
   Future<void> _readBoards(Map<String, Set<String>> boards) async {
     final epoch = _epoch;
     bool stale() => _disposed || !identical(epoch, _epoch);
-    if (stale() || (_sessionIds.isEmpty && _entries.isEmpty)) return;
+    if (stale() ||
+        (onlyLinkedCards
+            ? _linkedKeys.isEmpty
+            : (_sessionIds.isEmpty && _entries.isEmpty))) {
+      return;
+    }
     final source = _source;
     if (source == null || _currentBoard == null) {
       // Nothing has been read yet: read everything.
@@ -875,8 +1020,9 @@ class ChatKanbanDockController extends ChangeNotifier {
     if (stale()) return false;
     final seen = <String>{};
     for (final task in snap.allTasks) {
-      final mine =
-          task.sessionId != null && _sessionIds.contains(task.sessionId);
+      final mine = onlyLinkedCards
+          ? _linkedKeys.contains(_linkKey(board, task.id))
+          : task.sessionId != null && _sessionIds.contains(task.sessionId);
       var entry = _find(task.id, board);
       if (entry == null) {
         if (!mine) continue;
@@ -887,7 +1033,6 @@ class ChatKanbanDockController extends ChangeNotifier {
       seen.add(task.id);
       _take(entry, board, task);
     }
-    _cursors.putIfAbsent(board, () => snap.latestEventId);
     // Not among the open cards: archived, deleted, or on another board.
     final absent = [
       for (final e in _entries)
@@ -898,6 +1043,8 @@ class ChatKanbanDockController extends ChangeNotifier {
             (e.board == board || (e.board == null && board == current)))
           e,
     ];
+    final checkedAllAbsent =
+        concerned == null && absent.length <= _maxCardReads;
     for (final entry in absent.take(_maxCardReads)) {
       final task = await source.card(board, entry.id);
       if (stale()) return false;
@@ -907,6 +1054,17 @@ class ChatKanbanDockController extends ChangeNotifier {
         _forget(entry);
       } else {
         entry.misses++;
+      }
+    }
+    // Only advance the replay cursor from a fully reconciled snapshot
+    // (concerned == null and every absent card checked) and monotonically, so
+    // an unfollowed poll, partial frame read, or >8 absent cap cannot skip an
+    // archive/delete event before redial, and an older snapshot cannot regress
+    // past an already-seen event cursor.
+    if (checkedAllAbsent) {
+      final prev = _cursors[board];
+      if (prev == null || snap.latestEventId > prev) {
+        _cursors[board] = snap.latestEventId;
       }
     }
     return true;
@@ -925,20 +1083,29 @@ class ChatKanbanDockController extends ChangeNotifier {
       ..title = task.title
       ..status = task.status
       ..assignee = task.assignee
+      ..sessionId = task.sessionId
       ..archived = task.archived
       ..confirmed = true
       ..misses = 0;
     // A reopened card is news again.
-    if (!entry.settled && _dismissed.remove(entry.id)) {
+    if (!entry.settled &&
+        _dismissed.remove(
+          onlyLinkedCards ? _linkKey(board, entry.id) : entry.id,
+        )) {
       unawaited(_saveDismissed());
     }
   }
 
   /// The boards with an unfinished card of this chat.
-  Set<String> get _wanted => {
-    for (final e in _entries)
-      if (!e.settled && e.board != null) e.board!,
-  };
+  Set<String> get _wanted => onlyLinkedCards
+      ? {..._linkedBoards}
+      : {
+          // Watch the current board before the first card exists: delegated/background
+          // work may stamp this session's provenance without a local tool.complete.
+          if (_sessionIds.isNotEmpty && _currentBoard != null) _currentBoard!,
+          for (final e in _entries)
+            if (!e.settled && e.board != null) e.board!,
+        };
 
   /// Follows every board that still has unfinished cards of this chat, and
   /// lets go of the others.
@@ -1039,15 +1206,24 @@ class ChatKanbanDockController extends ChangeNotifier {
 
   void _onFrame(Object epoch, String board, KanbanEventsFrame frame) {
     if (_disposed || !identical(epoch, _epoch)) return;
-    _cursors[board] = frame.cursor;
+    final prev = _cursors[board];
+    if (prev == null || frame.cursor > prev) {
+      _cursors[board] = frame.cursor;
+    }
     // A new card may be this chat's (provenance); other cards' events are not
     // this dock's business.
     var relevant = false;
     final ids = <String>{};
     for (final event in frame.events) {
       final id = event.taskId;
-      final tracked = id != null && _entries.any((e) => e.id == id);
-      if (event.kind == 'created' || tracked) {
+      final tracked =
+          id != null &&
+          (onlyLinkedCards
+              ? _linkedKeys.contains(_linkKey(board, id))
+              : _entries.any(
+                  (e) => e.id == id && (e.board == null || e.board == board),
+                ));
+      if ((!onlyLinkedCards && event.kind == 'created') || tracked) {
         relevant = true;
         if (tracked) ids.add(id);
       }
@@ -1114,6 +1290,47 @@ class ChatKanbanDockController extends ChangeNotifier {
     } catch (_) {
       // Dismissals are a convenience: without them the rows simply return.
     }
+  }
+
+  Future<void> _loadDismissedBlock() async {
+    final scope = _dismissedScope;
+    if (scope == null) return;
+    try {
+      final prefs = await _preferences();
+      if (_disposed || scope != _dismissedScope) return;
+      // Dismissed before the chat had an id: keep that choice now.
+      if (_dismissedBlock != null) return await _saveDismissedBlock();
+      final stored = _jsonMap(prefs.getString(blockNoticeDismissedKey))?[scope];
+      final block = ChatKanbanBlock.values
+          .where((b) => b.name == stored)
+          .firstOrNull;
+      if (block == null) return;
+      // The reason already changed since the dismissal: it no longer holds.
+      if (_block != null && _block != block) {
+        unawaited(_saveDismissedBlock());
+        return;
+      }
+      _dismissedBlock = block;
+      _changed();
+    } catch (_) {
+      // Without it the notice simply shows again.
+    }
+  }
+
+  Future<void> _saveDismissedBlock() async {
+    final scope = _dismissedScope;
+    if (scope == null) return;
+    final reason = _dismissedBlock?.name;
+    try {
+      final prefs = await _preferences();
+      final all = _jsonMap(prefs.getString(blockNoticeDismissedKey)) ?? {};
+      all.remove(scope);
+      if (reason != null) all[scope] = reason;
+      while (all.length > _maxDismissedChats) {
+        all.remove(all.keys.first);
+      }
+      await prefs.setString(blockNoticeDismissedKey, jsonEncode(all));
+    } catch (_) {}
   }
 
   Future<void> _saveDismissed() async {

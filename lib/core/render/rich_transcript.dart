@@ -8,6 +8,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../l10n/l10n.dart';
 import 'artifact_library.dart';
 import 'genui_board.dart';
+import 'latex_math.dart';
 import 'plugin_slots.dart';
 import 'render_contract.dart';
 import 'render_scope.dart';
@@ -256,6 +257,19 @@ class MathBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: latexMathTypesetting,
+      builder: (context, typeset, _) => typeset
+          ? _typeset(context)
+          // Maths typesetting off: the expression as written.
+          : Text(
+              piece.display ? '\$\$${piece.source}\$\$' : '\$${piece.source}\$',
+              key: const Key('math-expression'),
+            ),
+    );
+  }
+
+  Widget _typeset(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -263,18 +277,40 @@ class MathBlock extends StatelessWidget {
             ? CrossAxisAlignment.center
             : CrossAxisAlignment.start,
         children: [
-          // The expression is shown as written; it is not typeset.
+          // Wide expressions scroll sideways instead of overflowing.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: LatexMathView(
+              key: const Key('math-expression'),
+              source: piece.source,
+              display: piece.display,
+            ),
+          ),
           Text(
             piece.display
                 ? context.sharedL10n.render_maths_source
                 : context.sharedL10n.render_inline_maths_source,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          Text(piece.source, key: const Key('math-expression')),
         ],
       ),
     );
   }
 }
+
+final _plainCell = RegExp(r"^[\p{L}\p{N} ,.;'?%=]+$", unicode: true);
+final _listStart = RegExp(r'^\d+[.)]');
+
+/// Whether a table cell is plain words that Markdown would render exactly as
+/// written: no emphasis, code, link, autolink, HTML, maths, escape, list or
+/// heading marker, and no spacing Markdown would trim or fold.
+bool isPlainMarkdownTableCell(String text) =>
+    text.isNotEmpty &&
+    text.trim() == text &&
+    !text.contains('  ') &&
+    !text.toLowerCase().contains('www.') &&
+    !_listStart.hasMatch(text) &&
+    _plainCell.hasMatch(text);
 
 /// A bounded-width grid: measure no cell intrinsically. Sample only a few
 /// source lengths to budget columns, then let Table align multiline row heights.
@@ -421,9 +457,35 @@ class _ResizableMarkdownTableState extends State<ResizableMarkdownTable> {
     double scale, {
     bool header = false,
   }) {
-    final body =
-        widget.markdown?.call(header ? '**$text**' : text) ??
-        MarkdownBody(data: header ? '**$text**' : text, selectable: false);
+    final custom = widget.markdown;
+    final body = custom != null
+        ? custom(header ? '**$text**' : text)
+        : isPlainMarkdownTableCell(text)
+        // Plain words need no Markdown parse: the same paragraph (and, in a
+        // header, strong) style the Markdown body would give them.
+        ? Builder(
+            builder: (context) {
+              final sheet = MarkdownStyleSheet.fromTheme(Theme.of(context));
+              final style = header
+                  ? (sheet.p ?? const TextStyle()).merge(sheet.strong)
+                  : sheet.p;
+              return Text.rich(
+                TextSpan(text: text, style: style),
+                key: const Key('table-plain-cell'),
+              );
+            },
+          )
+        : ValueListenableBuilder<bool>(
+            valueListenable: latexMathTypesetting,
+            builder: (context, typeset, _) => MarkdownBody(
+              key: ValueKey(typeset),
+              data: header ? '**$text**' : text,
+              selectable: false,
+              blockSyntaxes: latexMarkdownBlockSyntaxes(),
+              inlineSyntaxes: latexMarkdownInlineSyntaxes(),
+              builders: latexMarkdownBuilders(),
+            ),
+          );
     return Stack(
       key: header ? Key('table-col-$index') : null,
       children: [
@@ -854,7 +916,7 @@ class _ArtifactRevisionCardState extends State<ArtifactRevisionCard> {
             if (_source || (html == null && svg == null))
               source
             else if (html != null)
-              _HtmlBody(document: html)
+              SandboxHtmlDocumentView(document: html)
             else if (svg != null)
               SafeSvgView(drawing: svg),
           ],
@@ -864,8 +926,9 @@ class _ArtifactRevisionCardState extends State<ArtifactRevisionCard> {
   }
 }
 
-class _HtmlBody extends StatelessWidget {
-  const _HtmlBody({required this.document});
+/// Already-authorized HTML, isolated from file loaders and chat actions.
+class SandboxHtmlDocumentView extends StatelessWidget {
+  const SandboxHtmlDocumentView({required this.document, super.key});
 
   final SandboxDocument document;
 
@@ -1129,6 +1192,9 @@ class _SandboxPreviewCardState extends State<SandboxPreviewCard> {
         builder: (routeContext) => Scaffold(
           appBar: AppBar(
             leading: IconButton(
+              tooltip: MaterialLocalizations.of(
+                routeContext,
+              ).closeButtonTooltip,
               icon: const Icon(Icons.close),
               onPressed: () => Navigator.of(routeContext).pop(),
             ),

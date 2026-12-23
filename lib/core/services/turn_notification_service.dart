@@ -17,6 +17,7 @@ import 'notification_prefs.dart';
 import 'server_profile_switcher.dart';
 import 'windows_toast_ledger.dart';
 import 'notification_approval_authority.dart';
+import 'android_auto_notifications.dart';
 import 'auto_messaging_service.dart';
 import 'connection_manager.dart';
 import 'connection_mutation_barrier.dart';
@@ -265,7 +266,7 @@ abstract interface class TurnNotificationChannelCleaner {
   Future<void> deleteChannel(String id);
 }
 
-/// Windows uses a runner channel; FLN v18 still owns Android and Darwin.
+/// Windows uses a runner channel; FLN still owns Android and Darwin.
 TurnNotificationSink defaultTurnNotificationSink({
   FlutterLocalNotificationsPlugin? plugin,
 }) => isWindowsPlatform
@@ -285,7 +286,7 @@ class PluginTurnNotificationSink
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
       >()
-      ?.deleteNotificationChannel(id);
+      ?.deleteNotificationChannel(channelId: id);
 
   @override
   Future<void> initialize() async {
@@ -335,7 +336,7 @@ class PluginTurnNotificationSink
     );
 
     await _plugin.initialize(
-      settings,
+      settings: settings,
       onDidReceiveNotificationResponse: (response) {
         notificationResponseHandler?.call(response);
       },
@@ -452,10 +453,10 @@ class PluginTurnNotificationSink
     final details = turnNotificationDetails(notification);
 
     await _plugin.show(
-      notification.id,
-      notification.title,
-      notification.body,
-      details,
+      id: notification.id,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails: details,
       payload: notification.payload,
     );
   }
@@ -473,7 +474,7 @@ class PluginTurnNotificationSink
         : null;
     // The ordinary record is independent cleanup: a missing or failing car
     // owner must never strand an ongoing/terminal notification.
-    await _plugin.cancel(id);
+    await _plugin.cancel(id: id);
     if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
   }
 
@@ -703,7 +704,11 @@ class TurnNotificationService {
 
   /// Posts [notification], initialising first when an earlier start failed,
   /// and records what happened instead of failing silently.
-  Future<bool> _post(String kind, TurnNotification notification) async {
+  Future<bool> _post(
+    String kind,
+    TurnNotification notification, {
+    Future<bool> Function()? canPost,
+  }) async {
     if (!_initialized) await ensureInitialized(refreshPermission: false);
     if (!_initialized) {
       recordAttempt(
@@ -717,6 +722,7 @@ class TurnNotificationService {
       return false;
     }
     try {
+      if (canPost != null && !await canPost()) return false;
       await _sink.show(notification);
       recordAttempt(
         kind,
@@ -845,6 +851,11 @@ class TurnNotificationService {
   SharedPreferences? _ongoingPrefs;
   Future<void>? _ongoingTail;
 
+  // Only successful posts are cached. This is ephemeral display state, never
+  // notification authority or persisted chat/routing content.
+  final Map<int, String> _ongoingShown = {};
+  bool _ongoingIdsDirty = false;
+
   Future<void> _queueOngoing(Future<void> Function() operation) {
     final previous = _ongoingTail;
     final result = previous == null
@@ -863,7 +874,10 @@ class TurnNotificationService {
     return result;
   }
 
-  Future<void> _persistOngoingIds() async {
+  Future<void> _persistOngoingIds({bool changed = true}) async {
+    if (!changed && !_ongoingIdsDirty) return;
+    // A rejected platform write can still update the preferences cache.
+    _ongoingIdsDirty = true;
     final prefs = _ongoingPrefs;
     if (prefs == null ||
         !await prefs.setStringList(
@@ -872,6 +886,7 @@ class TurnNotificationService {
         )) {
       throw StateError('Ongoing notification bookkeeping unavailable');
     }
+    _ongoingIdsDirty = false;
   }
 
   Future<void> _cleanOrphanedOngoingChats() async {
@@ -925,12 +940,25 @@ class TurnNotificationService {
     }
     // If bookkeeping cannot be saved, do not create an uncleanable orphan.
     if (_ongoingPrefs == null) return;
-    _ongoingIds.add(id);
-    await _persistOngoingIds();
+    await _persistOngoingIds(changed: _ongoingIds.add(id));
     if (!notificationPrefs.value.enabled || !_permissionGranted) {
       await _cancelOngoingId(id);
       return;
     }
+    final channel = ongoingChannel;
+    final shown = jsonEncode([
+      connectionId,
+      localSessionId,
+      storedSessionId,
+      title,
+      turnId,
+      status,
+      origin == null ? null : MobilePushService.binding(origin),
+      channel.name,
+      channel.description,
+    ]);
+    if (_ongoingShown[id] == shown) return;
+    _ongoingShown.remove(id);
     try {
       await _sink.show(
         TurnNotification(
@@ -951,7 +979,7 @@ class TurnNotificationService {
             'localSessionId': localSessionId,
             'turnId': turnId,
           }),
-          channel: ongoingChannel,
+          channel: channel,
           importance: TurnNotificationImportance.low,
           ongoing: true,
           silent: true,
@@ -969,6 +997,7 @@ class TurnNotificationService {
       );
       rethrow;
     }
+    _ongoingShown[id] = shown;
     recordAttempt('ongoing', title, 'posted', id: id);
   });
 
@@ -987,9 +1016,10 @@ class TurnNotificationService {
   });
 
   Future<void> _cancelOngoingId(int id) async {
+    _ongoingShown.remove(id);
     await _cancel(id);
-    _ongoingIds.remove(id);
-    if (_ongoingPrefs != null) await _persistOngoingIds();
+    final changed = _ongoingIds.remove(id);
+    if (_ongoingPrefs != null) await _persistOngoingIds(changed: changed);
   }
 
   /// Targeted cleanup only. Never calls the plugin's broad cancelAll, which
@@ -1011,7 +1041,9 @@ class TurnNotificationService {
         HermesNotificationKind.turnError => turnChannel,
         HermesNotificationKind.backgroundDone => backgroundChannel,
         HermesNotificationKind.credits ||
-        HermesNotificationKind.plugin => noticesChannel,
+        HermesNotificationKind.plugin ||
+        HermesNotificationKind.newFreeModels ||
+        HermesNotificationKind.assignedFreeModelUnavailable => noticesChannel,
       };
 
   /// Visual urgency a [kind] posts with.
@@ -1019,7 +1051,9 @@ class TurnNotificationService {
     HermesNotificationKind kind,
   ) => switch (kind) {
     HermesNotificationKind.approval ||
-    HermesNotificationKind.input => TurnNotificationImportance.high,
+    HermesNotificationKind.input ||
+    HermesNotificationKind.assignedFreeModelUnavailable =>
+      TurnNotificationImportance.high,
     HermesNotificationKind.backgroundDone => TurnNotificationImportance.low,
     _ => TurnNotificationImportance.defaultImportance,
   };
@@ -1205,9 +1239,14 @@ class TurnNotificationService {
     String? sessionId,
     String? connectionId,
     ConversationNotificationTarget? conversation,
+    String? carOnlyElse,
   }) async {
     if (!notificationKindEnabled(HermesNotificationKind.turnDone)) {
       recordAttempt('reply', title, 'skipped', detail: 'replies are off');
+      return;
+    }
+    if (carOnlyElse != null && !_carOnlyAdmitted(conversation)) {
+      recordAttempt('reply', title, 'skipped', detail: carOnlyElse);
       return;
     }
     final identity = _turnIdentity(
@@ -1247,8 +1286,32 @@ class TurnNotificationService {
             _ConversationPost.unavailable) {
       return;
     }
+    // A car-only alert never falls back to the phone shade.
+    if (carOnlyElse != null) {
+      recordAttempt('reply', title, 'skipped', detail: carOnlyElse);
+      return;
+    }
     await _post('reply', notification);
   }
+
+  /// Car-only replies: a projected car must be connected, and one session
+  /// gets one car conversation per burst even when both the NextGen chat and
+  /// the background session owner settle the same reply.
+  bool _carOnlyAdmitted(ConversationNotificationTarget? conversation) {
+    if (conversation == null || !AndroidAutoNotifications.carActive) {
+      return false;
+    }
+    final key =
+        '${conversation.data['connectionId']}\n${conversation.data['sessionId']}';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _carOnlyPostedAt.removeWhere((_, at) => now - at >= _carOnlyWindowMs);
+    if (_carOnlyPostedAt.containsKey(key)) return false;
+    _carOnlyPostedAt[key] = now;
+    return true;
+  }
+
+  static const _carOnlyWindowMs = 15000;
+  final Map<String, int> _carOnlyPostedAt = {};
 
   /// Posts an application-owned classic final as a native car conversation.
   ///
@@ -1264,9 +1327,14 @@ class TurnNotificationService {
     required ConversationNotificationTarget conversation,
     String? sessionId,
     String? connectionId,
+    String? carOnlyElse,
   }) async {
     if (!notificationKindEnabled(HermesNotificationKind.turnDone)) {
       recordAttempt('reply', title, 'skipped', detail: 'replies are off');
+      return true;
+    }
+    if (carOnlyElse != null && !_carOnlyAdmitted(conversation)) {
+      recordAttempt('reply', title, 'skipped', detail: carOnlyElse);
       return true;
     }
     final effectiveOrigin = origin ?? conversation.origin;
@@ -1304,7 +1372,8 @@ class TurnNotificationService {
     ConversationNotificationTarget conversation,
   ) async {
     if (defaultTargetPlatform != TargetPlatform.android ||
-        !AutoMessagingService.ownerAvailable) {
+        !AutoMessagingService.ownerAvailable ||
+        !AndroidAutoNotifications.conversationsAllowed) {
       return _ConversationPost.unavailable;
     }
     if (!_initialized) await ensureInitialized(refreshPermission: false);
@@ -1538,6 +1607,8 @@ class TurnNotificationService {
     String? payload,
     bool onlyAlertOnce = false,
     bool Function()? windowsStillNeeded,
+    WindowsToastTarget? windowsTarget,
+    Future<bool> Function()? canPost,
   }) async {
     if (!notificationKindEnabled(kind)) {
       recordAttempt(kind.name, title, 'skipped', detail: '${kind.name} is off');
@@ -1567,11 +1638,9 @@ class TurnNotificationService {
       kind.name,
       TurnNotification(
         kind: kind,
-        windowsTarget: WindowsToastTarget.capture(
-          origin,
-          connectionId,
-          sessionId,
-        ),
+        windowsTarget:
+            windowsTarget ??
+            WindowsToastTarget.capture(origin, connectionId, sessionId),
         id: notificationIdFor(identity),
         title: title,
         body: body,
@@ -1582,6 +1651,7 @@ class TurnNotificationService {
         importance: importanceFor(kind),
         onlyAlertOnce: onlyAlertOnce,
       ),
+      canPost: canPost,
     );
   }
 
@@ -1707,6 +1777,14 @@ class TurnNotificationService {
     }
   }
 
+  /// Removes any OS notification by raw integer ID (e.g. from persisted
+  /// free-models monitor ledger across process restarts).
+  Future<void> cancelNotificationById(int id) async {
+    await ensureInitialized(refreshPermission: false);
+    if (!_initialized) return;
+    await _cancel(id);
+  }
+
   /// Removes all Hermes turn notifications.
   Future<void> cancelAll() async {
     if (!_initialized) return;
@@ -1758,6 +1836,10 @@ class NotificationRoute {
   final bool hasOriginProfile;
   final String? approvalAccount;
   final String? approvalMutation;
+  final bool isFreeModelsRoute;
+  final String? freeModelsProvider;
+  final String? freeModelsModelId;
+  final String? freeModelsFilter;
 
   const NotificationRoute({
     this.sessionId,
@@ -1770,6 +1852,10 @@ class NotificationRoute {
     this.hasOriginProfile = false,
     this.approvalAccount,
     this.approvalMutation,
+    this.isFreeModelsRoute = false,
+    this.freeModelsProvider,
+    this.freeModelsModelId,
+    this.freeModelsFilter,
   });
 
   bool get hasProvenance => approvalAccount != null || approvalMutation != null;
@@ -1784,6 +1870,10 @@ class NotificationRoute {
     var hasOriginProfile = false;
     String? approvalAccount;
     String? approvalMutation;
+    var isFreeModelsRoute = false;
+    String? freeModelsProvider;
+    String? freeModelsModelId;
+    String? freeModelsFilter;
     final raw = response.payload;
     if (raw != null && raw.isNotEmpty) {
       try {
@@ -1802,6 +1892,12 @@ class NotificationRoute {
           );
           approvalAccount = decoded['approvalAccount'] as String?;
           approvalMutation = decoded['approvalMutation'] as String?;
+          if (decoded['route'] == 'free_models') {
+            isFreeModelsRoute = true;
+            freeModelsProvider = decoded['freeModelsProvider']?.toString();
+            freeModelsModelId = decoded['freeModelsModelId']?.toString();
+            freeModelsFilter = decoded['freeModelsFilter']?.toString();
+          }
         }
       } catch (_) {
         // A plain-string payload (older turns) carries only the turn id.
@@ -1818,6 +1914,10 @@ class NotificationRoute {
       hasOriginProfile: hasOriginProfile,
       approvalAccount: approvalAccount,
       approvalMutation: approvalMutation,
+      isFreeModelsRoute: isFreeModelsRoute,
+      freeModelsProvider: freeModelsProvider,
+      freeModelsModelId: freeModelsModelId,
+      freeModelsFilter: freeModelsFilter,
     );
   }
 

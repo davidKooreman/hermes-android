@@ -9,23 +9,29 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/capabilities/capability_admin.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/dashboard_api_client.dart';
 import '../../core/services/desktop_gateway_client.dart';
 import '../../core/services/desktop_local_runtime/desktop_local_runtime_config.dart';
 import '../../core/services/hermes_sign_in.dart';
 import '../../core/services/notification_prefs.dart';
+import '../../core/services/preview_peer.dart';
 import '../../core/services/remote_files_client.dart';
 import '../../core/services/remote_workspace.dart';
 import '../../core/services/chat_presentation_state.dart';
 import '../../core/services/connection_mutation_barrier.dart';
+import '../../core/services/gateway_handshake.dart';
+import '../../core/services/gateway_audio_stream.dart';
 import '../../core/services/gateway_wake_word.dart';
 import '../../core/services/gpt_live_conversation.dart';
+import '../../core/services/live_change_refresher.dart';
 import '../../core/services/voice_live_mode.dart';
 import '../../core/services/ws_client.dart';
 import '../nextgen_l10n.dart';
 import 'nextgen_projects.dart';
 import '../../core/services/system_sleep_gate.dart';
+import '../../core/services/tailnet_runtime.dart';
 
 enum NgConnectionPhase {
   idle,
@@ -72,6 +78,19 @@ abstract interface class NgTrackedChat {
   void dispose();
 }
 
+/// Optional activity owned by a chat but executed on dedicated profile
+/// gateways. Retention must not mistake a finished main model for an idle chat.
+abstract interface class NgOwnedWorkProvider {
+  bool get hasOwnedRunningWork;
+  bool get hasOwnedOpenRequest;
+}
+
+/// Optional replay cursor hook implemented by live chats so [NextGenGateway]
+/// can fold their watermarks into one `client.hello` round trip on reconnect.
+abstract interface class NgReplayCursorProvider {
+  HelloReplayCursor? get helloReplayCursor;
+}
+
 /// A server→client request (approval, clarify, sudo, secret…) routed to the
 /// chat whose runtime session it names.
 class NgServerRequest {
@@ -110,6 +129,7 @@ class NextGenGateway extends ChangeNotifier {
       dashboard: this.dashboard,
       connect: connected,
       ownsSocket: (ws) => !_disposed && identical(ws, _ws) && ws.isConnected,
+      reconnected: _reconnected.stream,
     );
     SystemSleepGate.instance.addListener(_onSystemSleep);
   }
@@ -150,6 +170,7 @@ class NextGenGateway extends ChangeNotifier {
     int? maxDownloadBytes,
   }) => RemoteFilesClient.fromConnection(
     connection,
+    profile: profile,
     sessionId: sessionId,
     maxDownloadBytes: maxDownloadBytes,
   );
@@ -157,6 +178,7 @@ class NextGenGateway extends ChangeNotifier {
   NgProjects? _projects;
   GatewayWakeWordController? _wakeWord;
   VoiceLiveModeController? _voiceLiveMode;
+  GatewayAudioTransport? _audioTransport;
 
   NgProjects projects(SharedPreferences preferences) =>
       _projects ??= NgProjects(this, preferences);
@@ -181,6 +203,19 @@ class NextGenGateway extends ChangeNotifier {
   set debugVoiceLiveMode(VoiceLiveModeController? controller) {
     _voiceLiveMode?.dispose();
     _voiceLiveMode = controller;
+  }
+
+  /// Streaming audio transport reusing this gateway's dashboard and auth.
+  GatewayAudioTransport get audioTransport =>
+      _audioTransport ??= GatewayAudioTransport.fromNextGen(
+        this,
+        desktopLocalTokenWs: _desktopLocalTokenWs,
+      );
+
+  @visibleForTesting
+  set debugAudioTransport(GatewayAudioTransport? transport) {
+    _audioTransport?.dispose();
+    _audioTransport = transport;
   }
 
   GptLiveTransport createGptLiveTransport() =>
@@ -208,6 +243,210 @@ class NextGenGateway extends ChangeNotifier {
   Map<String, dynamic>? readyFrame;
   bool get sessionAuthority =>
       WsClient.readyFrameHasSessionAuthority(readyFrame);
+  bool get resumedHandshake =>
+      WsClient.readyFrameHasResumedHandshake(readyFrame);
+  bool get changeEventsAvailable =>
+      WsClient.readyFrameHasChangeEvents(readyFrame);
+  String? get skinEtag =>
+      _ws?.skinEtag ?? WsClient.readyFrameSkinEtag(readyFrame);
+  ClientCapabilities? get clientCapabilities => _ws?.clientCapabilities;
+  RuntimeDescription? get runtimeDescription => _ws?.runtimeDescription;
+  GatewayCapabilities? get gatewayCapabilities => _ws?.gatewayCapabilities;
+  Set<String> get canonicalCapabilities =>
+      _ws?.canonicalCapabilities ?? const <String>{};
+  bool hasCanonicalCapability(String capability) =>
+      _ws?.hasCanonicalCapability(capability) ?? false;
+  bool get supportsPluginRpc => _ws?.supportsPluginRpc ?? false;
+  bool get supportsSessionListCursor => _ws?.supportsSessionListCursor ?? false;
+  bool get supportsClientActivity => _ws?.supportsClientActivity ?? false;
+  bool get perSessionExclusiveSubmit => _ws?.perSessionExclusiveSubmit ?? false;
+  bool get supportsClarifyBatch => _ws?.supportsClarifyBatch ?? false;
+  bool get supportsProjectSessionsPaging =>
+      _ws?.supportsProjectSessionsPaging ?? false;
+  bool get isApprovalReceivedUnsupported =>
+      _ws?.isApprovalReceivedUnsupported ?? false;
+  bool get isRequestAnswerUnsupported =>
+      _ws?.isRequestAnswerUnsupported ?? false;
+  bool get canAttachFileNow => !_disposed && (_ws?.isConnected == true);
+
+  @visibleForTesting
+  Duration helloTimeout = WsClient.defaultHelloTimeout;
+
+  /// Sends `approval.received` once an approval card is actually rendered on
+  /// screen (`prompt_voice.py:328`), starting the server's timeout clock.
+  Future<bool> acknowledgeApprovalReceived({
+    required String sessionId,
+    required String requestId,
+  }) async {
+    final ws = _ws;
+    if (_disposed || ws == null || !ws.isConnected) return false;
+    return ws.acknowledgeApprovalReceived(
+      sessionId: sessionId,
+      requestId: requestId,
+    );
+  }
+
+  /// Answers an open server→client request whose original live frame this
+  /// client missed (`request.answer`, `prompt_voice.py:301`). Settles local
+  /// open-request bookkeeping when the server answers `ok` or `expired`.
+  Future<OpenRequestAnswerStatus> answerOpenRequest({
+    required String id,
+    required Map<String, dynamic> result,
+    bool Function()? maySend,
+  }) async {
+    final ws = _ws;
+    if (_disposed || ws == null || !ws.isConnected) {
+      return OpenRequestAnswerStatus.unsupported;
+    }
+    try {
+      final status = await ws.answerOpenRequest(
+        id: id,
+        result: result,
+        maySend: maySend,
+      );
+      if (!_disposed &&
+          (status == OpenRequestAnswerStatus.ok ||
+              status == OpenRequestAnswerStatus.expired)) {
+        resolveRequest(id);
+      }
+      return status;
+    } catch (_) {
+      return OpenRequestAnswerStatus.unsupported;
+    }
+  }
+
+  /// Surfaces an open server→client request whose live frame this client never
+  /// received (for example from a snapshot or `approval.pending`), wiring its
+  /// response through `request.answer`. Never clobbers an already-open live
+  /// request carrying the same [id].
+  bool surfaceMissedOpenRequest({
+    required String id,
+    required String method,
+    Map<String, dynamic> params = const <String, dynamic>{},
+  }) {
+    final requestId = id.trim();
+    if (_disposed ||
+        requestId.isEmpty ||
+        !answerableMethods.contains(method) ||
+        openRequests.containsKey(requestId)) {
+      return false;
+    }
+    final request = GatewayServerRequest.synthetic(
+      id: requestId,
+      method: method,
+      params: Map<String, dynamic>.from(params),
+      respondGuarded: (result, maySend) {
+        final ws = _ws;
+        if (_disposed ||
+            ws == null ||
+            !ws.isConnected ||
+            ws.isRequestAnswerUnsupported ||
+            !maySend()) {
+          return false;
+        }
+        unawaited(
+          answerOpenRequest(id: requestId, result: result, maySend: maySend),
+        );
+        return true;
+      },
+      respond: (result) {
+        final ws = _ws;
+        if (_disposed ||
+            ws == null ||
+            !ws.isConnected ||
+            ws.isRequestAnswerUnsupported) {
+          return false;
+        }
+        unawaited(answerOpenRequest(id: requestId, result: result));
+        return true;
+      },
+    );
+    final wrapped = NgServerRequest(request);
+    _dropped.remove(requestId);
+    openRequests[requestId] = wrapped;
+    if (!_requests.isClosed) _requests.add(wrapped);
+    if (!_disposed) {
+      notifyListeners();
+      noteChatActivityChanged();
+    }
+    return true;
+  }
+
+  /// Reads canonical authority capabilities via `runtime.describe`, notifying
+  /// listeners once resolved. Returns `null` cleanly on older gateways.
+  Future<RuntimeDescription?> describeRuntime() async {
+    final ws = _ws;
+    if (ws == null || !ws.isConnected) return null;
+    final previous = ws.runtimeDescription;
+    final description = await ws.describeRuntime();
+    if (!_disposed && description != null && description != previous) {
+      notifyListeners();
+    }
+    return description;
+  }
+
+  /// Reads build-level gateway capabilities via `gateway.capabilities`,
+  /// notifying listeners once resolved. Returns `null` cleanly on older
+  /// gateways.
+  Future<GatewayCapabilities?> fetchGatewayCapabilities() async {
+    final ws = _ws;
+    if (ws == null || !ws.isConnected) return null;
+    final previous = ws.gatewayCapabilities;
+    final caps = await ws.fetchGatewayCapabilities();
+    if (!_disposed && caps != null && caps != previous) {
+      notifyListeners();
+    }
+    return caps;
+  }
+
+  /// Per-session replay windows delivered by the latest folded `client.hello`
+  /// handshake, consumed once per session by `_catchUp` and bounded to
+  /// [kMaxHelloSessions].
+  final Map<String, SessionReplaySnapshot> _foldedReplays = {};
+
+  /// Consumes and returns the folded `client.hello` replay window for
+  /// [sessionId], or null when none was folded (older gateway, fallback, or
+  /// already consumed).
+  SessionReplaySnapshot? takeFoldedReplay(String sessionId) =>
+      _foldedReplays.remove(sessionId);
+
+  @visibleForTesting
+  int get foldedReplayCount => _foldedReplays.length;
+
+  /// Records a folded `client.hello` replay batch, capping the per-session map
+  /// at [kMaxHelloSessions] so an oversized server answer cannot grow it
+  /// unboundedly.
+  void _storeFoldedReplays(List<SessionReplaySnapshot> snapshots) {
+    _foldedReplays.clear();
+    for (final snap in snapshots) {
+      if (_foldedReplays.length >= kMaxHelloSessions &&
+          !_foldedReplays.containsKey(snap.sessionId)) {
+        break;
+      }
+      _foldedReplays[snap.sessionId] = snap;
+    }
+  }
+
+  ClientHelloRequest _buildHelloRequest() {
+    final cursors = <HelloReplayCursor>[];
+    final seen = <String>{};
+    for (final chat in _trackedChats.whereType<NgReplayCursorProvider>()) {
+      final cursor = chat.helloReplayCursor;
+      if (cursor == null || !seen.add(cursor.sessionId)) continue;
+      cursors.add(cursor);
+    }
+    String? procEpoch;
+    final params = readyFrame?['params'];
+    final payload = params is Map ? params['payload'] : null;
+    if (payload is Map && payload['replay_epoch'] is String) {
+      procEpoch = payload['replay_epoch'] as String;
+    }
+    return ClientHelloRequest(
+      serverRequests: true,
+      replayEpoch: procEpoch,
+      cursors: cursors,
+    );
+  }
 
   final _events = StreamController<StreamEvent>.broadcast();
   final _requests = StreamController<NgServerRequest>.broadcast();
@@ -225,6 +464,127 @@ class NextGenGateway extends ChangeNotifier {
 
   /// Requests not yet answered, by id, so a chat opened later still sees them.
   final Map<String, NgServerRequest> openRequests = {};
+
+  /// Open `preview.read` / `preview.act` requests on the current socket. Kept
+  /// separate from [openRequests] so automatic browser bridges never trigger
+  /// `needsYou` badges or push notifications.
+  final Map<String, GatewayServerRequest> _openPreviewRequests = {};
+  final List<
+    bool Function(GatewayServerRequest request, {required bool fallbackOnly})
+  >
+  _previewHandlers = [];
+
+  /// Whether this Hermes can show its browser (the `ares_browser_view`
+  /// plugin over a reachable browser). Null until asked.
+  bool? hostBrowserAvailable;
+  Future<bool>? _hostBrowserProbe;
+  DateTime? _hostBrowserProbedAt;
+
+  /// How long a "no" stands before the server is asked again.
+  static const hostBrowserRetry = Duration(seconds: 60);
+
+  @visibleForTesting
+  Future<bool> Function()? debugHostBrowserProbe;
+
+  /// Asks once whether the host browser can be shown; a "no" is asked again
+  /// only after [hostBrowserRetry]. Never throws.
+  Future<bool> probeHostBrowser() {
+    if (hostBrowserAvailable == true) return Future.value(true);
+    final running = _hostBrowserProbe;
+    if (running != null) return running;
+    final last = _hostBrowserProbedAt;
+    if (hostBrowserAvailable == false &&
+        last != null &&
+        DateTime.now().difference(last) < hostBrowserRetry) {
+      return Future.value(false);
+    }
+    Future<bool> ask() async {
+      try {
+        final probe = debugHostBrowserProbe;
+        if (probe != null) return await probe();
+        final status = await dashboard.hostBrowserStatus(
+          check: () {
+            if (_disposed) throw StateError('closed');
+          },
+        );
+        return status.ready;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return _hostBrowserProbe = ask().then((ok) {
+      _hostBrowserProbe = null;
+      _hostBrowserProbedAt = DateTime.now();
+      if (!_disposed) hostBrowserAvailable = ok;
+      return ok;
+    });
+  }
+
+  /// Registers a chat's handler for `preview.read` / `preview.act` requests.
+  /// Returns an idempotent unregister function.
+  void Function() registerPreviewRequestHandler(
+    bool Function(GatewayServerRequest request, {required bool fallbackOnly})
+    handler,
+  ) {
+    _previewHandlers.add(handler);
+    return () => _previewHandlers.remove(handler);
+  }
+
+  /// True while the exact [request] instance is still open on the current
+  /// socket (not cancelled, settled, or dropped).
+  bool isPreviewRequestOpen(GatewayServerRequest request) =>
+      !_disposed && identical(_openPreviewRequests[request.id], request);
+
+  /// Marks a preview request settled on the current socket.
+  void forgetPreviewRequest(String id) {
+    _openPreviewRequests.remove(id);
+  }
+
+  /// Dispatches a `preview.read` / `preview.act` request to the owning chat's
+  /// Agent Browser handler.
+  bool acceptPreviewRequest(
+    GatewayServerRequest request, {
+    required bool fallbackOnly,
+  }) {
+    if (_disposed) return false;
+    _openPreviewRequests[request.id] = request;
+    for (final handler in List.of(_previewHandlers)) {
+      try {
+        if (handler(request, fallbackOnly: fallbackOnly)) return true;
+      } catch (_) {}
+    }
+    if (identical(_openPreviewRequests[request.id], request)) {
+      _openPreviewRequests.remove(request.id);
+    }
+    return false;
+  }
+
+  /// Exercises the full `preview.read` / `preview.act` dispatch order (open
+  /// Agent Browser → synchronous [PreviewPeers] reader → disabled/unsupported
+  /// fallback → `-32601`) without needing a live WebSocket.
+  @visibleForTesting
+  bool debugPreviewRequest(
+    GatewayServerRequest request, {
+    PreviewPeers? readerPeers,
+  }) {
+    if (acceptPreviewRequest(request, fallbackOnly: false)) return true;
+    final readerAnswer = readerPeers?.answer(
+      request.method,
+      request.params,
+      replayed: request.replayed,
+    );
+    if (readerAnswer != null) {
+      request.respond(readerAnswer);
+      return true;
+    }
+    if (readerPeers?.shares(request.params['session_id']) != true &&
+        acceptPreviewRequest(request, fallbackOnly: true)) {
+      return true;
+    }
+    request.fail(-32601, 'No shared preview for this operation');
+    return false;
+  }
 
   /// Live session id → stored session id, for every chat opened on this
   /// socket, so the sidebar can tell which stored chats are waiting on you.
@@ -255,8 +615,10 @@ class NextGenGateway extends ChangeNotifier {
   /// The socket is gone: its requests can no longer be answered on it.
   void _forgetSocket() {
     _ws = null;
+    _foldedReplays.clear();
     _rememberDropped();
     openRequests.clear();
+    _openPreviewRequests.clear();
     _storedByRuntime.clear();
   }
 
@@ -326,12 +688,22 @@ class NextGenGateway extends ChangeNotifier {
 
   bool get isDisposed => _disposed;
 
-  bool get hasRunningChat => _trackedChats.any((c) => c.running);
+  bool get hasRunningChat => _trackedChats.any(
+    (c) =>
+        c.running ||
+        (c is NgOwnedWorkProvider &&
+            (c as NgOwnedWorkProvider).hasOwnedRunningWork),
+  );
 
   bool get hasOpenWork =>
       hasRunningChat ||
       openRequests.isNotEmpty ||
-      _trackedChats.any((c) => c.hasOpenRequest);
+      _trackedChats.any(
+        (c) =>
+            c.hasOpenRequest ||
+            (c is NgOwnedWorkProvider &&
+                (c as NgOwnedWorkProvider).hasOwnedOpenRequest),
+      );
 
   void addActivityListener(VoidCallback listener) =>
       _activityListeners.add(listener);
@@ -387,8 +759,27 @@ class NextGenGateway extends ChangeNotifier {
     return (active: active, cached: cached);
   }
 
+  /// Canonical clarify prompts whose answer RPC is still in flight, and the
+  /// subset the server settled (deadline `request.cancel`) before the RPC
+  /// came back. A late RPC error for a settled prompt must not re-present:
+  /// the question is closed, and re-presenting it would produce a card no
+  /// answer can dismiss. Every entry is consumed by its RPC's completion
+  /// (the call carries its own timeout), so both sets stay bounded by the
+  /// number of in-flight answers.
+  final _clarifyInFlight = <String>{};
+  final _clarifySettled = <String>{};
+
   /// Marks [id] answered (or cancelled) and tells listeners.
   void resolveRequest(String id) {
+    _openPreviewRequests.remove(id);
+    // The answer path retires the request synchronously when it dispatches
+    // the RPC, so a settle that finds the id already gone while its answer
+    // RPC is in flight is the server's: tombstone it.
+    if (_clarifyInFlight.contains(id) &&
+        !openRequests.containsKey(id) &&
+        !_dropped.containsKey(id)) {
+      _clarifySettled.add(id);
+    }
     final open = openRequests.remove(id) != null;
     final dropped = _dropped.remove(id) != null;
     if (!open && !dropped) return;
@@ -449,7 +840,16 @@ class NextGenGateway extends ChangeNotifier {
         if (listsPrompts || socket == null || !socket.holdsCanonicalPrompt(id))
           id,
     });
-    if (open.isNotEmpty) socket?.deliverOpenRequests(open);
+    // Skip entries already open on this live socket (for example already
+    // delivered by `client.hello`'s top-level `open_requests` or a live frame).
+    final fresh = [
+      for (final raw in open)
+        if (raw is Map &&
+            raw['id'] is String &&
+            !openRequests.containsKey(raw['id']))
+          raw,
+    ];
+    if (fresh.isNotEmpty) socket?.deliverOpenRequests(fresh);
   }
 
   void _dropUnlisted(Object? open, Set<String> known) {
@@ -544,6 +944,10 @@ class NextGenGateway extends ChangeNotifier {
                   event.data['prompt_id'])
               ?.toString();
       if (id != null && id.isNotEmpty) resolveRequest(id);
+    } else if (event.type == 'approval.cancelled') {
+      _handleApprovalCancelled(event);
+    } else if (event.type == 'session.reclaimed') {
+      _handleSessionReclaimed(event);
     } else if (event.type == 'clarify.request') {
       // A session-authority gateway publishes one `clarify.request` event per
       // question (prompt_id, execution_generation, question, choices,
@@ -558,43 +962,155 @@ class NextGenGateway extends ChangeNotifier {
     if (!_events.isClosed) _events.add(event);
   }
 
+  /// Drops pending approval cards named by an `approval.cancelled` broadcast
+  /// (`hermes-agent/tui_gateway/contracts/events.py:605-622`), matching
+  /// Desktop's `lifecycle.ts:172-195`: named `request_ids` clear only those
+  /// matching ids (sparing any newer approval on the same session); an empty
+  /// list clears every pending approval for that session.
+  void _handleApprovalCancelled(StreamEvent event) {
+    final cancelled = ApprovalCancelledEvent.fromEvent(event);
+    if (cancelled == null) return;
+    final targetSessions = <String>{
+      if (cancelled.sessionId.isNotEmpty) cancelled.sessionId,
+      if (cancelled.storedSessionId.isNotEmpty) cancelled.storedSessionId,
+    };
+    if (targetSessions.isEmpty) return;
+    final ids = cancelled.requestIds.toSet();
+    final toResolve = <String>[];
+    for (final entry in openRequests.entries) {
+      final req = entry.value;
+      if (req.method != 'approval') continue;
+      if (!_belongsTo(req.sessionId, targetSessions)) continue;
+      final queueId = req.params['request_id']?.toString().trim();
+      if (ids.isEmpty ||
+          ids.contains(entry.key) ||
+          (queueId != null && ids.contains(queueId))) {
+        toResolve.add(entry.key);
+      }
+    }
+    for (final entry in _dropped.entries) {
+      if (!_belongsTo(entry.value, targetSessions)) continue;
+      if (ids.isEmpty || ids.contains(entry.key)) {
+        toResolve.add(entry.key);
+      }
+    }
+    for (final id in toResolve) {
+      resolveRequest(id);
+    }
+  }
+
+  /// Clears cached runtime bindings and parked prompts for a reclaimed live
+  /// session (`session.reclaimed`, `events.py:594-602`), matching Desktop's
+  /// `lifecycle.ts:197-239`.
+  void _handleSessionReclaimed(StreamEvent event) {
+    final reclaimed = SessionReclaimedEvent.fromEvent(event);
+    if (reclaimed == null || reclaimed.sessionId.isEmpty) return;
+    final runtimeId = reclaimed.sessionId;
+    _foldedReplays.remove(runtimeId);
+    final toResolve = <String>[
+      for (final entry in openRequests.entries)
+        if (entry.value.sessionId == runtimeId) entry.key,
+      for (final entry in _dropped.entries)
+        if (entry.value == runtimeId) entry.key,
+    ];
+    for (final id in toResolve) {
+      resolveRequest(id);
+    }
+    final removedBinding = _storedByRuntime.remove(runtimeId) != null;
+    if (removedBinding && !_disposed) {
+      notifyListeners();
+    }
+  }
+
   /// Builds and delivers a [NgServerRequest] for a canonical `clarify.request`
   /// event; false when the event carries no usable identity.
-  bool _surfaceCanonicalClarify(StreamEvent event) {
+  bool _surfaceCanonicalClarify(StreamEvent event) =>
+      _presentCanonicalClarify(event.data);
+
+  /// Surfaces one canonical clarify question. Also re-presents a question
+  /// whose answer RPC failed, so a refused send returns the card to the user
+  /// instead of silently dropping their answer.
+  bool _presentCanonicalClarify(Map<String, dynamic> p) {
     if (_disposed) return false;
-    final p = event.data;
     final id =
         p['prompt_id']?.toString().trim() ??
         p['request_id']?.toString().trim() ??
         p['id']?.toString().trim() ??
         '';
     if (id.isEmpty) return false;
-    if (openRequests.containsKey(id) || _dropped.containsKey(id)) return false;
+    if (openRequests.containsKey(id)) return false;
     if (_events.isClosed) return false;
+    // One a dropped socket took is redelivered here: still open (#531).
+    _dropped.remove(id);
     final request = GatewayServerRequest.synthetic(
       id: id,
       method: 'clarify',
       params: Map<String, dynamic>.from(p),
-      respond: (result) => _respondCanonicalClarify(id, result),
+      respond: (result) => _respondCanonicalClarify(id, result, p),
+      respondGuarded: (result, maySend) =>
+          _respondCanonicalClarify(id, result, p, maySend: maySend),
     );
     final wrapped = NgServerRequest(request);
     openRequests[id] = wrapped;
     if (!_requests.isClosed) _requests.add(wrapped);
-    if (!_disposed) notifyListeners();
+    if (!_disposed) {
+      notifyListeners();
+      noteChatActivityChanged();
+    }
     return true;
   }
 
   /// Sends a canonical clarify answer through the socket. The legacy peer-request
   /// path responds via a JSON-RPC server response; a canonical event is answered
   /// via the `clarify.respond` RPC (one prompt per event, flat question shape).
-  bool _respondCanonicalClarify(String id, Map<String, dynamic> result) {
-    final socket = _ws;
+  /// A refused RPC re-presents the question: claiming delivery while the answer
+  /// never reached the gateway would drop it silently and leave the agent
+  /// waiting out its own deadline.
+  bool _respondCanonicalClarify(
+    String id,
+    Map<String, dynamic> result,
+    Map<String, dynamic> question, {
+    bool Function()? maySend,
+  }) {
+    final socket = this.socket;
     if (socket == null || !socket.isConnected) return false;
-    final answer = result['answer']?.toString() ?? '';
+    // A stock batch (`questions[]`) is answered per question with its qid;
+    // reading only `answer` sent one empty reply for the whole batch (#531).
+    final answers = result['answers'];
+    final List<({String? questionId, String answer})> replies =
+        answers is Map && answers.isNotEmpty
+        ? [
+            for (final entry in answers.entries)
+              (
+                questionId: entry.key.toString(),
+                answer: entry.value?.toString() ?? '',
+              ),
+          ]
+        : [(questionId: null, answer: result['answer']?.toString() ?? '')];
+    _clarifyInFlight.add(id);
+    // The same guarded `clarify.respond` frame WsClient.respondToClarify
+    // sends, through the gateway's guarded call so a refusal is seen.
     unawaited(
-      socket
-          .respondToClarify(requestId: id, answer: answer)
-          .then<void>((_) {}, onError: (_, _) {}),
+      Future.wait([
+        for (final reply in replies)
+          callGuarded('clarify.respond', {
+            'request_id': id,
+            'answer': reply.answer,
+            'question_id': ?reply.questionId,
+          }, maySend: maySend),
+      ]).then<void>(
+        (_) {
+          _clarifyInFlight.remove(id);
+          _clarifySettled.remove(id);
+        },
+        onError: (_, _) {
+          _clarifyInFlight.remove(id);
+          // A prompt the server settled while the answer was in flight stays
+          // settled; anything else returns to the user for a retry.
+          if (_clarifySettled.remove(id)) return;
+          _presentCanonicalClarify(question);
+        },
+      ),
     );
     return true;
   }
@@ -764,6 +1280,9 @@ class NextGenGateway extends ChangeNotifier {
           if (ticket == null) return;
         }
         if (!_running || _disposed) return;
+        // Same transport as [dashboard]: an embedded-Tailscale connection
+        // dials `/api/ws` through its node, never the system network (#409).
+        final tls = TailnetRuntime.factoryForConnection(connection);
         client = !useSubprotocolTicket
             ? WsClient(
                 dashboard.baseUrl,
@@ -771,6 +1290,8 @@ class NextGenGateway extends ChangeNotifier {
                 profile: profile,
                 clientCertificate: connection.clientCertificate,
                 customHeaders: connection.customHeaders,
+                tlsClientFactory: tls,
+                helloTimeout: helloTimeout,
               )
             : WsClient(
                 dashboard.baseUrl,
@@ -778,11 +1299,22 @@ class NextGenGateway extends ChangeNotifier {
                 profile: profile,
                 clientCertificate: connection.clientCertificate,
                 customHeaders: connection.customHeaders,
+                tlsClientFactory: tls,
+                helloTimeout: helloTimeout,
                 ticketInSubprotocol: true,
               );
         final closed = Completer<void>();
         client.onStreamEvent = _onSocketEvent;
         client.onServerRequest = acceptServerRequest;
+        client.onAgentBrowserRequest = acceptPreviewRequest;
+        client.buildHelloRequest = _buildHelloRequest;
+        client.onHelloResult = (handshake) {
+          _storeFoldedReplays(handshake.perSessionReplay);
+          if (!_disposed) notifyListeners();
+        };
+        client.onHelloUnsupported = () {
+          _foldedReplays.clear();
+        };
         client.onConnectionClosed = () {
           if (!closed.isCompleted) closed.complete();
         };
@@ -793,7 +1325,21 @@ class NextGenGateway extends ChangeNotifier {
           return;
         }
         readyFrame = ready;
+        if (client.resumedHandshake) {
+          // Wait for `client.hello` (and any `client.capabilities` fallback on
+          // refusal or timeout) BEFORE publishing `_ws` or firing `_reconnected`
+          // so no caller sends a request ahead of capability declaration.
+          await client.handshakeCompleted;
+          if (!_running || _disposed || !client.isConnected) {
+            client.close();
+            return;
+          }
+        }
         _ws = client;
+        if (client.resumedHandshake) {
+          unawaited(describeRuntime());
+          unawaited(fetchGatewayCapabilities());
+        }
         _connectedAt = DateTime.now();
         _ticketRejections = 0;
         _set(const NgConnectionState(NgConnectionPhase.connected));
@@ -880,17 +1426,89 @@ class NextGenGateway extends ChangeNotifier {
     }
   }
 
+  /// Builds an owner- and barrier-fenced [CapabilityAdmin] bound to this
+  /// gateway's immutable [connection] and [profile] snapshot.
+  CapabilityAdmin capabilityAdmin({CapabilityMaySend? maySend}) {
+    final capturedConnection = connection;
+    final capturedProfile = profile;
+    final capturedEpoch = _draftAccount;
+    bool gate() =>
+        !_disposed &&
+        identical(connection, capturedConnection) &&
+        profile == capturedProfile &&
+        ConnectionMutationBarrier.isCurrent(
+          capturedConnection.id,
+          capturedEpoch,
+        ) &&
+        (maySend == null || maySend());
+
+    return CapabilityAdmin.fromDashboard(
+      dashboard,
+      profile: capturedProfile,
+      maySend: gate,
+      guardedRpc: (method, params, {CapabilityMaySend? maySend}) async {
+        bool rpcGate() => gate() && (maySend == null || maySend());
+        if (!rpcGate()) throw const CapabilityException.superseded();
+        await connected();
+        if (!rpcGate()) {
+          throw const CapabilityException.superseded();
+        }
+        return callGuarded(
+          method,
+          params,
+          timeout: method == 'plugins.manage'
+              ? const Duration(seconds: 120)
+              : const Duration(seconds: 45),
+          maySend: rpcGate,
+        );
+      },
+    );
+  }
+
   /// Sends one JSON-RPC call on the live socket and returns its `result`.
   Future<Map<String, dynamic>> call(
     String method,
     Map<String, dynamic> params, {
     Duration timeout = const Duration(seconds: 30),
+  }) => _callDirect(method, params, timeout: timeout);
+
+  /// Sends one JSON-RPC call while enforcing [maySend] immediately before
+  /// physical socket write (including after any resume handshake await).
+  Future<Map<String, dynamic>> callGuarded(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+    bool Function()? maySend,
   }) async {
+    if (maySend != null && !maySend()) {
+      throw const CapabilityException.superseded();
+    }
+    if (_ws != null) {
+      return _callDirect(method, params, timeout: timeout, maySend: maySend);
+    }
+    // Preserve compatibility with test subclasses that override `call`.
+    return call(method, params, timeout: timeout);
+  }
+
+  Future<Map<String, dynamic>> _callDirect(
+    String method,
+    Map<String, dynamic> params, {
+    Duration timeout = const Duration(seconds: 30),
+    bool Function()? maySend,
+  }) async {
+    if (maySend != null && !maySend()) {
+      throw const CapabilityException.superseded();
+    }
     final ws = _ws;
     if (ws == null || !ws.isConnected) {
       throw StateError(ngL.ng_release_gateway_not_connected);
     }
-    final response = await ws.send(method, params, timeout: timeout);
+    final response = await ws.sendGuarded(
+      method,
+      params,
+      timeout: timeout,
+      maySend: maySend,
+    );
     final error = response['error'];
     if (error != null) {
       throw JsonRpcError.fromGateway(
@@ -991,6 +1609,7 @@ class NextGenGateway extends ChangeNotifier {
     if (wake != null && !wake.isCompleted) wake.complete();
     _ws?.close();
     _ws = null;
+    _foldedReplays.clear();
     _set(const NgConnectionState(NgConnectionPhase.idle));
   }
 
@@ -1009,6 +1628,8 @@ class NextGenGateway extends ChangeNotifier {
     _wakeWord = null;
     _voiceLiveMode?.dispose();
     _voiceLiveMode = null;
+    _audioTransport?.dispose();
+    _audioTransport = null;
     SystemSleepGate.instance.removeListener(_onSystemSleep);
     // Retained host shells are closed through the dashboard; keep it open
     // until those close requests settle.
@@ -1017,6 +1638,8 @@ class NextGenGateway extends ChangeNotifier {
     _projects?.close();
     stop();
     _disposed = true;
+    _openPreviewRequests.clear();
+    _previewHandlers.clear();
     for (final timer in _activityProbes.values) {
       timer.cancel();
     }

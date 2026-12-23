@@ -57,9 +57,7 @@ class BackgroundReport {
       // A backend user-row merge can deliberately drop a notice's kind. Its
       // absorbed identity/prefix means the body is no longer standalone: an
       // open result envelope must not consume the appended human request.
-      if (hasProjection ||
-          _isMergedMessage(message) ||
-          (message['display_kind'] != null && message['display_kind'] != '')) {
+      if (hasProjection || !admitsUnannotatedRecognition(message)) {
         return null;
       }
       final role = message['role'];
@@ -107,6 +105,23 @@ class BackgroundReport {
               completed < total),
     );
   }
+
+  /// Whether an unannotated row may be recognised by its body at all: no
+  /// model-only/hidden marker, no public projection (even null/empty), no
+  /// explicit display kind and no merge witness. Shared by [fromMessage] and
+  /// the NextGen summary-envelope split so the two can never diverge.
+  static bool admitsUnannotatedRecognition(Map<String, dynamic> message) {
+    final metadata = message['display_metadata'];
+    if (metadata is Map && metadata['model_only'] == true) return false;
+    final kind = message['display_kind'];
+    if (kind != null && kind != '') return false;
+    if (message.containsKey('display_content')) return false;
+    return !isMergedMessage(message);
+  }
+
+  /// True when a backend merge absorbed other rows into this one.
+  static bool isMergedMessage(Map<String, dynamic> message) =>
+      _isMergedMessage(message);
 
   static bool _isMergedMessage(Map<String, dynamic> message) {
     final prefix = message['_merged_turn_prefix'];

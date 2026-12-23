@@ -2,7 +2,7 @@
 // their pictures (`profiles.get_asset`), their Pantheon looks and their live
 // activity (`session.active_list`), kept for the composer's `@` picker.
 //
-// Tagging an agent is plain text (`@handle`): the gateway routes it. This
+// Ordinary chat resolves `@handle` into a message_agent identification note. This
 // only lists who can be tagged, with the face and status they wear in Agents.
 import 'dart:async';
 import 'dart:convert';
@@ -31,6 +31,7 @@ class MentionBot {
     required this.profile,
     required this.pantheon,
     this.picture,
+    this.canonicalHandle,
   });
 
   final BotRosterProfile profile;
@@ -42,7 +43,8 @@ class MentionBot {
   final Uint8List? picture;
 
   String get name => profile.name;
-  String get handle => profile.handle;
+  final String? canonicalHandle;
+  String get handle => canonicalHandle ?? profile.handle;
   String get title => profile.title;
 
   /// What `@` inserts: the handle the gateway routes (`default` → `hermes`).
@@ -137,6 +139,11 @@ class BotMentionDirectory extends ChangeNotifier {
   bool _unsupported = false;
   bool _disposed = false;
 
+  /// [bots] sorted once per change: the composer reads it on every keystroke
+  /// and rebuild, while it only changes when the roster, a picture or the
+  /// local looks change (each of which goes through [_notify]).
+  List<MentionBot>? _botsCache;
+
   /// Whether the roster has been read at least once.
   bool get loaded => _rosterAt != null;
 
@@ -144,7 +151,9 @@ class BotMentionDirectory extends ChangeNotifier {
   bool get unsupported => _unsupported;
 
   /// Every agent this chat can tag, most recently active first.
-  List<MentionBot> get bots {
+  List<MentionBot> get bots => _botsCache ??= _buildBots();
+
+  List<MentionBot> _buildBots() {
     final skip = exclude?.trim().toLowerCase();
     final rows = [
       for (final profile in _roster)
@@ -154,6 +163,11 @@ class BotMentionDirectory extends ChangeNotifier {
       for (final profile in rows)
         MentionBot(
           profile: profile,
+          canonicalHandle:
+              profile.name == 'default' &&
+                  _roster.any((p) => p.name == 'hermes')
+              ? 'default'
+              : profile.handle,
           pantheon: _pantheonOf(profile),
           picture: mentionShowsPicture(profile, _pictures[profile.name])
               ? _pictures[profile.name]
@@ -162,13 +176,47 @@ class BotMentionDirectory extends ChangeNotifier {
     ]);
   }
 
+  /// The roster agent [handle] names, including the agent this chat already
+  /// talks to. Matching is the same as [isRosterMention].
+  MentionBot? botForHandle(String handle) {
+    final needle = handle.trim().toLowerCase();
+    if (needle.isEmpty) return null;
+    final hermesTaken = _roster.any((profile) => profile.name == 'hermes');
+    for (final profile in _roster) {
+      final routed = profile.name == 'default' && hermesTaken
+          ? 'default'
+          : profile.handle;
+      if (needle != routed.toLowerCase() &&
+          needle != profile.name.toLowerCase()) {
+        continue;
+      }
+      return MentionBot(
+        profile: profile,
+        canonicalHandle: routed,
+        pantheon: _pantheonOf(profile),
+        picture: mentionShowsPicture(profile, _pictures[profile.name])
+            ? _pictures[profile.name]
+            : null,
+      );
+    }
+    return null;
+  }
+
+  /// Profile names, for rebuilding mention highlights when the roster arrives
+  /// and not on every activity tick.
+  String get rosterSignature {
+    final names = [for (final profile in _roster) profile.name]..sort();
+    return names.join('\n');
+  }
+
   /// Whether [insert] (a gateway `@` row) names an agent on the roster,
   /// including the one this chat already talks to.
   bool isRosterMention(String insert) {
     final text = insert.trim().toLowerCase();
     return _roster.any(
       (p) =>
-          text == '@${p.handle.toLowerCase()}' ||
+          text ==
+              '@${(p.name == 'default' && _roster.any((r) => r.name == 'hermes') ? 'default' : p.handle).toLowerCase()}' ||
           text == '@${p.name.toLowerCase()}',
     );
   }
@@ -294,6 +342,7 @@ class BotMentionDirectory extends ChangeNotifier {
   }
 
   void _notify() {
+    _botsCache = null;
     if (!_disposed) notifyListeners();
   }
 

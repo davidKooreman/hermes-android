@@ -70,6 +70,7 @@ class SettingsItem {
     required this.title,
     required this.builder,
     this.summary,
+    this.showSummaryInSearch = false,
     this.terms,
     this.targets = const [],
   });
@@ -77,6 +78,9 @@ class SettingsItem {
   final SettingsCategory category;
   final String Function(AppLocalizations) title;
   final String Function(AppLocalizations)? summary;
+
+  /// Present availability metadata without constructing live controls on search.
+  final bool showSummaryInSearch;
   final String Function(AppLocalizations)? terms;
   final WidgetBuilder builder;
   final List<SettingsTarget> targets;
@@ -92,6 +96,21 @@ class SettingsBrowser extends StatefulWidget {
   final List<SettingsItem> items;
   final SettingsCategory? initialCategory;
   final String? initialTarget;
+
+  /// Opens the category holding item or target [id] in the enclosing
+  /// browser and scrolls to it. False when [context] has no browser or no
+  /// such item is registered (nothing changes then).
+  static bool openTarget(BuildContext context, String id) {
+    final state = context.findAncestorStateOfType<_SettingsBrowserState>();
+    if (state == null ||
+        !state._items.any(
+          (e) => e.id == id || e.targets.any((t) => t.id == id),
+        )) {
+      return false;
+    }
+    state._openTarget(id);
+    return true;
+  }
 
   @override
   State<SettingsBrowser> createState() => _SettingsBrowserState();
@@ -287,7 +306,8 @@ class _SettingsBrowserState extends State<SettingsBrowser> {
                             icon: result.item.category.icon,
                             title: result.title,
                             subtitle:
-                                '$_title › ${result.item.category.title(l)}',
+                                '$_title › ${result.item.category.title(l)}'
+                                '${result.item.showSummaryInSearch && result.item.summary != null ? '\n${result.item.summary!(l)}' : ''}',
                             onTap: () =>
                                 _openTarget(result.item.id, result.key),
                           ),

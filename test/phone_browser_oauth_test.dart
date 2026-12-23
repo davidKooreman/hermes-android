@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/l10n/l10n.dart';
@@ -11,6 +13,7 @@ import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/hermes_deeplink.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final localConnection = SavedConnection(
   id: ConnectionManager.localDeviceConnectionId,
@@ -40,11 +43,14 @@ class PhoneOAuthDashboard extends DashboardClient {
   int closes = 0;
   num expires = 30;
   bool failModels = false;
+  int catalogFailures = 0;
   int submitFailures = 0;
   int pollFailures = 0;
   bool loggedIn = false;
   String submitStatus = 'approved';
   String pollStatus = 'pending';
+  Completer<Map<String, dynamic>>? holdPoll;
+  Completer<Map<String, dynamic>>? holdSubmit;
   final List<bool> mobileReturns = [];
   final List<String> submissions = [];
 
@@ -56,6 +62,10 @@ class PhoneOAuthDashboard extends DashboardClient {
   Future<Map<String, dynamic>> getProviderOAuthCatalog() async {
     _checkOpen();
     catalogs++;
+    if (catalogFailures > 0) {
+      catalogFailures--;
+      throw StateError('fixture catalog failure');
+    }
     return {
       'providers': [
         for (final row in rows)
@@ -95,6 +105,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   ) async {
     _checkOpen();
     submissions.add(codeOrCallback);
+    if (holdSubmit case final held?) return held.future;
     if (submitFailures > 0) {
       submitFailures--;
       loggedIn = true;
@@ -113,6 +124,7 @@ class PhoneOAuthDashboard extends DashboardClient {
   ) async {
     _checkOpen();
     polls++;
+    if (holdPoll case final held?) return held.future;
     if (pollFailures > 0) {
       pollFailures--;
       throw StateError('fixture poll socket failure');
@@ -231,6 +243,29 @@ void main() {
         expect(parseProviderOAuthReturn(raw), isNull, reason: raw);
       }
     });
+    test('desktop uses the system browser, mobile keeps a Custom Tab', () {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        expect(
+          providerOAuthBrowserLaunchMode(),
+          LaunchMode.externalApplication,
+          reason: platform.name,
+        );
+      }
+      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+        debugDefaultTargetPlatformOverride = platform;
+        expect(
+          providerOAuthBrowserLaunchMode(),
+          LaunchMode.inAppBrowserView,
+          reason: platform.name,
+        );
+      }
+    });
   });
 
   testWidgets('embedded phone starts a catalog-provided PKCE flow', (
@@ -332,6 +367,212 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       oldClient.close();
       newClient.close();
+    },
+  );
+
+  testWidgets(
+    'connection swap during an in-flight poll lets the new session poll',
+    (tester) async {
+      final oldClient = pkceClient();
+      final newClient = pkceClient()
+        ..loggedIn = true
+        ..pollStatus = 'approved';
+      const provider = OAuthProvider(
+        id: 'example-pkce',
+        name: 'Example PKCE',
+        flow: 'pkce',
+      );
+      final remote = SavedConnection(
+        id: 'remote',
+        label: 'Remote',
+        host: 'example.test',
+        port: 443,
+        apiKey: '',
+        useHttps: true,
+        dashboardProxied: true,
+      );
+      final swapped = SavedConnection(
+        id: 'remote-2',
+        label: 'Remote 2',
+        host: 'example2.test',
+        port: 443,
+        apiKey: '',
+        useHttps: true,
+        dashboardProxied: true,
+      );
+      Widget screen(SavedConnection connection, DashboardClient client) =>
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ProviderBrowserOAuthScreen(
+              connection: connection,
+              dashboardClient: client,
+              provider: provider,
+            ),
+          );
+
+      await tester.pumpWidget(screen(remote, oldClient));
+      await tester.pump();
+      expect(oldClient.starts, 1);
+
+      // The first status poll goes in-flight and stays open.
+      final held = Completer<Map<String, dynamic>>();
+      oldClient.holdPoll = held;
+      await tester.pump(const Duration(seconds: 1));
+      expect(oldClient.polls, 1);
+
+      // The host swaps the connection mid-poll: the screen retires the old
+      // session (cancelling it) and starts a fresh sign-in on the new client.
+      await tester.pumpWidget(screen(swapped, newClient));
+      await tester.pump();
+      expect(newClient.starts, 1);
+      expect(oldClient.cancels, 1);
+
+      // The stale poll lands after the swap and must not hold the flag.
+      held.complete({'session_id': 'pkce-session', 'status': 'pending'});
+      await tester.pump();
+
+      // The new session must keep polling and reach approval on its own.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(newClient.polls, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      oldClient.close();
+      newClient.close();
+    },
+  );
+
+  testWidgets(
+    'connection swap during an in-flight submit lets the new session poll',
+    (tester) async {
+      final oldClient = pkceClient()..submitStatus = 'pending';
+      final newClient = pkceClient()
+        ..loggedIn = true
+        ..pollStatus = 'approved';
+      const provider = OAuthProvider(
+        id: 'example-pkce',
+        name: 'Example PKCE',
+        flow: 'pkce',
+      );
+      final remote = SavedConnection(
+        id: 'remote',
+        label: 'Remote',
+        host: 'example.test',
+        port: 443,
+        apiKey: '',
+        useHttps: true,
+        dashboardProxied: true,
+      );
+      final swapped = SavedConnection(
+        id: 'remote-2',
+        label: 'Remote 2',
+        host: 'example2.test',
+        port: 443,
+        apiKey: '',
+        useHttps: true,
+        dashboardProxied: true,
+      );
+      Widget screen(SavedConnection connection, DashboardClient client) =>
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ProviderBrowserOAuthScreen(
+              connection: connection,
+              dashboardClient: client,
+              provider: provider,
+            ),
+          );
+
+      await tester.pumpWidget(screen(remote, oldClient));
+      await tester.pump();
+      expect(oldClient.starts, 1);
+      await tester.enterText(
+        find.byKey(const ValueKey('provider-oauth-code')),
+        'held-code#fixture',
+      );
+
+      // The paste-code submit goes in-flight and stays open.
+      final held = Completer<Map<String, dynamic>>();
+      oldClient.holdSubmit = held;
+      await tester.tap(find.text('Complete sign-in'));
+      await tester.pump();
+      expect(oldClient.submissions, hasLength(1));
+
+      // The host swaps the connection mid-submit: the screen retires the
+      // old session (cancelling it) and starts a fresh sign-in on newClient.
+      await tester.pumpWidget(screen(swapped, newClient));
+      await tester.pump();
+      expect(newClient.starts, 1);
+      expect(oldClient.cancels, 1);
+
+      // The stale submit lands after the swap; its finally is fenced off,
+      // so a stranded _submitting flag would block the new session forever.
+      held.complete({'ok': false, 'status': 'pending'});
+      await tester.pump();
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(newClient.polls, 1);
+      expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      oldClient.close();
+      newClient.close();
+    },
+  );
+
+  testWidgets('poll-observed denial leaves no stuck flag; Retry polls again', (
+    tester,
+  ) async {
+    final client = pkceClient()..pollStatus = 'denied';
+    await startPkce(tester, client);
+    await tester.pump(const Duration(seconds: 1));
+    expect(client.polls, 1);
+    expect(find.text('Sign-in was denied. Start again.'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    expect(client.starts, 2);
+    client.pollStatus = 'pending';
+    await tester.pump(const Duration(seconds: 1));
+    // The retried session must poll on its own; a stranded _polling flag
+    // makes this stay 1 forever.
+    expect(client.polls, 2);
+    expect(find.text('Open provider in browser'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets(
+    'submit-observed denial leaves no stuck flag; Retry polls again',
+    (tester) async {
+      final client = pkceClient()..submitStatus = 'denied';
+      await startPkce(tester, client);
+      await tester.enterText(
+        find.byKey(const ValueKey('provider-oauth-code')),
+        'denied-code#fixture',
+      );
+      await tester.tap(find.text('Complete sign-in'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Sign-in was denied. Start again.'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(client.starts, 2);
+      await tester.pump(const Duration(seconds: 1));
+      // A stranded _submitting flag blocks both the scheduler and any later
+      // paste-code submit on the retried session.
+      expect(client.polls, 1);
+      await tester.enterText(
+        find.byKey(const ValueKey('provider-oauth-code')),
+        'second-code#fixture',
+      );
+      await tester.tap(find.text('Complete sign-in'));
+      await tester.pump();
+      expect(client.submissions, hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+      client.close();
     },
   );
 
@@ -481,6 +722,51 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(client.catalogs, greaterThan(1));
+      await tester.pumpWidget(const SizedBox());
+      client.close();
+    },
+  );
+
+  testWidgets('transient approval readback failure retries and shows Connected', (
+    tester,
+  ) async {
+    final client = pkceClient();
+    await startPkce(tester, client);
+    client.catalogFailures = 1;
+    HermesDeepLinkService.shared.handleRawLink(
+      'hermes://oauth/callback?session=pkce-session&code=redirect-code&state=fixture',
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(client.loggedIn, isTrue);
+    expect(find.text('Connected. Model list refreshed.'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    client.close();
+  });
+
+  testWidgets(
+    'leaving an unverified browser result still refreshes provider status',
+    (tester) async {
+      final client = pkceClient();
+      await startPkce(tester, client);
+      client.catalogFailures = 1;
+      HermesDeepLinkService.shared.handleRawLink(
+        'hermes://oauth/callback?session=pkce-session&code=redirect-code&state=fixture',
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(client.loggedIn, isTrue);
+
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Connected'), findsOneWidget);
+      expect(find.text('Sign in again'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpWidget(const SizedBox());
       client.close();
     },

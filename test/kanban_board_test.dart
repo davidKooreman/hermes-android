@@ -478,10 +478,28 @@ class _ReadySocket extends Fake implements WsClient {
   _ReadySocket(this.baseUrl);
   @override
   final String baseUrl;
+  int _epoch = 1;
+  bool _connected = true;
+  final _observers = <void Function()>{};
+
   @override
-  int get socketEpoch => 1;
+  int get socketEpoch => _epoch;
   @override
-  bool get isConnected => true;
+  bool get isConnected => _connected;
+  @override
+  void Function() observeWorkspaceBindings(void Function() changed) {
+    _observers.add(changed);
+    return () => _observers.remove(changed);
+  }
+
+  void disconnect() {
+    _connected = false;
+    _epoch++;
+    for (final observer in List.of(_observers)) {
+      observer();
+    }
+  }
+
   @override
   Future<Map<String, dynamic>> waitForGatewayReady({
     Duration timeout = const Duration(seconds: 15),

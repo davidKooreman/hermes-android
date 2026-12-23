@@ -24,6 +24,91 @@ class ReleaseNote {
   final List<ReleaseNoteItem> items;
 }
 
+String _quotaBooster538(AppLocalizations l) => l.whats_new_538_quota_booster;
+String _runWhenIdle539(AppLocalizations l) => l.whats_new_539_run_when_idle;
+String _sidebarShortcuts5310(AppLocalizations l) =>
+    l.whats_new_5310_sidebar_shortcuts;
+String _runWhenIdleSignIn5310(AppLocalizations l) =>
+    l.whats_new_5310_run_when_idle_sign_in;
+String _toolbar540(AppLocalizations l) => l.whats_new_540_toolbar;
+String _pushPreviews540(AppLocalizations l) => l.whats_new_540_push_previews;
+String _scroll540(AppLocalizations l) => l.whats_new_540_scroll;
+String _bubbles540(AppLocalizations l) => l.whats_new_540_bubbles;
+String _readAloud540(AppLocalizations l) => l.whats_new_540_read_aloud;
+String _questions540(AppLocalizations l) => l.whats_new_540_questions;
+String _render540(AppLocalizations l) => l.whats_new_540_render;
+String _look540(AppLocalizations l) => l.whats_new_540_look;
+String _tailnet540(AppLocalizations l) => l.whats_new_540_tailnet;
+String _car540(AppLocalizations l) => l.whats_new_540_car;
+String _groupTasks550(AppLocalizations l) => l.whats_new_550_group_tasks;
+String _tailscale551(AppLocalizations l) => l.whats_new_551_tailscale;
+String _firstRun552(AppLocalizations l) => l.whats_new_552_first_run;
+String _existing552(AppLocalizations l) => l.whats_new_552_existing;
+String _nous552(AppLocalizations l) => l.whats_new_552_nous;
+String _deleteTasks552(AppLocalizations l) => l.whats_new_552_delete_tasks;
+String _taskRefresh558(AppLocalizations l) => l.whats_new_558_task_refresh;
+String _polishHistory557(AppLocalizations l) => l.whats_new_557_polish_history;
+String _assistantLaunch557(AppLocalizations l) =>
+    l.whats_new_557_assistant_launch;
+String _groupsModels556(AppLocalizations l) => l.whats_new_556_groups_models;
+String _reliability555(AppLocalizations l) => l.whats_new_555_reliability;
+String _commands554(AppLocalizations l) => l.whats_new_554_commands;
+String _asksYou550(AppLocalizations l) => l.whats_new_550_asks_you;
+String _groupsProfiles550(AppLocalizations l) =>
+    l.whats_new_550_groups_profiles;
+String _localHermes550(AppLocalizations l) => l.whats_new_550_local_hermes;
+String _serverUpdateRetry541(AppLocalizations l) =>
+    l.whats_new_541_server_update_retry;
+const _desktop537 = {
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+};
+String _enterSends537(AppLocalizations l) => l.whats_new_537_enter_sends;
+String _sendButtonSpacing537(AppLocalizations l) =>
+    l.whats_new_537_send_button_spacing;
+String _contextMeterDefault536(AppLocalizations l) =>
+    l.whats_new_536_context_meter_default;
+String _statusChipsKeyboard536(AppLocalizations l) =>
+    l.whats_new_536_status_chips_keyboard;
+String _serverUpdateSsh536(AppLocalizations l) =>
+    l.whats_new_536_server_update_ssh;
+String _gatewayHtmlPreview535(AppLocalizations l) =>
+    l.whats_new_535_gateway_html_preview;
+String _statusBarCollapse535(AppLocalizations l) =>
+    l.whats_new_535_status_bar_collapse;
+String _customHeadersAuth535(AppLocalizations l) =>
+    l.whats_new_535_custom_headers_auth;
+String _freeModelsDeadline534(AppLocalizations l) =>
+    l.whats_new_534_free_models_deadline;
+String _videoCleanup534(AppLocalizations l) => l.whats_new_534_video_cleanup;
+String _guidedMaintenance533(AppLocalizations l) =>
+    l.whats_new_533_guided_maintenance;
+String _groupLabelsFiles533(AppLocalizations l) =>
+    l.whats_new_533_group_labels_files;
+String _kanbanBar532(AppLocalizations l) => l.whats_new_532_kanban_bar;
+String _groupActivity532(AppLocalizations l) => l.whats_new_532_group_activity;
+String _maintenance531(AppLocalizations l) => l.whats_new_531_maintenance;
+String _pickerPolish531(AppLocalizations l) => l.whats_new_531_picker_polish;
+String _managed531(AppLocalizations l) => l.whats_new_531_managed_server;
+String _bots531(AppLocalizations l) => l.whats_new_531_inline_bots;
+String _botLimits531(AppLocalizations l) => l.whats_new_531_bot_limits;
+String _sharing531(AppLocalizations l) => l.whats_new_531_shared_context;
+String _groups531(AppLocalizations l) => l.whats_new_531_group_feedback;
+String _discover531(AppLocalizations l) => l.whats_new_531_discover_feedback;
+String _htmlFiles531(AppLocalizations l) => l.whats_new_531_html_files;
+String _groupCompletion531(AppLocalizations l) =>
+    l.whats_new_531_group_completion;
+String _browserPrecision531(AppLocalizations l) =>
+    l.whats_new_531_browser_precision;
+String _rooms530(AppLocalizations l) => l.whats_new_530_rooms;
+String _browser530(AppLocalizations l) => l.whats_new_530_browser;
+String _discover530(AppLocalizations l) => l.whats_new_530_discover;
+String _workspace530(AppLocalizations l) => l.whats_new_530_workspace;
+String _voice530(AppLocalizations l) => l.whats_new_530_voice;
+String _models530(AppLocalizations l) => l.whats_new_530_models;
+String _tailnet530(AppLocalizations l) => l.whats_new_530_tailnet;
+
 String _questions524(AppLocalizations l) => l.whats_new_524_questions;
 String _mentions523(AppLocalizations l) => l.whats_new_523_mentions;
 String _fallbacks522(AppLocalizations l) => l.whats_new_522_fallbacks;
@@ -72,6 +157,105 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.5.8', [ReleaseNoteItem(_taskRefresh558)]),
+  ReleaseNote('5.5.7', [
+    ReleaseNoteItem(_polishHistory557),
+    ReleaseNoteItem(_assistantLaunch557, platforms: {TargetPlatform.android}),
+  ]),
+  ReleaseNote('5.5.6', [ReleaseNoteItem(_groupsModels556)]),
+  ReleaseNote('5.5.5', [ReleaseNoteItem(_reliability555)]),
+  ReleaseNote('5.5.4', [ReleaseNoteItem(_commands554)]),
+  ReleaseNote('5.5.3', [
+    ReleaseNoteItem(_firstRun552),
+    ReleaseNoteItem(_existing552),
+    ReleaseNoteItem(_nous552),
+    ReleaseNoteItem(_deleteTasks552),
+  ]),
+  ReleaseNote('5.5.1', [
+    ReleaseNoteItem(_tailscale551, platforms: {TargetPlatform.android}),
+  ]),
+  ReleaseNote('5.5.0', [
+    ReleaseNoteItem(_groupTasks550),
+    ReleaseNoteItem(_asksYou550),
+    ReleaseNoteItem(_groupsProfiles550),
+    // On-device Hermes is new here only on the phone and tablet builds.
+    ReleaseNoteItem(_localHermes550, platforms: {TargetPlatform.iOS}),
+  ]),
+  ReleaseNote('5.4.1', [ReleaseNoteItem(_serverUpdateRetry541)]),
+  ReleaseNote('5.4.0', [
+    ReleaseNoteItem(_toolbar540),
+    ReleaseNoteItem(_pushPreviews540),
+    ReleaseNoteItem(_scroll540),
+    ReleaseNoteItem(_bubbles540),
+    ReleaseNoteItem(_readAloud540),
+    ReleaseNoteItem(_questions540),
+    ReleaseNoteItem(_render540),
+    ReleaseNoteItem(_look540),
+    // Built-in Tailscale is only in the Android builds, like 5.3.0's note.
+    ReleaseNoteItem(_tailnet540, platforms: {TargetPlatform.android}),
+    ReleaseNoteItem(_car540, platforms: {TargetPlatform.android}),
+  ]),
+  ReleaseNote('5.3.10', [
+    ReleaseNoteItem(_sidebarShortcuts5310),
+    ReleaseNoteItem(_runWhenIdleSignIn5310),
+  ]),
+  ReleaseNote('5.3.9', [ReleaseNoteItem(_runWhenIdle539)]),
+  ReleaseNote('5.3.8', [ReleaseNoteItem(_quotaBooster538)]),
+  ReleaseNote('5.3.7', [
+    ReleaseNoteItem(_enterSends537, platforms: _desktop537),
+    ReleaseNoteItem(_sendButtonSpacing537, platforms: _desktop537),
+  ]),
+  ReleaseNote('5.3.6', [
+    ReleaseNoteItem(_contextMeterDefault536),
+    ReleaseNoteItem(_statusChipsKeyboard536),
+    ReleaseNoteItem(_serverUpdateSsh536),
+  ]),
+  ReleaseNote('5.3.5', [
+    ReleaseNoteItem(_gatewayHtmlPreview535),
+    ReleaseNoteItem(_statusBarCollapse535),
+    ReleaseNoteItem(_customHeadersAuth535),
+  ]),
+  ReleaseNote('5.3.4', [
+    ReleaseNoteItem(_freeModelsDeadline534),
+    ReleaseNoteItem(_videoCleanup534),
+  ]),
+  ReleaseNote('5.3.3', [
+    ReleaseNoteItem(_guidedMaintenance533),
+    ReleaseNoteItem(_groupLabelsFiles533),
+  ]),
+  ReleaseNote('5.3.2', [
+    ReleaseNoteItem(_kanbanBar532),
+    ReleaseNoteItem(_groupActivity532),
+  ]),
+  ReleaseNote('5.3.1', [
+    ReleaseNoteItem(_managed531),
+    ReleaseNoteItem(_bots531),
+    ReleaseNoteItem(_botLimits531),
+    ReleaseNoteItem(_sharing531),
+    ReleaseNoteItem(_groups531),
+    ReleaseNoteItem(_discover531),
+    ReleaseNoteItem(_htmlFiles531),
+    ReleaseNoteItem(_groupCompletion531),
+    ReleaseNoteItem(_browserPrecision531),
+    ReleaseNoteItem(_maintenance531),
+    ReleaseNoteItem(_pickerPolish531),
+    ReleaseNoteItem(_rooms530),
+    ReleaseNoteItem(_browser530),
+    ReleaseNoteItem(_discover530),
+    ReleaseNoteItem(_workspace530),
+    ReleaseNoteItem(_voice530),
+    ReleaseNoteItem(_models530),
+    ReleaseNoteItem(_tailnet530, platforms: {TargetPlatform.android}),
+  ]),
+  ReleaseNote('5.3.0', [
+    ReleaseNoteItem(_rooms530),
+    ReleaseNoteItem(_browser530),
+    ReleaseNoteItem(_discover530),
+    ReleaseNoteItem(_workspace530),
+    ReleaseNoteItem(_voice530),
+    ReleaseNoteItem(_models530),
+    ReleaseNoteItem(_tailnet530, platforms: {TargetPlatform.android}),
+  ]),
   ReleaseNote('5.2.4', [ReleaseNoteItem(_questions524)]),
   ReleaseNote('5.2.3', [ReleaseNoteItem(_mentions523)]),
   ReleaseNote('5.2.2', [

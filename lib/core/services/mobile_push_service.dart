@@ -13,6 +13,7 @@ import 'connection_manager.dart';
 import 'connection_mutation_barrier.dart';
 import 'mobile_push_api.dart';
 import 'notification_prefs.dart';
+import 'push_binding_key.dart';
 
 /// A verified event route, not a URL or approval. Recheck [isRouteCurrent] after
 /// any asynchronous session lookup, immediately before navigating.
@@ -25,6 +26,7 @@ class MobilePushRoute {
   );
   final SavedConnection connection;
   final String sessionId;
+  String? get roomId => authority['room_id'] as String?;
   final String eventId;
   final Map<String, dynamic> authority;
 }
@@ -81,12 +83,27 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
   String get sessionScope => _state['session_scope'] as String? ?? 'explicit';
   List<String> get sessionIds =>
       List<String>.from(_state['sessions'] as List? ?? []);
+  List<String> get groupRooms => enabled
+      ? List<String>.from(_state['group_rooms'] as List? ?? [])
+      : const [];
+  bool get groupIdle => enabled && _state['group_idle'] == true;
   bool get hasPendingTap => _tap != null;
   int get pendingRevocations => (_state['revocations'] as List? ?? []).length;
 
+  /// Whether the bound server advertised opt-in previews; null = not checked.
+  bool? serverPreviews;
+  // "installation:generation:value" last confirmed by the server.
+  String? _previewSync;
+  String? _previewCapsKey;
+  bool? _lastPreviewChoice;
+
   static DashboardClient _dashboard(SavedConnection c) =>
       DashboardClient.fromConnection(c);
-  static String binding(SavedConnection c) => sha256
+
+  /// Legacy local-only scope for existing draft journals. This value is never
+  /// put in a notification or approval payload; keeping it stable avoids
+  /// orphaning on-device drafts when the exported authority binding changes.
+  static String recoveryBinding(SavedConnection c) => sha256
       .convert(
         utf8.encode(
           jsonEncode({
@@ -99,6 +116,41 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
         ),
       )
       .toString();
+
+  /// What a push or approval binding commits to: the connection's
+  /// id and authority (origin, prefixes, routing, profile, sign-in shape and
+  /// client certificate) and its credentials, custom headers and deployment
+  /// token included. Cosmetic and unrelated
+  /// settings (the label, the reconnect preference) are left out, so editing
+  /// them keeps approvals; any credential or authority change revokes them.
+  @visibleForTesting
+  static Map<String, dynamic> bindingFields(SavedConnection c) => {
+    'v': 2,
+    ...(c.toMap()
+      ..remove('label')
+      ..remove('fleet_reconnect')),
+    'api_key': c.apiKey,
+    'dashboard_password': c.dashboardPassword,
+    if (c.clientCertificate != null)
+      'client_key_password': c.clientCertificate!.privateKeyPassword,
+    // Secure-store-only transport credentials: an operator header or a
+    // deployment token change is a credential change too.
+    if (c.customHeaders.isNotEmpty)
+      'custom_headers': [
+        for (final name in (c.customHeaders.keys.toList()..sort()))
+          [name, c.customHeaders[name]],
+      ],
+    if (c.deploymentToken != null) 'deployment_token': c.deploymentToken,
+  };
+
+  /// HMAC-SHA256 of [bindingFields] under the per-install [PushBindingKey]:
+  /// an exported binding no longer lets anyone test guesses of the
+  /// credentials offline, and a binding written before this keyed form (an
+  /// unkeyed SHA-256) never matches, so it fails closed.
+  static String binding(SavedConnection c) => Hmac(
+    sha256,
+    PushBindingKey.current,
+  ).convert(utf8.encode(jsonEncode(bindingFields(c)))).toString();
   SavedConnection? _connection(String id) =>
       _manager?.getConnections().where((c) => c.id == id).firstOrNull;
 
@@ -143,8 +195,19 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _preferencesChanged() {
-    unawaited(syncPreferences(notificationPrefs.value));
+    final prefs = notificationPrefs.value;
+    unawaited(syncPreferences(prefs));
+    final changed =
+        _lastPreviewChoice != null && _lastPreviewChoice != prefs.pushPreviews;
+    _lastPreviewChoice = prefs.pushPreviews;
+    // Tell the server promptly; native display already follows the switch.
+    if (changed && active) unawaited(refresh());
   }
+
+  static Map<String, dynamic> _previewArgs(NotificationPrefs prefs) => {
+    'previews': prefs.pushPreviews,
+    'lock_previews': prefs.pushLockScreen,
+  };
 
   /// Explicit parity hook for the app's current master/per-kind preferences.
   /// Await this when settings change so headless delivery uses the same policy.
@@ -152,10 +215,14 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
   /// that only suppresses local notifications.
   Future<void> syncPreferences(NotificationPrefs prefs) async {
     if (!supported || _closed) return;
+    _lastPreviewChoice ??= prefs.pushPreviews;
     try {
       await _call('preferences', {
+        ..._previewArgs(prefs),
         'master': prefs.enabled,
         'kinds': [
+          'group_message',
+          'group_idle',
           if (prefs.kindEnabled(HermesNotificationKind.turnDone)) 'turn_done',
           if (prefs.kindEnabled(HermesNotificationKind.turnError)) 'turn_error',
           if (prefs.kindEnabled(HermesNotificationKind.input)) ...[
@@ -219,8 +286,10 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
     SavedConnection connection,
     String distributor,
     List<String> ids,
-    String scope,
-  ) async {
+    String scope, {
+    List<String> rooms = const [],
+    bool idle = false,
+  }) async {
     if (!supported || _manager == null) {
       throw StateError(_strings.rel_svc_push_choose_android_connection);
     }
@@ -257,11 +326,17 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
       // owner. A subsequent BEGIN still invalidates this exact enable ticket.
       await _manager!.refreshMobilePushBinding(connection.id);
       if (!current()) return;
-      final caps = await MobilePushApi(
-        client,
-        localizations: _strings,
-      ).capabilities(authorized: scope == 'authorized');
+      final caps = await MobilePushApi(client, localizations: _strings)
+          .capabilities(
+            authorized: scope == 'authorized',
+            groups: rooms.isNotEmpty,
+          );
       if (!current()) return;
+      serverPreviews = MobilePushApi.supportsPreviews(caps);
+      for (final room in rooms) {
+        await MobilePushApi(client).groupAccess(room);
+        if (!current()) return;
+      }
       final permission =
           await _channel.invokeMethod<bool>('permission') == true;
       if (!current()) return;
@@ -281,9 +356,14 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
         'distributor': distributor,
         'sessions': ids,
         'session_scope': scope,
+        'group_rooms': rooms,
+        'group_idle': idle,
         'vapid': caps['vapid_public_key'],
+        ..._previewArgs(prefs),
         'master': prefs.enabled,
         'kinds': [
+          'group_message',
+          'group_idle',
           if (prefs.kindEnabled(HermesNotificationKind.turnDone)) 'turn_done',
           if (prefs.kindEnabled(HermesNotificationKind.turnError)) 'turn_error',
           if (prefs.kindEnabled(HermesNotificationKind.input)) ...[
@@ -321,6 +401,86 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
     if (current()) await refresh();
   }
 
+  /// New explicit consent goes through the original encrypted handshake. Never
+  /// widen a legacy session allowlist or mutate an active generation in place.
+  Future<void> configureGroups(
+    SavedConnection connection,
+    List<String> rooms, {
+    bool idle = false,
+  }) async {
+    if (rooms.length > 128 ||
+        rooms.toSet().length != rooms.length ||
+        rooms.any((id) => !MobilePushApi.validIdentifier(id, maxLength: 128)) ||
+        (idle && rooms.isEmpty)) {
+      throw const FormatException('Invalid room selection');
+    }
+    if (enabled && connectionId != connection.id) {
+      throw StateError('Different push account');
+    }
+    final startEpoch = _epoch;
+    final mutation = ConnectionMutationBarrier.capture(connection.id);
+    final fingerprint = binding(connection);
+    bool current() =>
+        !_closed &&
+        _epoch == startEpoch &&
+        ConnectionMutationBarrier.isCurrent(connection.id, mutation) &&
+        _connection(connection.id) != null &&
+        binding(_connection(connection.id)!) == fingerprint;
+    if (!current()) return;
+    final ids = sessionIds;
+    final distributor = _state['distributor'] as String? ?? 'automatic';
+    final scope = enabled ? sessionScope : 'authorized';
+    // Unsupported servers fail before revoking an existing ordinary binding.
+    final client = _clientFactory(connection);
+    try {
+      await MobilePushApi(client).capabilities(
+        authorized: scope == 'authorized',
+        groups: rooms.isNotEmpty,
+      );
+      if (!current()) return;
+      for (final room in rooms) {
+        await MobilePushApi(client).groupAccess(room);
+        if (!current()) return;
+      }
+    } finally {
+      client.close();
+    }
+    if (!current()) return;
+    if (enabled) {
+      await disable();
+      if (_closed ||
+          _epoch != startEpoch + 1 ||
+          !ConnectionMutationBarrier.isCurrent(connection.id, mutation) ||
+          _connection(connection.id) == null ||
+          binding(_connection(connection.id)!) != fingerprint) {
+        return;
+      }
+    }
+    await _enable(
+      connection,
+      distributor,
+      ids,
+      scope,
+      rooms: rooms,
+      idle: idle,
+    );
+  }
+
+  bool _validEventTarget(
+    Map<String, dynamic> event,
+    Map<String, dynamic> state,
+  ) {
+    if (event['kind'] == 'group_message' || event['kind'] == 'group_idle') {
+      final room = event['room_id'];
+      return event['session_id'] == null &&
+          MobilePushApi.validIdentifier(room, maxLength: 128) &&
+          (state['group_rooms'] as List? ?? []).contains(room) &&
+          (event['kind'] != 'group_idle' || state['group_idle'] == true);
+    }
+    return event['room_id'] == null &&
+        MobilePushApi.validIdentifier(event['session_id']);
+  }
+
   /// Invalidates in-flight Dart callbacks synchronously; native consent, queued
   /// hints and notifications are revoked before attempting authenticated DELETE.
   Future<void> disable() async {
@@ -328,6 +488,9 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
     _enablingConnection = null;
     _tap = null;
     events = [];
+    serverPreviews = null;
+    _previewSync = null;
+    _previewCapsKey = null;
     status = _strings.off;
     error = null;
     notifyListeners();
@@ -365,10 +528,11 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
       if (!await _refreshCredentialCache(connection.id) || !current()) {
         return null;
       }
-      await MobilePushApi(
+      final caps = await MobilePushApi(
         client,
         localizations: _strings,
       ).capabilities(authorized: true);
+      if (current()) serverPreviews = MobilePushApi.supportsPreviews(caps);
       return current()
           ? MobilePushAvailability._(
               _strings.rel_svc_push_status_off_api_ready,
@@ -639,6 +803,8 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
         }
         if (!await _current(state, epoch)) return;
         events = reconciled;
+        await _syncServerPreviews(api, state, epoch);
+        if (!await _current(state, epoch)) return;
         final rawTap = await _channel.invokeMapMethod<String, dynamic>(
           'takeTap',
         );
@@ -648,6 +814,44 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } finally {
       client.close();
+    }
+  }
+
+  /// Mirrors the device switch onto the active server generation. Failure is
+  /// not fatal: the phone still drops any text while previews are off here.
+  Future<void> _syncServerPreviews(
+    MobilePushApi api,
+    Map<String, dynamic> state,
+    int epoch,
+  ) async {
+    final wanted = notificationPrefs.value.pushPreviews;
+    final key = '${state['installation']}:${state['generation']}';
+    try {
+      // Read support once per generation, so Settings can offer the switch
+      // (or its update note) even while previews are still off.
+      if (_previewCapsKey != key) {
+        final caps = await api.capabilities(
+          authorized: MobilePushApi.sessionScope(state) == 'authorized',
+        );
+        if (!await _current(state, epoch)) return;
+        serverPreviews = MobilePushApi.supportsPreviews(caps);
+        _previewCapsKey = key;
+      }
+      if (serverPreviews != true || _previewSync == '$key:$wanted') return;
+      // A new server generation starts with previews off: nothing to undo.
+      if (!wanted && _previewSync?.startsWith('$key:') != true) {
+        _previewSync = '$key:false';
+        return;
+      }
+      await api.setPreviews(
+        state['installation'] as String,
+        state['generation'] as int,
+        wanted,
+      );
+      if (!await _current(state, epoch)) return;
+      _previewSync = '$key:$wanted';
+    } catch (_) {
+      /* retried on the next foreground reconciliation */
     }
   }
 
@@ -700,10 +904,13 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
         if (raw is! Map) continue;
         final event = Map<String, dynamic>.from(raw);
         if (!MobilePushApi.validIdentifier(event['event_id'], maxLength: 256) ||
-            !MobilePushApi.validIdentifier(event['session_id']) ||
-            (MobilePushApi.sessionScope(state) == 'explicit' &&
+            !_validEventTarget(event, state) ||
+            (event['room_id'] == null &&
+                MobilePushApi.sessionScope(state) == 'explicit' &&
                 !(state['sessions'] as List).contains(event['session_id'])) ||
             !const [
+              'group_message',
+              'group_idle',
               'turn_done',
               'turn_error',
               'input',
@@ -753,7 +960,7 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
     }
     return MobilePushRoute(
       connection,
-      event['session_id'] as String,
+      event['session_id'] as String? ?? '',
       event['event_id'] as String,
       {
         for (final key in [
@@ -766,6 +973,7 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
           'session_scope',
         ])
           key: state[key],
+        if (event['room_id'] != null) 'room_id': event['room_id'],
         'route_kind': event['kind'],
         'route_expires_at': event['expires_at'],
       },
@@ -773,6 +981,8 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool _kindEnabled(Object? kind) => switch (kind) {
+    'group_message' => groupRooms.isNotEmpty,
+    'group_idle' => groupRooms.isNotEmpty && groupIdle,
     'turn_done' => notificationPrefs.value.kindEnabled(
       HermesNotificationKind.turnDone,
     ),
@@ -786,6 +996,25 @@ class MobilePushService extends ChangeNotifier with WidgetsBindingObserver {
   };
   Future<bool> isRouteCurrent(MobilePushRoute route) async {
     final current = await _current(route.authority, _epoch);
+    if (current && route.roomId != null) {
+      final client = _clientFactory(route.connection);
+      final epoch = _epoch;
+      try {
+        final fresh = await _events(MobilePushApi(client), _state, epoch);
+        if (!fresh.any(
+              (event) =>
+                  event['event_id'] == route.eventId &&
+                  event['room_id'] == route.roomId,
+            ) ||
+            !await _current(route.authority, epoch)) {
+          return false;
+        }
+      } catch (_) {
+        return false;
+      } finally {
+        client.close();
+      }
+    }
     return current &&
         notificationPrefs.value.enabled &&
         _kindEnabled(route.authority['route_kind']) &&

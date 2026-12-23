@@ -74,6 +74,10 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
             <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="com.hermesagent.hermes_android.action.QUICK_CHAT" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
@@ -187,6 +191,10 @@
                 <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
             </intent-filter>
         </service>
+        <service
+            android:name=".FreeModelsMonitorJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
         <!-- Holds the process at foreground priority while backgrounded so
              the gateway WebSocket heartbeat keeps running (see
              ConnectionKeepAliveService.kt). Started from Dart only while an
@@ -275,5 +283,8 @@
         <intent>
             <data android:scheme="http" />
         </intent>
+        <!-- Android Auto projection state (androidx.car.app CarConnection's
+             provider), read only to decide car conversation notifications. -->
+        <provider android:authorities="androidx.car.app.connection" />
     </queries>
 </manifest>

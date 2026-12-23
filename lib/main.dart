@@ -33,6 +33,7 @@ import 'core/desktop/desktop_integration.dart';
 import 'core/desktop/desktop_os.dart';
 import 'core/desktop/quick_entry.dart' show quickEntryMarker;
 import 'core/desktop/quick_entry_window.dart';
+import 'core/free_models/free_models_monitor_service.dart' as free_models_bg;
 import 'core/services/android_user_ca_store.dart';
 import 'core/services/tailnet_runtime.dart';
 import 'core/l10n/l10n.dart';
@@ -44,26 +45,39 @@ import 'core/services/completion_cue_player.dart';
 import 'core/services/gateway_fleet.dart';
 import 'core/services/hands_free_route_observer.dart';
 import 'core/services/locale_preference.dart';
+import 'core/services/verbose_mode_preference.dart';
 import 'core/services/connector_push.dart';
+import 'core/screens/bots_screen.dart' show openBotRoom;
+import 'core/services/remote_workspace.dart';
+import 'core/services/prompt_cache_ui_preference.dart';
+import 'core/services/push_binding_key.dart';
 import 'core/services/retired_preferences.dart';
 import 'core/services/server_profile_switcher.dart';
 import 'core/services/text_size_preference.dart';
 import 'core/services/theme_preference.dart';
 import 'core/services/turn_notification_service.dart';
 import 'core/theme/hermes_theme.dart';
+import 'core/utils/adaptive_layout.dart';
 import 'core/whats_new/whats_new_gate.dart';
 import 'core/widgets/desktop_shortcuts.dart';
 import 'core/widgets/hermes_system_ui.dart';
-
+import 'core/widgets/keyboard_room.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-
 import 'core/workspace/popout_bootstrap.dart';
 import 'core/workspace/popout_protocol.dart';
 import 'nextgen/data/nextgen_gateway.dart';
+import 'nextgen/icon_scale.dart';
 import 'nextgen/nextgen_home.dart';
 import 'nextgen/nextgen_l10n.dart';
 import 'nextgen/nextgen_preferences.dart';
 import 'nextgen/theme/nextgen_theme.dart';
+import 'nextgen/theme/system_accent.dart';
+
+/// Headless mobile background entrypoint for Android JobScheduler and iOS
+/// BGAppRefreshTask.
+@pragma('vm:entry-point')
+Future<void> freeModelsBackgroundMain() =>
+    free_models_bg.freeModelsBackgroundMain();
 
 void main([List<String> args = const []]) {
   if (args.contains(agentBubblesMarker)) {
@@ -72,16 +86,24 @@ void main([List<String> args = const []]) {
   }
   WidgetsFlutterBinding.ensureInitialized();
   CompletionCuePlayer.instance.useDeviceAudio();
+  // Child windows read saved connections too: load the push binding key
+  // first so their bindings match the main window's.
+  void child(void Function() run) =>
+      unawaited(PushBindingKey.ensure().whenComplete(run));
   if (args.contains(workspacePopoutMarker)) {
-    runWorkspacePopoutChild(args);
+    child(() => runWorkspacePopoutChild(args));
     return;
   }
   if (args.contains(petWindowMarker)) {
-    unawaited(runPetCompanionChild());
+    child(() => unawaited(runPetCompanionChild()));
     return;
   }
   if (args.contains(quickEntryMarker)) {
-    runQuickEntryChild(args);
+    child(() => runQuickEntryChild(args));
+    return;
+  }
+  if (args.contains(agentBubblesMarker)) {
+    child(() => runAgentBubblesChild(args));
     return;
   }
   // Remove any private key left behind by a cancelled connection import.
@@ -145,12 +167,18 @@ class _StartupAppState extends State<StartupApp> {
           prefs,
         ).catchError((Object _) {});
         NextGenPreferences.load(prefs);
+        NgSystemAccent.instance.start();
+        VerboseModePreferenceStore.read(prefs);
+        loadEnterKeyPreference(prefs);
 
         if (defaultTargetPlatform == TargetPlatform.windows) {
           await NotificationPrefsStore.load();
         }
         unawaited(clearRetiredPreferences(prefs));
         try {
+          // Before any saved connection is used: push, approval and recovery
+          // bindings are keyed by it.
+          await PushBindingKey.ensure();
           await HermesSignInVault.instance.load().catchError((Object _) {});
           final manager = await _createConnectionManager(prefs);
           connManager = manager;
@@ -511,6 +539,7 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       unawaited(HandsFreePreferenceStore.load());
       unawaited(AutoSpeakRepliesStore.load());
       unawaited(BargeInPreferenceStore.load());
+      unawaited(PromptCacheUiPreferenceStore.load());
       _restoreNormalSessions();
       unawaited(
         _mobilePush.initialize(widget.connManager).catchError((Object _) {}),
@@ -1009,6 +1038,10 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
         if (!mounted || _closingTurnOwner) return;
         if (generation != _notificationGeneration) continue;
         if (route == null) continue;
+        if (route.roomId != null) {
+          await _openNotificationGroup(route, generation);
+          continue;
+        }
         await _openNotificationSession(
           route.connection,
           route.sessionId,
@@ -1022,6 +1055,58 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
       if (_pushDirty && mounted && !_closingTurnOwner && !_background) {
         _onMobilePushChanged();
       }
+    }
+  }
+
+  Future<void> _openNotificationGroup(
+    MobilePushRoute route,
+    int generation,
+  ) async {
+    final connection = route.connection;
+    bool current() =>
+        mounted &&
+        !_closingTurnOwner &&
+        !_background &&
+        generation == _notificationGeneration &&
+        _connectionIsCurrent(connection) &&
+        !ConnectionMutationBarrier.isPending(connection.id);
+    if (!current() || !await _mobilePush.isRouteCurrent(route) || !current()) {
+      return;
+    }
+    final gateway = NextGenGateway(connection);
+    final pane = gateway.workspace.pane();
+    var handedOff = false;
+    try {
+      final target = await pane.bind(gateway.workspace.route());
+      if (!current() ||
+          !await _mobilePush.isRouteCurrent(route) ||
+          !current()) {
+        return;
+      }
+      final state = await target.roomState(route.roomId!);
+      if (!current() ||
+          state.room.roomId != route.roomId ||
+          !await _mobilePush.isRouteCurrent(route) ||
+          !current()) {
+        return;
+      }
+      final context = _navigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+      final opened = openBotRoom(
+        context: context,
+        owner: gateway.workspace,
+        route: gateway.workspace.route(),
+        connection: connection,
+        room: state.room,
+      );
+      handedOff = true;
+      unawaited(opened.whenComplete(gateway.dispose));
+    } catch (_) {
+      // An unsupported, inaccessible or revoked room never falls back to a
+      // private member's chat or a room-shaped session identifier.
+    } finally {
+      pane.close();
+      if (!handedOff) gateway.dispose();
     }
   }
 
@@ -1105,7 +1190,8 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
 
   void _handleNotificationResponse(NotificationResponse response) {
     if (!mounted || _closingTurnOwner) return;
-    if (response is WindowsToastResponse) {
+    if (response is WindowsToastResponse &&
+        !response.target.isFreeModelsRoute) {
       final target = response.target;
       final connection = target.resolve(_connectionById(target.connectionId));
       if (connection == null) return;
@@ -1194,6 +1280,19 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
           _closingTurnOwner ||
           ConnectionMutationBarrier.isPending(connection.id) ||
           !_connectionIsCurrent(connection)) {
+        return;
+      }
+      if (route.isFreeModelsRoute) {
+        routeFreeModelsNotificationToNextGen(
+          connectionId: connection.id,
+          profile: connection.gatewayProfile,
+          hasProfile: route.hasOriginProfile || route.hasProvenance,
+          accountBinding: route.approvalAccount,
+          originMutation: route.approvalMutation,
+          provider: route.freeModelsProvider,
+          modelId: route.freeModelsModelId,
+          filter: route.freeModelsFilter,
+        );
         return;
       }
       if (!routeNotificationToNextGen(
@@ -1327,12 +1426,18 @@ class HermesAppState extends State<HermesApp> with WidgetsBindingObserver {
               data: systemMediaQuery.copyWith(
                 textScaler: preference.applyTo(systemMediaQuery.textScaler),
               ),
-              child: FleetScope(
-                fleet: _fleet,
-                child: DesktopShortcuts(
-                  store: _shortcutsStore,
-                  child: ServiceStringsScope(
-                    child: NgLocalizationScope(child: child!),
+              child: KeyboardInsetGuard(
+                child: FleetScope(
+                  fleet: _fleet,
+                  child: ExpandedWindowSideInsets(
+                    child: DesktopShortcuts(
+                      store: _shortcutsStore,
+                      child: ServiceStringsScope(
+                        child: NgLocalizationScope(
+                          child: NgIconScaleScope(child: child!),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

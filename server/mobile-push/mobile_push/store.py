@@ -12,6 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
+from . import preview as previews
 from .config import Policy, Rejected, identifier
 from .scope import SessionScope
 
@@ -77,6 +78,19 @@ class Store:
                     "ALTER TABLE registrations ADD COLUMN registration_revision "
                     "INTEGER NOT NULL DEFAULT 0"
                 )
+            # previews: explicit per-generation opt-in; every new generation starts at 0.
+            for name, declaration in (
+                ("groups_json", "TEXT NOT NULL DEFAULT '{}'"),
+                ("previews", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE registrations ADD COLUMN {name} {declaration}")
+            event_columns = {row["name"] for row in db.execute("PRAGMA table_info(events)")}
+            for name in ("room_id", "source_event_id", "group_acl"):
+                if name not in event_columns:
+                    db.execute(f"ALTER TABLE events ADD COLUMN {name} TEXT")
+            if "source_seq" not in event_columns:
+                db.execute("ALTER TABLE events ADD COLUMN source_seq INTEGER")
             legacy = db.execute(
                 "SELECT * FROM registrations WHERE registration_revision=0 "
                 "AND status IN ('pending','active')"
@@ -192,6 +206,10 @@ class Store:
                 values,
             )
             db.execute(
+                "UPDATE registrations SET groups_json=? WHERE installation=?",
+                (json.dumps(body.get("groups", {})), installation),
+            )
+            db.execute(
                 "INSERT OR IGNORE INTO registration_nonces VALUES(?,?)",
                 (installation, self.nonce_hash(body["registration_nonce"])),
             )
@@ -221,7 +239,9 @@ class Store:
             "registration_revision": revision,
         }
 
-    def confirm(self, principal, installation, generation, challenge, policy, durable=None):
+    def confirm(
+        self, principal, installation, generation, challenge, policy, durable=None, profile=None
+    ):
         with self.transaction() as db:
             row = db.execute(
                 "SELECT * FROM registrations WHERE installation=?", (installation,)
@@ -240,6 +260,20 @@ class Store:
                 principal, policy, durable or (lambda sid: False)
             ):
                 raise Rejected(403, "Session scope is no longer authorised or durable")
+            if profile and json.loads(row["groups_json"]):
+                from .groups import PublicGroups, _acl
+
+                groups = json.loads(row["groups_json"])
+                cursors = {}
+                for room in groups["rooms"]:
+                    if not policy.room_allowed(principal, room):
+                        raise Rejected(403, "Room grant revoked")
+                    cursors[room] = PublicGroups(profile.home).read(room, limit=1)["latest_seq"]
+                groups.update(cursors=cursors, acl=_acl(policy, principal))
+                db.execute(
+                    "UPDATE registrations SET groups_json=? WHERE installation=?",
+                    (json.dumps(groups), installation),
+                )
             db.execute(
                 "UPDATE registrations SET status='active',challenge_hash='' WHERE installation=?",
                 (installation,),
@@ -251,7 +285,7 @@ class Store:
     def revoke_in(db, row):
         db.execute(
             "UPDATE registrations SET generation=generation+1,status='revoked',"
-            "challenge_hash='',endpoint='',keys_json='{}' WHERE installation=?",
+            "challenge_hash='',endpoint='',keys_json='{}',previews=0 WHERE installation=?",
             (row["installation"],),
         )
         db.execute("DELETE FROM outbox WHERE installation=?", (row["installation"],))
@@ -411,6 +445,10 @@ class Store:
                     request_id,
                 )
                 extra = {}
+                text = event.get("preview")
+                if kind in previews.KINDS and isinstance(text, str) and row["previews"]:
+                    # Only for an installation that opted in at this exact generation.
+                    extra["preview"] = text
                 if kind == "input_resolved" and request_id:
                     # Name the attention hint this answers (only its opaque event id),
                     # so the phone can take that notification down: the question may
@@ -422,11 +460,58 @@ class Store:
                     ).fetchone()
                     if asked:
                         extra["resolves"] = asked[0]
-                hint = self.hint(
-                    event_id, kind, row["generation"], row["nonce"], expires, **extra
-                )
+                hint = self.hint(event_id, kind, row["generation"], row["nonce"], expires, **extra)
                 self._queue(db, row["installation"], row["generation"], event_id, hint, now)
             self._prune(db, policy, now)
+
+    def any_previews(self) -> bool:
+        with self.connection() as db:
+            return (
+                db.execute(
+                    "SELECT 1 FROM registrations WHERE status='active' AND previews=1 LIMIT 1"
+                ).fetchone()
+                is not None
+            )
+
+    def wants_previews(self, targets) -> bool:
+        """Whether any captured target generation currently has previews enabled."""
+        if not targets:
+            return False
+        with self.connection() as db:
+            return any(
+                db.execute(
+                    "SELECT 1 FROM registrations WHERE installation=? AND generation=? "
+                    "AND status='active' AND previews=1",
+                    (installation, generation),
+                ).fetchone()
+                for installation, generation in targets.items()
+            )
+
+    def set_previews(self, principal, installation, generation, enabled):
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT * FROM registrations WHERE installation=?", (installation,)
+            ).fetchone()
+            self.owner(row, principal)
+            if row["status"] != "active" or row["generation"] != generation:
+                raise Rejected(409, "Registration is not active at this generation")
+            db.execute(
+                "UPDATE registrations SET previews=? WHERE installation=?",
+                (int(enabled), installation),
+            )
+            if not enabled:
+                # Opt-out also strips text from hints that are queued but not yet sent.
+                for job in db.execute(
+                    "SELECT id,payload FROM outbox WHERE installation=? AND done=0",
+                    (installation,),
+                ).fetchall():
+                    hint = json.loads(job["payload"])
+                    if hint.pop("preview", None) is not None:
+                        db.execute(
+                            "UPDATE outbox SET payload=? WHERE id=?",
+                            (json.dumps(hint, separators=(",", ":")), job["id"]),
+                        )
+        return {"generation": generation, "previews": bool(enabled)}
 
     @staticmethod
     def _cancel_attention(db, sid, request_id=None):
@@ -453,7 +538,17 @@ class Store:
             (policy.max_events,),
         )
 
-    def events(self, principal, after, limit, policy, durable, installation=None, generation=None):
+    def events(
+        self,
+        principal,
+        after,
+        limit,
+        policy,
+        durable,
+        installation=None,
+        generation=None,
+        profile=None,
+    ):
         bound = installation is not None or generation is not None
         if bound and (
             not identifier(installation)
@@ -490,7 +585,24 @@ class Store:
         visible = []
         cursor = after
         for row in rows:
-            if scope is not None:
+            if row["room_id"]:
+                from .groups import permitted_group
+
+                permitted = bool(
+                    bound and profile and permitted_group(registration, row, policy, profile)
+                )
+                if permitted:
+                    # An event for another generation/installation is never
+                    # historical authority after new consent or a later grant.
+                    with self.connection() as db:
+                        permitted = (
+                            db.execute(
+                                "SELECT 1 FROM outbox WHERE event_id=? AND installation=? AND generation=?",
+                                (row["event_id"], installation, generation),
+                            ).fetchone()
+                            is not None
+                        )
+            elif scope is not None:
                 permitted = (
                     row["kind"] in kinds
                     and scope.allows(principal, row["session_id"], policy)
@@ -510,7 +622,7 @@ class Store:
             event = {
                 key: row[key] for key in ("cursor", "event_id", "kind", "created_at", "expires_at")
             }
-            for key in ("session_id", "turn_id", "request_id"):
+            for key in ("session_id", "turn_id", "request_id", "room_id", "source_event_id"):
                 if row[key]:
                     event[key] = row[key]
             if row["installation"]:
@@ -526,10 +638,14 @@ class Store:
                 "UPDATE outbox SET done=1,payload='' WHERE attempts>=? AND lease_until<=?",
                 (policy.max_attempts, now),
             )
+            # One send in flight per installation: with sends outside the write lock, two
+            # workers (gateway and dashboard) must not reorder one phone's hints.
             row = db.execute(
                 "SELECT * FROM outbox WHERE done=0 AND next_at<=? AND lease_until<=? AND attempts<? "
+                "AND installation NOT IN (SELECT installation FROM outbox "
+                "WHERE done=0 AND lease_until>?) "
                 "ORDER BY id LIMIT 1",
-                (now, now, policy.max_attempts),
+                (now, now, policy.max_attempts, now),
             ).fetchone()
             if not row:
                 return None

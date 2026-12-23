@@ -136,6 +136,21 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// First setup may claim an idle node but must never displace a saved owner.
+  Future<TailnetNodeStatus> startProvisional(SavedConnection connection) async {
+    final service = _service;
+    if (!_available ||
+        service == null ||
+        _background ||
+        !TailnetNodeService.isIsolatedOwner(connection.id) ||
+        unsupportedReason(connection) != null) {
+      throw StateError('Embedded Tailscale is unavailable for setup');
+    }
+    final result = await service.start(connection);
+    notifyListeners();
+    return result;
+  }
+
   Future<TailnetNodeStatus> start(SavedConnection connection) async {
     if (!connection.tailnetEnabled) {
       return const TailnetNodeStatus(state: 'disabled');
@@ -143,7 +158,7 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     final reason = unsupportedReason(connection);
     if (reason != null) throw StateError(reason);
     final service = _service;
-    if (!_available || service == null || _background) {
+    if (!_available || service == null) {
       throw StateError('Embedded Tailscale native support is unavailable');
     }
     if (service.activeConnectionId != null &&
@@ -200,6 +215,10 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// The node is not stopped in the background: a reply still streaming when
+  /// the user switches apps (protected by the keep-alive service) must keep
+  /// its connection. Only a first-time setup is refused while backgrounded.
+  /// On return, a node that Android froze or killed is restarted.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -207,7 +226,7 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
       _lifecycleTail = _lifecycleTail
           .then((_) async {
             final service = _service;
-            if (service != null) await service.resumeFromBackground();
+            if (service != null) await service.recoverAfterResume();
             notifyListeners();
           })
           .catchError((Object _) {});
@@ -215,13 +234,6 @@ final class TailnetRuntime extends ChangeNotifier with WidgetsBindingObserver {
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       _background = true;
-      _lifecycleTail = _lifecycleTail
-          .then((_) async {
-            final service = _service;
-            if (service != null) await service.suspendForBackground();
-            notifyListeners();
-          })
-          .catchError((Object _) {});
     }
   }
 }

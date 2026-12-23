@@ -16,6 +16,8 @@ enum HermesNotificationKind {
   backgroundDone,
   credits,
   plugin,
+  newFreeModels,
+  assignedFreeModelUnavailable,
 }
 
 enum WindowsCompletionSound { system, mail, reminder, silent }
@@ -26,6 +28,9 @@ enum WindowsCompletionSound { system, mail, reminder, silent }
 @immutable
 class NotificationPrefs {
   final bool enabled;
+
+  /// Device-local enrolment generation; off/on cycles invalidate old polls.
+  final int freeModelsRevision;
   final Map<HermesNotificationKind, bool> kinds;
 
   final WindowsCompletionSound completionSound;
@@ -34,12 +39,26 @@ class NotificationPrefs {
   /// Silences the completion sound Ares plays in the app while it is in
   /// front (Desktop's "Mute interface sounds"). Notifications keep theirs.
   final bool muteAppSounds;
+
+  /// Server push may show the start of a reply (docs/push-previews.md).
+  /// On by default. Off: notifications say only that there is new activity.
+  final bool pushPreviews;
+
+  /// Lets [pushPreviews] text show on the lock screen; see [pushLockScreen].
+  final bool pushPreviewsLockScreen;
+
+  /// The lock-screen opt-in only counts while previews themselves are on.
+  bool get pushLockScreen => pushPreviews && pushPreviewsLockScreen;
+
   const NotificationPrefs({
     required this.enabled,
     required this.kinds,
+    this.freeModelsRevision = 0,
     this.completionSound = WindowsCompletionSound.system,
     this.shareWindowActivity = false,
     this.muteAppSounds = false,
+    this.pushPreviews = true,
+    this.pushPreviewsLockScreen = false,
   });
 
   static const defaults = NotificationPrefs(
@@ -52,6 +71,8 @@ class NotificationPrefs {
       HermesNotificationKind.backgroundDone: true,
       HermesNotificationKind.credits: true,
       HermesNotificationKind.plugin: true,
+      HermesNotificationKind.newFreeModels: false,
+      HermesNotificationKind.assignedFreeModelUnavailable: false,
     },
   );
 
@@ -66,6 +87,8 @@ class NotificationPrefs {
     WindowsCompletionSound? completionSound,
     bool? shareWindowActivity,
     bool? muteAppSounds,
+    bool? pushPreviews,
+    bool? pushPreviewsLockScreen,
   }) {
     final nextKinds = Map<HermesNotificationKind, bool>.from(kinds);
     if (kind != null && kindValue != null) {
@@ -73,10 +96,24 @@ class NotificationPrefs {
     }
     return NotificationPrefs(
       enabled: enabled ?? this.enabled,
+      freeModelsRevision:
+          freeModelsRevision +
+          ((enabled != null && enabled != this.enabled) ||
+                  ((kind == HermesNotificationKind.newFreeModels ||
+                          kind ==
+                              HermesNotificationKind
+                                  .assignedFreeModelUnavailable) &&
+                      kindValue != null &&
+                      kinds[kind] != kindValue)
+              ? 1
+              : 0),
       kinds: nextKinds,
       completionSound: completionSound ?? this.completionSound,
       shareWindowActivity: shareWindowActivity ?? this.shareWindowActivity,
       muteAppSounds: muteAppSounds ?? this.muteAppSounds,
+      pushPreviews: pushPreviews ?? this.pushPreviews,
+      pushPreviewsLockScreen:
+          pushPreviewsLockScreen ?? this.pushPreviewsLockScreen,
     );
   }
 
@@ -93,9 +130,16 @@ class NotificationPrefs {
     }
     return NotificationPrefs(
       enabled: json['enabled'] is bool ? json['enabled'] as bool : true,
+      freeModelsRevision:
+          json['freeModelsRevision'] is int &&
+              (json['freeModelsRevision'] as int) >= 0
+          ? json['freeModelsRevision'] as int
+          : 0,
       kinds: kinds,
       shareWindowActivity: json['shareWindowActivity'] == true,
       muteAppSounds: json['muteAppSounds'] == true,
+      pushPreviews: json['pushPreviews'] != false,
+      pushPreviewsLockScreen: json['pushPreviewsLockScreen'] == true,
       completionSound:
           WindowsCompletionSound.values
               .where((s) => s.name == json['windowsSound'])
@@ -106,8 +150,12 @@ class NotificationPrefs {
 
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
+    if (freeModelsRevision != 0) 'freeModelsRevision': freeModelsRevision,
     if (shareWindowActivity) 'shareWindowActivity': true,
     if (muteAppSounds) 'muteAppSounds': true,
+    // Native push code reads these two keys headlessly from this same JSON.
+    if (!pushPreviews) 'pushPreviews': false,
+    if (pushPreviewsLockScreen) 'pushPreviewsLockScreen': true,
     if (completionSound != WindowsCompletionSound.system)
       'windowsSound': completionSound.name,
     'kinds': {for (final entry in kinds.entries) entry.key.name: entry.value},
@@ -156,6 +204,20 @@ abstract final class NotificationPrefsStore {
     await _persist(next);
   }
 
+  static Future<void> setPushPreviews(bool value) async {
+    final next = notificationPrefs.value.copyWith(pushPreviews: value);
+    notificationPrefs.value = next;
+    await _persist(next);
+  }
+
+  static Future<void> setPushPreviewsLockScreen(bool value) async {
+    final next = notificationPrefs.value.copyWith(
+      pushPreviewsLockScreen: value,
+    );
+    notificationPrefs.value = next;
+    await _persist(next);
+  }
+
   static Future<void> setMuteAppSounds(bool value) async {
     final next = notificationPrefs.value.copyWith(muteAppSounds: value);
     notificationPrefs.value = next;
@@ -174,7 +236,24 @@ abstract final class NotificationPrefsStore {
     await _persist(next);
   }
 
-  static Future<void> _persist(NotificationPrefs prefs) async {
+  static Future<void>? _pendingWrite;
+
+  /// Readers which reload the shared cache must not race a synchronous
+  /// preference listener with the durable write that immediately follows it.
+  static Future<void> settlePendingWrites() async {
+    await Future<void>.delayed(Duration.zero);
+    await _pendingWrite;
+  }
+
+  static Future<void> _persist(NotificationPrefs prefs) {
+    final run = _write(prefs);
+    _pendingWrite = run;
+    return run.whenComplete(() {
+      if (identical(_pendingWrite, run)) _pendingWrite = null;
+    });
+  }
+
+  static Future<void> _write(NotificationPrefs prefs) async {
     try {
       final store = await SharedPreferences.getInstance();
       await store.setString(storageKey, jsonEncode(prefs.toJson()));

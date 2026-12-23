@@ -157,20 +157,34 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each
 
 ## Current release
 
-**5.0.5** (base build **5005**) is the target release in preparation for Android, iOS, iPadOS, macOS and Windows. 5.0.5 adds an always-on live context meter near the composer in Classic and NextGen—showing live context-window usage as a percentage with theme-aware colour bands, tap-to-open category breakdown and bounded observational polling—and updates the optional mobile-push server companion (installed separately on your Hermes host) for older supported FastAPI versions and quiet SQLite contention handling. 5.0.4 lets you switch logged-in Hermes server profiles directly in Classic and NextGen via a **Server profile** picker from one connection and login on Dashboard-backed single-login hosts that list profiles, isolating per-profile drafts, pins, projects, unread state and turn recovery while preserving running turns and notification origins. 5.0.3 keeps dictated text when speech recognition ends and offers Continue so you can add more before sending. 5.0.2 keeps unsent text as a draft, including in a new chat. 5.0.1 added a What's new screen after each update and fixed the left-edge back swipe on Android. The 5.0 line adds the parallel workspace, terminals and the Hermes CLI, the gateway fleet, remote profiles, Bots and Kanban, GPT-Live voice, session history and rewind, Model picker settings and native Windows notifications. Linux is planned for a later release.
+**5.5.8** (base build **6070**) supersedes published `v5.5.7+6069` (published on GitHub, with Play and Apple in review) and private full-runtime ARM64 build `60695`, adding the reviewed room task-refresh recovery fixes, Gradle generated-notice lint ordering and the latest integrated `main` fixes. Store availability can lag the [GitHub release](https://github.com/rusty4444/ares/releases); upgrading the app does not activate a live server update or automatically repair historical tasks.
 
-The stores are the easiest way to install and update. Once `v5.0.5` is published, its GitHub release carries direct downloads (until then, the latest published stable release is [5.0.4](https://github.com/rusty4444/ares/releases/tag/v5.0.4)):
+- **Room task refresh and reconnect recovery:** room task boards, task lists and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. No server update or historical task repair ships automatically.
+- **GenUI charts and sortable tables:** structured board views add interactive pie, donut, bar and line charts alongside header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes:** keeps held reply lines pinned while the keyboard closes, and permits private-network IPv4 origins with strict IPv4 parsing for host terminal origins.
+- **Build and toolchain updates:** integrates the Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future safety in `try` blocks, the Android `org.json:json` update and Gradle generated-notice lint ordering.
+- **Also retained from 5.5.7 and earlier:** responsive group history with receipt-confirmed sends, custom model IDs in both picker styles, collapsed tool batches, cautious LCM summary cards, Clarify short-phone layout polish, Android-only `ACTION_ASSIST` launch shortcut, project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration.
+- **Server note:** upgrading Ares does not update a live Hermes server or repair historical tasks automatically. The existing-server maintenance updater requires a recognised launcher and compatible pinned checkout; it can refuse newer process-manager setups. The optional fresh-server installer (`ares-shared-context-v1.0.1`) stages a separate owned server and asks separately before activation.
 
-| Download | For | Notes |
-| --- | --- | --- |
-| [ARM64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-arm64-v8a-release.apk) | Most Android phones and tablets | Version code `50052` |
-| [ARMv7 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-armeabi-v7a-release.apk) | Older 32-bit Android devices | Version code `50051` |
-| [x86_64 APK](https://github.com/rusty4444/ares/releases/download/v5.0.5/app-x86_64-release.apk) | x86_64 Android devices and emulators | Version code `50053` |
-| [Windows installer](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-windows-x64-setup.exe) | Windows 10 (1809) or 11, x64 | Installs for the current user, no admin rights. Unsigned, so SmartScreen asks before it runs. Same files as the Store build. |
-| [macOS DMG](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-macOS.dmg) | macOS 13.0 or later, Apple silicon | Signed with Developer ID and notarised by Apple. |
-| [iOS IPA](https://github.com/rusty4444/ares/releases/download/v5.0.5/Ares-5.0.5-iOS-unsigned.ipa) | iPhone and iPad, iOS 15.0 or later | Unsigned, for sideloading with AltStore or Sideloadly, which sign it with your own Apple ID. Most people should use the App Store. |
+Reserved codes: remote splits `60701`/`60702`/`60703`, private full-runtime
+ARM64 **60704**, Play phone **60709**, Automotive `1000006070` (build only),
+Apple build chosen later by the release owner, and Windows `5.5.8.0`. Every new
+split, private full-runtime and Play code exceeds the previous private full
+ARM64 code `60695`, published `5.5.7` (`6069*`), privately installed `5.5.6`
+(`60684` / `6068*`) and published `5.5.5` (`6066*`). Never ship an unsplit APK
+with installed code `6070`.
+See [5.5.8 release notes](docs/releases/5.5.8.md).
 
-[Release and checksums](https://github.com/rusty4444/ares/releases/tag/v5.0.5) · [5.0.5 release notes](docs/releases/5.0.5.md) · [Full changelog](CHANGELOG.md)
+Preparation is not publication. Use the stores above or the
+[published releases page](https://github.com/rusty4444/ares/releases) for files
+that actually exist.
+
+The earlier private 5.3.1 recut added the [optional separate Ares-managed server installer](docs/managed-server-installer.md)
+from shared bot setup and Host operations. It uses verified SSH, pinned full source,
+separate install/start consent and authenticated native readbacks. Existing servers,
+provider credentials and history are not migrated or upgraded. V1 is loopback-only,
+with no automatic connection, in-place update, public listener or service registration.
+Server artefacts are published separately from client delivery by the parent.
 
 The Android package `com.hermesagent.hermes_android` and its signing key are unchanged since Hermes Android, so every update installs over the existing app. Do not uninstall or clear app data first.
 
@@ -188,6 +202,105 @@ Debug builds use the separate `com.hermesagent.hermes_android.dev` package and A
 Ares does not check for updates and cannot install them. Update through the store you installed it from (Google Play, F-Droid, the App Store or the Microsoft Store), or download the new file for your device from the [GitHub releases page](https://github.com/rusty4444/ares/releases) and install it over the existing app. Builds up to 4.0.17 not installed from Google Play checked GitHub Releases on launch; later versions have no update check, no installer and no Android permission to install packages. A GitHub APK installs over an existing copy only when that copy also came from GitHub releases: other channels may sign with a different key.
 
 The separate Play AAB is built with `ARES_PLAY_BUILD=true` and `--dart-define=ARES_PLAY_BUILD=true`. Every distribution links the [privacy policy](PRIVACY.md) and provides an AI-output report action.
+
+## Server installs from Ares
+
+Some Ares features need something on the computer that runs Hermes. Ares can
+put it there for you. Everything below lives under **More › Server plugins**,
+and nothing is installed or changed until you confirm.
+
+### Server plugins (Hermes plugins)
+
+These are ordinary Hermes plugins. Ares asks your Hermes to download one (from
+the Hermes plugin catalogue or this repository) and switch it on; Hermes does
+the install itself.
+
+| Plugin | What it is for | What else the server needs |
+| --- | --- | --- |
+| Host browser (`ares_browser_view`) | Shows the browser Hermes uses on its own computer | Camofox, below |
+| Camofox | The browser Hermes drives | A Camofox browser server, with `CAMOFOX_URL` set on the Hermes server |
+| Mobile push (`mobile-push`) | Background notifications over UnifiedPush | A signing key and settings on the server; see [Background notifications](#background-notifications-server-setup-required) |
+| Mobile app connector | Pairs this device for push notifications | A push relay the connector can reach, such as the Ares push relay |
+| Ares push relay | Delivers the connector's notifications to Ares | The relay service, started on the server with `install.sh` from this repository |
+| Phone use (`ares_phone`) | Phone use when the chat runs on the server instead of on the phone | A Hermes with client tool support |
+
+To install one, open **More › Server plugins**, tap the plugin and confirm. If
+it does not work straight away, restart the gateway from **Host** (a restart
+interrupts running chats).
+
+### Server maintenance (group-chat Core update)
+
+Server maintenance updates the Hermes software itself so group chats can hand
+tasks to agents and get a report back when each one is done, and so you can
+upload files up to 256 MiB. It works over SSH rather than through the gateway,
+because the gateway has to stop while its files are replaced.
+
+1. Open **More › Server plugins › Server maintenance over SSH**.
+2. Enter the SSH host, port and username for the computer that runs Hermes.
+   The host must be the same machine as your gateway. Ares uses your SSH
+   password for that connection only and never saves it.
+3. On first connection Ares checks the server's SSH host key against the keys
+   your gateway reports. If it cannot confirm them, it shows the fingerprint
+   for you to approve (check it on the server with
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Ares stops if the key
+   ever changes.
+4. Tap **Check server**. Checking is read-only and confirms that no chats or
+   tasks are running.
+5. Then approve each step in turn: **Prepare update** (downloads and backs up;
+   the server keeps running), **Stop server & install**, and **Restart &
+   verify server**. If you run the standalone Voice service, Ares can pause it
+   while updating and restore it afterwards.
+
+Your settings, models, chats and rooms are kept. Until you finish, **Roll back
+to previous files** restores the previous version. **Technical details &
+recovery** shows the saved server receipt and can copy a diagnostic report
+with no passwords in it.
+
+#### Run when idle
+
+If the check passes except that chats or tasks are running, tap **Run when
+idle** instead of waiting. After one confirmation (tick the box if Ares may
+also pause an idle Voice service), Ares installs a one-time job on the server:
+a launchd agent on macOS or a `systemd --user` timer on Linux. Every 5 minutes
+it checks whether the server is idle. When it is, it runs the same prepare,
+install and restart steps, and restores Voice if it paused it.
+
+- If the updated server fails its check after restarting, the job rolls back
+  to the previous files and restarts them.
+- If anything unexpected happens part-way, it stops without retrying and
+  leaves the recovery controls above in place.
+- It expires after 7 days, and it removes itself when it finishes, fails,
+  expires or is cancelled.
+- While it waits, Server maintenance shows when it last checked and why it is
+  still waiting, and **Cancel queued update** removes it.
+
+### Quota booster
+
+The quota booster is an optional Hermes plugin that uses subscription
+allowances that are about to reset. When an allowance resets within about 24
+hours and still has quota left, it makes that model the default at high
+effort, then switches back when the allowance runs out or resets.
+
+1. Open **More › Server plugins › Quota booster** and tap **Set up**.
+2. Use the same SSH details as Server maintenance, and tap **Check server**
+   (read-only).
+3. Tap **Install** (or **Update**). It installs a job that runs every 5
+   minutes, and starts in observe mode: it logs what it would do and leaves
+   the default model alone.
+4. Tap **Switch on** when you are happy. **Remove** undoes any active boost
+   first, so the default model goes back to what it was.
+
+The allowances it watches are set in
+`~/.hermes/plugin-data/model-booster/settings.json` on the server. The Models
+page shows what it is doing and has **Pause** and **Resume**.
+
+### How the SSH installs stay safe
+
+Server maintenance and the quota booster installer both run a script that is
+built into the app. Ares checks it against a fixed SHA-256 before connecting,
+pins the server's SSH host key, and can only run a short list of named steps.
+Server maintenance never stops the server while chats or tasks are running;
+Run when idle waits for them to finish instead.
 
 ## Background notifications: server setup required
 
@@ -393,35 +506,33 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
-## What's new in v5.2.4
+## What's new in v5.5.8
 
-- **Questions stay on screen.** A question or approval from an agent now shows
-  when it arrives while Ares is in the background, and no longer disappears
-  when you come back to the app.
-- **Readable options.** Long answer options wrap onto several lines, and Skip
-  and Answer stay in view.
+- **Room task refresh and reconnect recovery:** room task boards, task lists and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. No server update or historical task repair ships automatically.
+- **GenUI charts and sortable tables:** structured board views add interactive pie, donut, bar and line charts alongside header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes:** keeps held reply lines pinned while the keyboard closes, and allows private-network IPv4 origins with strict IPv4 parsing in `secureHostTerminalOrigin`.
+- **Toolchain and build hardening:** Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future safety in `try` blocks, Android `org.json:json` update and Gradle generated-notice lint ordering.
 
-See [5.2.4 release notes](docs/releases/5.2.4.md).
+Prepared for every platform, in all 15 locales; see [5.5.8 release notes](docs/releases/5.5.8.md).
 
-## What's new in v5.2.3
+## What's new in v5.5.7
 
-- **Tag an agent with @.** Typing `@` in any chat lists your agents first, with
-  their avatar and live status (working, waiting for you or idle). Tap one to
-  hand it the message.
-- **A taller list.** With the keyboard open, the `@` list shows about five rows
-  instead of two.
+- **Responsive group history and receipt-confirmed sends:** readable group history loads without waiting for optional or status reads, and matching positive send receipts appear immediately while history catches up.
+- **Custom models, collapsed tool runs and LCM summaries:** enter custom model IDs in both list and wheel pickers, keep tool-call batches collapsed without merging assistant bubbles, and fold verified internally generated LCM summaries cautiously.
+- **Clarify visibility and chat polish:** Clarify reply actions remain visible on short phones even beside an error notice (layout fix only; not a claimed physical-phone crash cure), context token counts use grouped thousands, transcript copy skips Markdown list markers, the history scrubber is tidier without the earlier-history banner, and stale embedded tailnet dialers refresh after resume.
+- **Android-only digital assistant shortcut:** optional `ACTION_ASSIST` launch registration on `MainActivity` with no new permissions or SDKs (opens Ares only; no auto-listening or screen reading).
+- **Retained since 5.5.5:** project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration. Server changes remain separate and require a compatible server update or installation.
 
-See [5.2.3 release notes](docs/releases/5.2.3.md).
+Published on GitHub and Google Play; Apple versions are waiting for review. Available in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
 
-## What's new in v5.2.2
+## What's new in v5.5.6
 
-- **Fallback models per agent.** New agent and Edit profile list each agent's
-  own fallback models, tried in order when its model is unavailable. Add them
-  on the model wheel, reorder or remove them.
-- **Fixes.** The Rooms tab loads rooms again, and the Clone from profile label
-  is no longer hidden in New agent.
+- **Responsive groups:** conversation history is displayed without waiting for optional roster, capability or migration details. Initial loads and periodic refreshes share one request flight, with one trailing refresh rather than superseding each other.
+- **Immediate sent-message feedback:** a matching positive group-send receipt displays the message immediately, even while history is slow or persistence is lagging. Canonical history replaces it by exact event ID; unknown or refused sends do not manufacture a delivered bubble or resend automatically.
+- **Custom models in both picker styles:** use the pencil control in the list search field or wheel header, select a configured provider and type the model ID. Blank entry and Cancel change nothing; selection uses the existing model-switch path.
+- **Also since 5.5.5:** group the chat list by project folder, use local `/steer` on busy sessions and queue attachments, and back up NextGen settings with live restoration.
 
-See [5.2.2 release notes](docs/releases/5.2.2.md).
+Private unpublished candidate superseded by 5.5.7; see [5.5.6 release notes](docs/releases/5.5.6.md).
 
 ## Features
 
@@ -648,6 +759,37 @@ In the Android app connection dialog:
 - **API Key:** `API_SERVER_KEY`
 
 If using Memory/Cron/Skills/Settings remotely, keep the dashboard reachable on the same Tailscale host at port `9119`.
+
+### Embedded Tailscale (no Android VPN)
+
+On Android, Ares can join your tailnet from inside the app, without the
+Tailscale app or an Android VPN (#409). Only the saved Hermes host and port for
+that connection go through the in-app node: the chat connection, the dashboard
+and voice streams all use it, while other apps, external links, browser
+sign-in, WebRTC and radio are not routed.
+
+Which builds include it: Android builds include the embedded node by default,
+including the release APKs and the Play build; a self-built APK leaves it out
+only when both build switches described in
+[`native/tailscale/README.md`](native/tailscale/README.md) are turned off. The
+iOS, macOS, Windows and Linux apps do not include it; there the card only says
+native Tailscale support is not present, so use the Tailscale app steps above.
+
+1. Save the connection first (host and port as above). The connection must
+   not use browser sign-in or a separate dashboard address or port.
+2. Open **Settings → Connections → Embedded Tailscale**.
+3. Turn on **Use embedded Tailscale for this connection** and paste a Tailscale
+   auth key (`tskey-…`). The key is needed for the first registration and is
+   cleared after it succeeds.
+4. Optional: set a **Control URL** for Headscale, a **Tailnet hostname**, or
+   make the node **Ephemeral** so it is removed after it goes offline.
+
+Use a tagged, reusable auth key restricted to this device, and make your
+tailnet ACL allow this node to reach only the Hermes host and port.
+**Forget node** logs the node out, disables the option and erases the saved
+key. If the node is not running, Ares does not fall back to your normal
+network for that connection; the connection check says so. Build details are
+in [`native/tailscale/README.md`](native/tailscale/README.md).
 
 ## Connect over HTTPS
 
@@ -902,9 +1044,17 @@ bundle id deliberately differs from the Android application id
 `com.hermesagent.hermes_android`: App Store Connect's bundle-id form rejects
 underscores, so `com.hermesagent.ares` was registered for the iOS/macOS app
 container. This is a native Flutter port, not an APK wrapper or a web shell. Deployment
-floors are **iOS 15.0** and **macOS 13.0**; the Xcode 27 / Flutter 3.44 runner
+floors for current source builds are **iOS 16.4** and **macOS 13.0**; the Xcode 27 / Flutter 3.44 runner
 uses arm64-only `ARCHS` and a Podfile deployment-target clamp because Xcode 27
 rejects the older Flutter ancillary targets.
+
+Current source iOS builds also include **bundled Local Hermes** in the standard
+Runner app, exposed in onboarding and Settings without an experimental flavor.
+It can use a cloud provider without downloading a model; optional pinned local
+inference is foreground-only and still needs physical-device qualification.
+See [bundled iOS runtime and release gates](docs/local-runtime/bundled-ios.md).
+Previously published App Store/IPA versions linked above retain their published
+requirements; these source changes do not imply a new store release.
 
 ### Adaptive layout (size-driven, never a device-name check)
 
@@ -1106,7 +1256,7 @@ cp build/app/outputs/flutter-apk/app-*-release.apk release-apks/
 block in `android/app/build.gradle.kts` derives per-ABI codes as
 `base * 10 + ABI code` (armeabi-v7a = 1, arm64-v8a = 2, x86_64 = 3), so the
 codes stay ordered armeabi-v7a < arm64-v8a < x86_64 as fdroiddata requires.
-For v5.0.5, base `5005` produces codes `50051`/`50052`/`50053`.
+For v5.5.8, base `6070` produces codes `60701`/`60702`/`60703`.
 Before publication, CI verifies all three actual APKs: package, version, ABI,
 effective code, production signer and required licence/source assets. Releases
 include checksums and exact-commit source/relink materials. Release-floor checks

@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
+import 'package:hermes_android/core/whats_new/release_notes.dart';
+import 'package:hermes_android/core/whats_new/whats_new_gate.dart';
 import 'package:hermes_android/core/services/hermes_sign_in.dart';
 import 'package:hermes_android/core/services/notification_approval_authority.dart';
 import 'package:hermes_android/core/services/notification_prefs.dart';
@@ -11,6 +14,8 @@ import 'package:hermes_android/core/services/turn_notification_service.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
 import 'package:hermes_android/main.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
+import 'package:hermes_android/nextgen/data/chat_controller.dart';
+import 'package:hermes_android/nextgen/ui/main_page.dart';
 import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -128,6 +133,225 @@ void main() {
     pendingWindowsToastTarget = null;
     pendingNotificationApprovals.value = const [];
   });
+
+  testWidgets(
+    'foreground multi-question notification keeps actions visible on a small offline phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);
+      addTearDown(tester.view.reset);
+      final prefs = await SharedPreferences.getInstance();
+      // This fixture models an already-on-screen chat, not update onboarding.
+      await prefs.setString(whatsNewSeenVersionKey, releaseNotes.first.version);
+      final manager = ConnectionManager(
+        prefs,
+        credentialStore: _MemCredStore(),
+        nativePushSupported: false,
+      );
+      final saved = await manager.saveSingleLoginConnection(
+        url: GatewayUrl.parse('https://hermes.test/dash'),
+        signInMethod: 'token',
+        label: 'Server',
+        deploymentToken: 'fixture-only',
+      );
+      await NextGenPreferences.setCurrentConnectionId(prefs, saved.id);
+      late _ScriptedGateway gateway;
+      final service = TurnNotificationService(sink: _CapturingSink());
+      await tester.pumpWidget(
+        HermesApp(
+          connManager: manager,
+          notifications: service,
+          testNextGenGatewayFactory: (c) => gateway = _ScriptedGateway(c),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      void tapNotice() => notificationResponseHandler!(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: jsonEncode({
+            ...NotificationApprovalAuthority.origin(saved),
+            'connectionId': saved.id,
+            'sessionId': 'shared-session',
+            'requestId': 'small-foreground-clarify',
+          }),
+        ),
+      );
+      await settle();
+      tapNotice();
+      await settle();
+      final chat = gateway.trackedChats
+          .whereType<NgChatController>()
+          .firstWhere((c) => c.storedId == 'shared-session');
+      // Match the real native probe's connection-loss notice alongside input.
+      chat.error = "Live updates are unavailable: Couldn't reach the gateway.";
+      const question =
+          'May the verified server-only installer assets be published '
+          'without activating any live service or submitting the app to a store?';
+      final replies = <Map<String, dynamic>>[];
+      gateway.debugRequest(
+        GatewayServerRequest.forTesting(
+          id: 'small-foreground-clarify',
+          method: 'clarify',
+          params: {
+            'session_id': 'shared-session',
+            'questions': [
+              {
+                'qid': 'target',
+                'question': question,
+                'choices': [
+                  'Publish verified server-only assets',
+                  'Keep publication on hold',
+                ],
+              },
+              {
+                'qid': 'symptom',
+                'question':
+                    'What happened when you tapped a notification '
+                    'while the app was already in the foreground?',
+                'choices': <String>[],
+              },
+            ],
+          },
+          respond: (result) {
+            replies.add(result);
+            return true;
+          },
+        ),
+      );
+      await settle();
+      final owned = chat.request;
+      expect(owned?.questions, hasLength(2));
+      expect(find.text(question), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < 3; i++) {
+        tapNotice();
+        await settle();
+        expect(tester.takeException(), isNull);
+        expect(identical(chat.request, owned), isTrue);
+        expect(
+          find.byKey(const ValueKey('clarify-answer')).hitTestable(),
+          findsOneWidget,
+          reason:
+              'Answer must remain inside the usable phone viewport: '
+              '${tester.getRect(find.byKey(const ValueKey('clarify-answer')))}',
+        );
+        expect(
+          find.byKey(const ValueKey('clarify-skip')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(replies, isEmpty);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 45));
+    },
+  );
+
+  testWidgets(
+    'foreground clarify notification retains its live question across repeated taps',
+    (tester) async {
+      final prefs = await SharedPreferences.getInstance();
+      final manager = ConnectionManager(
+        prefs,
+        credentialStore: _MemCredStore(),
+        nativePushSupported: false,
+      );
+      final saved = await manager.saveSingleLoginConnection(
+        url: GatewayUrl.parse('https://hermes.test/dash'),
+        signInMethod: 'token',
+        label: 'Server',
+        deploymentToken: 'fixture-only',
+      );
+      await NextGenPreferences.setCurrentConnectionId(prefs, saved.id);
+      late _ScriptedGateway gateway;
+      final service = TurnNotificationService(sink: _CapturingSink());
+      await tester.pumpWidget(
+        HermesApp(
+          connManager: manager,
+          notifications: service,
+          testNextGenGatewayFactory: (c) => gateway = _ScriptedGateway(c),
+        ),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      void tapNotice() => notificationResponseHandler!(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: jsonEncode({
+            ...NotificationApprovalAuthority.origin(saved),
+            'connectionId': saved.id,
+            'sessionId': 'shared-session',
+            'requestId': 'foreground-clarify',
+          }),
+        ),
+      );
+      await settle();
+      tapNotice();
+      await settle();
+      final chat = gateway.trackedChats
+          .whereType<NgChatController>()
+          .firstWhere((c) => c.storedId == 'shared-session');
+      final replies = <Map<String, dynamic>>[];
+      gateway.debugRequest(
+        GatewayServerRequest.forTesting(
+          id: 'foreground-clarify',
+          method: 'clarify',
+          params: {
+            'session_id': 'shared-session',
+            'question': 'Choose the release target',
+            'choices': ['Phone', 'Desktop'],
+          },
+          respond: (result) {
+            replies.add(result);
+            return true;
+          },
+        ),
+      );
+      await settle();
+      final owned = chat.request;
+      expect(owned, isNotNull);
+      expect(find.text('Choose the release target'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      tapNotice();
+      await settle();
+      expect(tester.takeException(), isNull);
+      expect(identical(chat.request, owned), isTrue);
+      expect(find.text('Choose the release target'), findsOneWidget);
+      expect(replies, isEmpty);
+      final nav = Navigator.of(tester.element(find.byType(NgMainPage)));
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(
+              body: Text('Covered while clarification remains pending'),
+            ),
+          ),
+        ),
+      );
+      await settle();
+      tapNotice();
+      await settle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Choose the release target'), findsOneWidget);
+      expect(identical(chat.request, owned), isTrue);
+      expect(replies, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 45));
+    },
+  );
 
   test(
     'TurnNotificationService payloads carry immutable origin profile and distinct IDs across profiles',

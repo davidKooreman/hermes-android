@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/bots/agent_activity.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/dashboard_api_client.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
@@ -323,7 +324,9 @@ void main() {
       testWidgets('hovering a row swaps its time for a ⋯ button that opens '
           'the same menu under it', (tester) async {
         await _on(platform, () async {
-          final h = await _pump(tester);
+          // 48 dp rows (#541) push this row lower; a taller window keeps the
+          // menu room to open below its ⋯ as asserted further down.
+          final h = await _pump(tester, size: const Size(1280, 1000));
           // The open chat keeps its ⋯ on desktop; other rows show none
           // until hovered.
           expect(_more('open'), findsOneWidget);
@@ -332,7 +335,11 @@ void main() {
           final title = tester.getRect(find.text('Unread one'));
           final dot = tester.getRect(_dot('Finished, unread reply'));
           final spinner = tester.getRect(
-            find.byType(CircularProgressIndicator),
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is AgentActivityHalo &&
+                  widget.activity == AgentActivity.working,
+            ),
           );
 
           final mouse = await tester.createGesture(
@@ -353,13 +360,19 @@ void main() {
           expect(button.right, lessThanOrEqualTo(dot.left));
           expect(button.overlaps(title.deflate(1)), isFalse);
 
-          // A running chat keeps its spinner while hovered.
+          // A running chat keeps its activity halo while hovered.
           await mouse.moveTo(tester.getCenter(find.text('Running job')));
           await tester.pump();
           expect(_more('run'), findsOneWidget);
           expect(_more('u'), findsNothing);
           expect(
-            tester.getRect(find.byType(CircularProgressIndicator)),
+            tester.getRect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is AgentActivityHalo &&
+                    widget.activity == AgentActivity.working,
+              ),
+            ),
             spinner,
           );
 
@@ -549,10 +562,16 @@ void main() {
           ),
         },
         'dot': tester.getRect(_dot('Finished, unread reply')),
-        'spinner': tester.getRect(find.byType(CircularProgressIndicator)),
+        'spinner': tester.getRect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is AgentActivityHalo &&
+                widget.activity == AgentActivity.working,
+          ),
+        ),
       };
       final before = rects();
-      // Recorded on 66fb445 (v4.0.15) with the same fixture.
+      // Original row geometry, with the intentional 14px activity halo.
       expect(before, _kAndroidRects);
       expect(find.byTooltip('Chat actions'), findsNothing);
 
@@ -591,19 +610,21 @@ void main() {
   });
 }
 
-/// Title, time, unread-dot and spinner rects of the phone fixture on
-/// 66fb445, before the menu existed.
+/// Original phone geometry, except the intentional 14px working halo and
+/// its 4px wider leading slot, and rows grown to a 48 dp touch target (#541:
+/// x positions are unchanged; titles sit centred in the taller rows).
+/// Hovering must not move any of these rects.
 const _kAndroidRects = <String, Rect>{
-  'On screen': Rect.fromLTRB(22.0, 407.0, 280.13999938964844, 424.0),
-  'On screen time': Rect.fromLTRB(288.13999938964844, 407.5, 312.0, 423.5),
-  'Alpha': Rect.fromLTRB(22.0, 446.0, 280.13999938964844, 463.0),
-  'Alpha time': Rect.fromLTRB(288.13999938964844, 446.5, 312.0, 462.5),
-  'Beta': Rect.fromLTRB(22.0, 326.0, 280.13999938964844, 343.0),
-  'Beta time': Rect.fromLTRB(288.13999938964844, 326.5, 312.0, 342.5),
-  'Unread one': Rect.fromLTRB(22.0, 485.0, 264.13999938964844, 502.0),
-  'Unread one time': Rect.fromLTRB(272.13999938964844, 485.5, 296.0, 501.5),
-  'Running job': Rect.fromLTRB(42.0, 524.0, 280.13999938964844, 541.0),
-  'Running job time': Rect.fromLTRB(288.13999938964844, 524.5, 312.0, 540.5),
-  'dot': Rect.fromLTRB(304.0, 489.5, 312.0, 497.5),
-  'spinner': Rect.fromLTRB(22.0, 527.5, 32.0, 537.5),
+  'On screen': Rect.fromLTRB(22.0, 423.5, 280.13999938964844, 440.5),
+  'On screen time': Rect.fromLTRB(288.13999938964844, 424.0, 312.0, 440.0),
+  'Alpha': Rect.fromLTRB(22.0, 473.5, 280.13999938964844, 490.5),
+  'Alpha time': Rect.fromLTRB(288.13999938964844, 474.0, 312.0, 490.0),
+  'Beta': Rect.fromLTRB(22.0, 331.5, 280.13999938964844, 348.5),
+  'Beta time': Rect.fromLTRB(288.13999938964844, 332.0, 312.0, 348.0),
+  'Unread one': Rect.fromLTRB(22.0, 523.5, 264.13999938964844, 540.5),
+  'Unread one time': Rect.fromLTRB(272.13999938964844, 524.0, 296.0, 540.0),
+  'Running job': Rect.fromLTRB(46.0, 573.5, 280.13999938964844, 590.5),
+  'Running job time': Rect.fromLTRB(288.13999938964844, 574.0, 312.0, 590.0),
+  'dot': Rect.fromLTRB(304.0, 528.0, 312.0, 536.0),
+  'spinner': Rect.fromLTRB(22.0, 575.0, 36.0, 589.0),
 };

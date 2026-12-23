@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import '../models/connection.dart';
 import 'tailnet_native.dart';
 import 'tailnet_settings.dart';
@@ -32,14 +36,121 @@ final class TailnetNodeService {
   String? _startingConnectionId;
   SavedConnection? _activeConnection;
   SavedConnection? _suspendedConnection;
+  String? _suspendingConnectionId;
   TailnetDialer? _dialer;
   bool _transitioning = false;
   int _lifecycleGeneration = 0;
+  Completer<void>? _startDrain;
+  Completer<void>? _closeDrain;
 
+  // Only newly reserved IDs select isolated storage. Legacy IDs retain their
+  // exact directory; no implicit migration, deletion, or identity replacement.
+  static bool isIsolatedOwner(String id) => RegExp(
+    r'^tailnet-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  ).hasMatch(id);
+  String _directoryFor(String id) =>
+      isIsolatedOwner(id) ? '$_stateDirectory/owners/$id' : _stateDirectory;
+
+  /// tsnet keeps the node identity in this file under the owner directory.
+  static const String nodeStateFile = 'tailscaled.state';
+
+  /// Ares' own marker beside a registered identity: the control server it
+  /// belongs to. Written only after a successful registration.
+  static const String identityMarkerFile = 'ares-node.json';
+
+  /// One registered identity from a setup that never finished (the gateway
+  /// probe failed, the address changed, the user cancelled). Auth keys are
+  /// usually single-use and are erased once used, so deleting this identity
+  /// would leave an orphaned node in the tailnet and a phone that cannot join
+  /// again without a new key. The next setup for the same control server
+  /// adopts it instead of registering anew.
+  String get parkedDirectory => '$_stateDirectory/owners/_parked';
+
+  static Future<bool> _hasIdentity(String directory) =>
+      File('$directory/$nodeStateFile').exists();
+
+  Future<String?> _markerControlUrl(String directory) async {
+    try {
+      final raw = await File('$directory/$identityMarkerFile').readAsString();
+      final value = (jsonDecode(raw) as Map<String, dynamic>)['control_url'];
+      return value is String ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeMarker(String directory, String controlUrl) async {
+    try {
+      await File(
+        '$directory/$identityMarkerFile',
+      ).writeAsString(jsonEncode(<String, String>{'control_url': controlUrl}));
+    } catch (_) {
+      // Best effort: without a marker the identity is simply never adopted.
+    }
+  }
+
+  /// Moves a parked identity into an isolated owner's empty directory when it
+  /// was registered against the same control server.
+  Future<void> _adoptParked(String id, String controlUrl) async {
+    if (!isIsolatedOwner(id)) return;
+    final target = _directoryFor(id);
+    if (await _hasIdentity(target)) return;
+    final parked = Directory(parkedDirectory);
+    if (!await parked.exists() || !await _hasIdentity(parked.path)) return;
+    if (await _markerControlUrl(parked.path) != controlUrl) return;
+    final existing = Directory(target);
+    if (await existing.exists()) await existing.delete(recursive: true);
+    await existing.parent.create(recursive: true);
+    await parked.rename(target);
+  }
+
+  /// Synchronous on purpose: a few small files, and Forget node must not wait
+  /// on a file-system future (it runs inside the UI's confirmation flow).
+  Future<void> _discardParked() async {
+    try {
+      final parked = Directory(parkedDirectory);
+      if (parked.existsSync()) parked.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Best effort: Forget's logout and settings erasure still stand.
+    }
+  }
+
+  /// Only the uncommitted lease calls this. Invalidate a held start now, then
+  /// wait for its late native close. A registered identity is parked for the
+  /// next setup; anything else in the isolated directory is removed. It never
+  /// logs out and cannot touch legacy/common-directory node state.
+  Future<void> discardProvisional(String id) async {
+    if (!isIsolatedOwner(id)) throw ArgumentError('Not a provisional owner');
+    final owns = ownsConnection(id);
+    final drain = owns ? _startDrain : null;
+    final closeDrain = owns ? _closeDrain : null;
+    if (owns) await close();
+    if (drain != null) await drain.future;
+    if (closeDrain != null) await closeDrain.future;
+    final directory = Directory(_directoryFor(id));
+    if (!await directory.exists()) return;
+    if (await _hasIdentity(directory.path) &&
+        await _markerControlUrl(directory.path) != null) {
+      await _discardParked();
+      await directory.rename(parkedDirectory);
+      return;
+    }
+    await directory.delete(recursive: true);
+  }
+
+  bool get lifecycleBusy => _transitioning;
+  bool get hasOwner =>
+      _connectionId != null ||
+      _startingConnectionId != null ||
+      _suspendedConnection != null ||
+      _suspendingConnectionId != null;
   TailnetNodeStatus get status => _status;
   String? get activeConnectionId => _connectionId;
   bool ownsConnection(String connectionId) =>
-      _connectionId == connectionId || _startingConnectionId == connectionId;
+      _connectionId == connectionId ||
+      _startingConnectionId == connectionId ||
+      _suspendedConnection?.id == connectionId ||
+      _suspendingConnectionId == connectionId;
   bool isRunningFor(SavedConnection connection) =>
       _connectionId == connection.id &&
       _activeConnection?.host == connection.host &&
@@ -61,7 +172,9 @@ final class TailnetNodeService {
     if (_transitioning) {
       throw StateError('An embedded Tailscale lifecycle change is in progress');
     }
-    if (_connectionId != null && _connectionId != connection.id) {
+    if ((_connectionId != null && _connectionId != connection.id) ||
+        (_suspendedConnection != null &&
+            _suspendedConnection!.id != connection.id)) {
       throw StateError(
         'The embedded node is already owned by another connection',
       );
@@ -72,6 +185,8 @@ final class TailnetNodeService {
     // Claim the transition before the first await so concurrent callers cannot
     // both enter the native process-wide start boundary.
     _transitioning = true;
+    final drain = Completer<void>();
+    _startDrain = drain;
     final generation = ++_lifecycleGeneration;
     _startingConnectionId = connection.id;
     _status = const TailnetNodeStatus(state: 'starting');
@@ -82,11 +197,23 @@ final class TailnetNodeService {
         _status = const TailnetNodeStatus(state: 'disabled');
         return _status;
       }
+      final authKey = await _settings.authKeyForStart(connection.id) ?? '';
+      if (generation != _lifecycleGeneration) return _status;
+      final directory = _directoryFor(connection.id);
+      try {
+        await _adoptParked(connection.id, stored.settings.controlUrl);
+      } catch (_) {
+        // A failed adoption leaves an ordinary first registration.
+      }
+      if (generation != _lifecycleGeneration) return _status;
       final result = await _backend.start(
-        stateDirectory: _stateDirectory,
-        authKey: await _settings.authKeyForStart(connection.id) ?? '',
+        stateDirectory: directory,
+        authKey: authKey,
         settings: stored.settings,
       );
+      if (isIsolatedOwner(connection.id) && await _hasIdentity(directory)) {
+        await _writeMarker(directory, stored.settings.controlUrl);
+      }
       final current = await _settings.read(connection.id);
       final stale =
           generation != _lifecycleGeneration ||
@@ -129,6 +256,8 @@ final class TailnetNodeService {
     } finally {
       if (generation == _lifecycleGeneration) _startingConnectionId = null;
       _transitioning = false;
+      _startDrain = null;
+      drain.complete();
     }
   }
 
@@ -149,13 +278,15 @@ final class TailnetNodeService {
   /// A factory for the active SavedConnection only. An opted-in connection can
   /// never silently fall back to direct networking when its node is unavailable.
   TlsClientFactory tlsClientFactoryFor(SavedConnection connection) {
-    if (_connectionId != connection.id ||
-        _activeConnection?.host != connection.host ||
-        _activeConnection?.port != connection.port ||
-        _dialer == null) {
-      throw StateError('The embedded Tailscale node is not running');
+    TailnetDialer currentDialer() {
+      if (_transitioning || !isRunningFor(connection)) {
+        throw StateError('The embedded Tailscale node is not running');
+      }
+      return _dialer!;
     }
-    return TlsClientFactory(tailnetDialer: _dialer);
+
+    currentDialer();
+    return TlsClientFactory(tailnetDialerProvider: currentDialer);
   }
 
   Future<TailnetNodeStatus> refreshStatus() async {
@@ -184,6 +315,8 @@ final class TailnetNodeService {
       return;
     }
     _transitioning = true;
+    final drain = Completer<void>();
+    _closeDrain = drain;
     try {
       await _backend.close();
       _clearTransport();
@@ -191,14 +324,44 @@ final class TailnetNodeService {
       _status = const TailnetNodeStatus(state: 'stopped');
     } finally {
       _transitioning = false;
+      _closeDrain = null;
+      drain.complete();
     }
   }
 
   Future<void> suspendForBackground() async {
     final active = _activeConnection;
-    if (active == null) return;
+    if (active == null) {
+      if (_startingConnectionId != null) await close();
+      return;
+    }
+    _suspendingConnectionId = active.id;
+    final closing = close();
+    final generation = _lifecycleGeneration;
+    try {
+      await closing;
+      if (generation == _lifecycleGeneration) _suspendedConnection = active;
+    } finally {
+      _suspendingConnectionId = null;
+    }
+  }
+
+  /// The node keeps running while Ares is in the background, so a reply that
+  /// is still streaming (and the keep-alive service protecting it) keeps its
+  /// connection. Android may still freeze or kill the process; on return this
+  /// restarts the node only when it is no longer running.
+  Future<TailnetNodeStatus> recoverAfterResume() async {
+    final connection = _activeConnection;
+    if (connection == null || _transitioning) return _status;
+    final current = await refreshStatus();
+    // Starting: tsnet is reconnecting by itself after the process thawed.
+    if (current.isRunning ||
+        current.state == 'Starting' ||
+        _activeConnection?.id != connection.id) {
+      return _status;
+    }
     await close();
-    _suspendedConnection = active;
+    return start(connection);
   }
 
   Future<TailnetNodeStatus> resumeFromBackground() async {
@@ -244,6 +407,7 @@ final class TailnetNodeService {
         _clearTransport();
       }
       await _settings.clear(connectionId);
+      await _discardParked();
       _status = const TailnetNodeStatus(state: 'stopped');
     } finally {
       _transitioning = false;

@@ -3,6 +3,9 @@
 // hosts NextGen's own navigator so every screen sees [NgScope].
 import '../core/bubbles/agent_bubbles_controller.dart';
 import '../core/bubbles/agent_bubbles_prefs.dart';
+import '../core/free_models/free_models_assignments.dart'
+    show readBotsFromWorkspace;
+import '../core/free_models/free_models_monitor_service.dart';
 import '../core/services/connector_push.dart';
 import 'dart:async';
 import 'dart:collection';
@@ -10,6 +13,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/services/android_auto_notifications.dart';
 import '../core/services/android_share_intent_service.dart';
 import '../core/services/android_launch_intent_service.dart';
 import '../core/services/client_direct_voice.dart';
@@ -35,12 +39,15 @@ import 'data/local_background_controller.dart';
 import 'data/local_background_work.dart';
 import 'data/model_capabilities.dart';
 import 'data/nextgen_gateway.dart';
+import 'data/silent_reply.dart';
 import 'nextgen_preferences.dart';
 import 'theme/nextgen_theme.dart';
 import 'ui/connect_screen.dart';
+import 'ui/first_run.dart';
 import 'ui/local_runtime_screen.dart';
 import 'ui/main_page.dart';
 import 'ui/nextgen_scope.dart';
+import 'ui/sign_in_web_page.dart';
 import 'ui/widgets.dart';
 import 'nextgen_l10n.dart';
 
@@ -118,6 +125,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
   int _lifecycleTurn = 0;
   final LocalBackgroundWorkMonitor _localBackgroundWorkMonitor =
       LocalBackgroundWorkMonitor(sync: LocalBackgroundWorkSync.instance);
+  late final FreeModelsMonitorService _freeModelsMonitor =
+      FreeModelsMonitorService(prefs: _manager.prefs);
 
   LocalRuntimeController get _localRuntime =>
       widget.localRuntime ?? LocalRuntimeController.instance;
@@ -228,6 +237,9 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       if (gateway != null && gateway.connection.isLocalDevice) {
         unawaited(_recoverLocalRuntime(gateway, explicit: false));
       }
+      if (state == AppLifecycleState.resumed) {
+        unawaited(_freeModelsMonitor.checkOnResumeIfStale());
+      }
       _queuePendingProviderRestore();
     }
   }
@@ -295,7 +307,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     try {
       updated = await _localRuntime.ensureRunningAndBind(
         _manager,
-        label: gateway.connection.label,
+        // A rename since the gateway opened lives in the saved list.
+        label: _savedLabel(gateway.connection),
         isCurrent: owns,
       );
     } catch (e) {
@@ -677,6 +690,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     );
     _localRuntime.removeListener(_onLocalRuntimeState);
     _localBackgroundWorkMonitor.dispose();
+    _freeModelsMonitor.dispose();
     LocalBackgroundWorkSync.instance.clear();
     _gateway?.removeActivityListener(_syncNextGenTurnActive);
     _gateway?.dispose();
@@ -909,34 +923,31 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       _evictOverflowSettledRetained();
     }
     final label = chat.title.isEmpty ? ngL.ng_hermes_replied : chat.title;
-    if (_foreground) {
+    // As the main page: a projected car still gets its conversation (#252).
+    final route = AndroidAutoNotifications.replyRoute(
+      onScreen: _foreground,
+      stopped: chat.lastTurnInterrupted,
+      serverPush: ConnectorPush.instance.state.value.deliversRepliesFor(
+        gw.connection.id,
+      ),
+      failed: chat.lastTurnFailed,
+    );
+    if (route.skip case final reason?) {
       TurnNotificationService.recordAttempt(
         'reply',
         label,
         'skipped',
-        detail: 'Ares was on screen',
+        detail: reason,
       );
       return;
     }
-    if (chat.lastTurnInterrupted) {
+    if (ngTurnEndedSilently(chat)) {
+      // `[SILENT]` means nothing to report, on the phone or in the car (#540).
       TurnNotificationService.recordAttempt(
         'reply',
         label,
         'skipped',
-        detail: 'the turn was stopped',
-      );
-      return;
-    }
-    if (ConnectorPush.instance.state.value.deliversRepliesFor(
-      gw.connection.id,
-    )) {
-      // hermes-mobile-app-connector pushes this reply from the server, even
-      // when this socket is asleep; one notification, not two.
-      TurnNotificationService.recordAttempt(
-        'reply',
-        label,
-        'skipped',
-        detail: 'server push delivers replies',
+        detail: 'silent reply',
       );
       return;
     }
@@ -979,6 +990,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
               sessionId: stored,
               connectionId: gw.connection.id,
               conversation: conversation,
+              carOnlyElse: route.carOnlyElse,
             ),
     );
     if (stored != null) gw.postedReplySessionIds.add(stored);
@@ -1053,6 +1065,16 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     try {
       final list = await _manager.loadConnectionsWithSecrets();
       if (!mounted || generation != _reloadGeneration) return;
+      // Anyone with a saved gateway is past first run, including upgraders:
+      // signing out of the last one returns to the connect form.
+      if (list.isNotEmpty &&
+          _manager.prefs.getBool(ngFirstRunDoneKey) != true) {
+        unawaited(
+          _manager.prefs
+              .setBool(ngFirstRunDoneKey, true)
+              .catchError((Object _) => false),
+        );
+      }
       _pruneInvalidRetained(list);
       // A notification's connection (and immutable origin profile) is an
       // explicit choice. Always evaluate it: _pendingTarget also clears stale
@@ -1237,7 +1259,23 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       current.dispose();
     }
     _evictOverflowSettledRetained();
+    _bindFreeModelsMonitor(next);
     _syncNextGenTurnActive();
+  }
+
+  void _bindFreeModelsMonitor(NextGenGateway gateway) {
+    final conn = gateway.connection;
+    _freeModelsMonitor.bind(
+      connection: conn,
+      gatewayIdentity: gateway,
+      dashboardClient: conn.hasDashboardAuth ? gateway.dashboard : null,
+      apiClient: conn.hasDashboardAuth ? null : ApiClient.forConnection(conn),
+      readBots: conn.singleLogin
+          ? () => readBotsFromWorkspace(gateway.workspace)
+          : null,
+      currentConnectionLookup: () =>
+          _manager.getConnections().where((c) => c.id == conn.id).firstOrNull,
+    );
   }
 
   static bool _sameServerAccessIgnoringProfile(
@@ -1317,6 +1355,35 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     }
     _navigator.currentState?.popUntil((r) => r.isFirst);
     _use(updated);
+  }
+
+  String _savedLabel(SavedConnection connection) =>
+      _connections?.where((c) => c.id == connection.id).firstOrNull?.label ??
+      connection.label;
+
+  /// Renames a saved gateway (#547): label only, persisted, then shown by
+  /// every surface through the refreshed list and [NgScope.connection].
+  Future<bool> _renameConnection(
+    SavedConnection connection,
+    String label,
+  ) async {
+    final SavedConnection? renamed;
+    try {
+      renamed = await _manager.renameConnection(connection.id, label);
+    } catch (_) {
+      return false;
+    }
+    if (renamed == null || !mounted) return false;
+    final list = _connections;
+    if (list != null) {
+      setState(() {
+        _connections = [
+          for (final item in list)
+            item.id == renamed!.id ? item.copyWith(label: renamed.label) : item,
+        ];
+      });
+    }
+    return true;
   }
 
   Future<void> _connectFlow({SavedConnection? existing}) async {
@@ -1410,6 +1477,7 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           // Forgetting locally still signs this phone out.
         }
       }
+      if (connection.usesBrowserSignIn) await NgSignInWebPage.forget();
     }
     await _manager.deleteConnection(connection.id);
     await ComposerDraftStore.removeConnection(connection.id);
@@ -1450,6 +1518,16 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       return _localResumeView(c, connections);
     }
     if (gateway == null) {
+      // A fresh install gets the guided first run; once it has finished (or
+      // anything was ever saved) the plain connect form is the way back in.
+      if (connections.isEmpty &&
+          _manager.prefs.getBool(ngFirstRunDoneKey) != true) {
+        return NgFirstRunFlow(
+          connManager: _manager,
+          localRuntime: _localRuntime,
+          onConnected: (saved) => _reload(select: saved.id, force: true),
+        );
+      }
       return NgConnectScreen(
         connManager: _manager,
         firstRun: true,
@@ -1468,9 +1546,15 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
       addGateway: () => _connectFlow(),
       signOut: _signOut,
       reload: _reload,
-      signInAgain: () => _connectFlow(existing: gateway.connection),
+      signInAgain: () => _connectFlow(
+        existing: gateway.connection.copyWith(
+          label: _savedLabel(gateway.connection),
+        ),
+      ),
+      renameConnection: _renameConnection,
       localRuntime: _localRuntime,
       useLocalConnection: _useLocalConnection,
+      freeModelsMonitor: _freeModelsMonitor,
       child: ProfileTheme(
         connection: gateway.connection,
         nextGen: true,

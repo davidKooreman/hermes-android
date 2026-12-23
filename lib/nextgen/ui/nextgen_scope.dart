@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/free_models/free_models_monitor_service.dart';
 import '../../core/services/connection_manager.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../../core/widgets/server_profile_sheet.dart';
@@ -24,6 +25,8 @@ class NgScope extends InheritedWidget {
     this.onTurnActivityChanged,
     this.localRuntime,
     this.useLocalConnection,
+    this.freeModelsMonitor,
+    this.renameConnection,
     required super.child,
   });
 
@@ -32,6 +35,7 @@ class NgScope extends InheritedWidget {
   final List<SavedConnection> connections;
   final LocalRuntimeController? localRuntime;
   final Future<void> Function(SavedConnection connection)? useLocalConnection;
+  final FreeModelsMonitorService? freeModelsMonitor;
 
   /// Switches NextGen to another saved gateway.
   final Future<void> Function(String connectionId) switchTo;
@@ -58,8 +62,29 @@ class NgScope extends InheritedWidget {
   /// Opens the sign-in flow for the gateway in use.
   final Future<void> Function() signInAgain;
 
+  /// Renames a saved gateway (label only) and refreshes every surface.
+  /// Resolves to whether the new name was saved. Null hides Rename.
+  final Future<bool> Function(SavedConnection connection, String label)?
+  renameConnection;
+
   SharedPreferences get prefs => connManager.prefs;
-  SavedConnection get connection => gateway.connection;
+
+  /// The gateway in use. A rename after the gateway was opened only changes
+  /// the saved list; this carries the new name so every screen shows it,
+  /// while the gateway keeps its own snapshot (credentials, origin, epoch).
+  SavedConnection get connection {
+    final live = gateway.connection;
+    for (final saved in connections) {
+      if (saved.id == live.id && saved.label != live.label) {
+        final cached = _relabelled[live];
+        if (cached != null && cached.label == saved.label) return cached;
+        return _relabelled[live] = live.copyWith(label: saved.label);
+      }
+    }
+    return live;
+  }
+
+  static final _relabelled = Expando<SavedConnection>();
 
   static NgScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<NgScope>();

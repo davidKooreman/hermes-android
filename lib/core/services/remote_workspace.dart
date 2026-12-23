@@ -13,6 +13,7 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 import 'package:uuid/uuid.dart';
 
 import 'bot_display_rfb.dart';
+import 'cloud_machines_service.dart';
 import 'connection_manager.dart';
 import 'connection_mutation_barrier.dart';
 import 'portable_profile_bundle.dart';
@@ -44,6 +45,7 @@ part 'session_history.dart';
 part 'remote_workspace_terminal.dart';
 part 'remote_kanban.dart';
 part 'remote_bots.dart';
+part 'remote_room_observation.dart';
 
 /// Each entry is a particular operation, not permission for a whole family.
 enum WorkspaceRead {
@@ -70,8 +72,12 @@ enum WorkspaceFailure {
 }
 
 final class WorkspaceException implements Exception {
-  const WorkspaceException(this.reason);
+  const WorkspaceException(this.reason, {this.socketGone = false});
   final WorkspaceFailure reason;
+
+  /// A [WorkspaceFailure.stale] whose cause is the pinned socket having
+  /// closed, not a changed chat or account: callers can say so (#451).
+  final bool socketGone;
   @override
   String toString() => 'Remote workspace: ${reason.name}';
 }
@@ -98,6 +104,7 @@ final class RemoteWorkspaceOwner {
     required this._dashboard,
     required this._connect,
     required this._ownsSocket,
+    this._reconnected,
   }) : profile = profile?.trim().isEmpty == true ? null : profile?.trim(),
        _account = ConnectionMutationBarrier.capture(connectionId),
        _closed = ConnectionMutationBarrier.isPending(connectionId);
@@ -108,9 +115,19 @@ final class RemoteWorkspaceOwner {
   final DashboardClient _dashboard;
   final Future<WsClient> Function() _connect;
   final bool Function(WsClient) _ownsSocket;
+  final Stream<void>? _reconnected;
 
   final Object? _account;
   bool _closed;
+
+  /// True while this owner is open and its account barrier has not changed.
+  bool get isCurrent =>
+      !_closed && ConnectionMutationBarrier.isCurrent(connectionId, _account);
+
+  /// Fires when the owning gateway publishes a freshly connected socket,
+  /// filtered to this owner's lifetime so closed/revoked owners stay silent.
+  Stream<void> get reconnected =>
+      _reconnected?.where((_) => isCurrent) ?? const Stream<void>.empty();
 
   WorkspacePane pane() => WorkspacePane._(this);
   final Object _issuer = Object();
@@ -121,6 +138,11 @@ final class RemoteWorkspaceOwner {
     profile: profile,
     storedSessionId: storedSessionId,
   );
+
+  /// Creates a Cloud machines client reusing this owner's authenticated
+  /// dashboard client (never dials a separate socket or client).
+  CloudMachinesService createCloudMachinesService() =>
+      CloudMachinesService(_dashboard);
 
   /// Retained host shells still to close when this owner closes. Each entry
   /// closes one shell through the dashboard alone, without a pane or socket.
@@ -230,7 +252,18 @@ final class WorkspacePane {
           !identical(selected, _selection) ||
           (pinned != null &&
               (pinned!.socketEpoch != epoch || !_owner._ownsSocket(pinned!)))) {
-        _fail(WorkspaceFailure.stale);
+        // Only the pane's own socket dropping or being replaced on the same
+        // live owner is a transient socket loss (#451).
+        throw WorkspaceException(
+          WorkspaceFailure.stale,
+          socketGone:
+              !_closed &&
+              identical(selected, _selection) &&
+              pinned != null &&
+              (_socketClosed(pinned) ||
+                  pinned!.socketEpoch != epoch ||
+                  !_owner._ownsSocket(pinned!)),
+        );
       }
     }
 
@@ -313,6 +346,36 @@ final class WorkspacePane {
   }
 }
 
+/// Filtered live event subscription function offered by a workspace target
+/// or profile admin handle when backed by an open [WsClient].
+typedef GatewayFilteredEventWatch =
+    void Function() Function(
+      Set<String> types,
+      void Function(StreamEvent event) onEvent,
+    );
+
+/// Targets constructed by this library whose socket may offer live push events.
+/// Kept outside the class (like [DesktopGatewayVoice]) so a stand-in or closed
+/// transport reports events as absent (`null`) without throwing.
+final Expando<bool> _servesWorkspaceEvents = Expando('WorkspaceTarget events');
+
+/// Optional live gateway-event seam on [WorkspaceTarget].
+extension WorkspaceTargetLiveEvents on WorkspaceTarget {
+  /// Observes gateway-pushed events whose `type` is in `types` on this
+  /// target's existing socket while [WorkspaceTarget.isCurrent] holds, or
+  /// `null` when the transport does not offer live events (closed socket or
+  /// test stand-in). Never dials a new socket.
+  GatewayFilteredEventWatch? get liveEventWatcher {
+    if (_servesWorkspaceEvents[this] != true) return null;
+    final socketWatch = _socket.liveEventWatcher;
+    if (socketWatch == null) return null;
+    return (types, onEvent) => socketWatch((event) {
+      if (!types.contains(event.type) || !isCurrent) return;
+      onEvent(event);
+    });
+  }
+}
+
 /// No current-selection lookup, URL, arbitrary method, auth header or command
 /// is accepted by the feature surface. Separate panes can hold separate targets.
 final class WorkspaceTarget {
@@ -325,7 +388,9 @@ final class WorkspaceTarget {
     this._binding,
     this._readRow,
     this.sessionAuthority,
-  );
+  ) {
+    _servesWorkspaceEvents[this] = true;
+  }
   final RemoteWorkspaceOwner _owner;
   final WorkspaceRoute route;
   final WsClient _socket;
@@ -348,10 +413,19 @@ final class WorkspaceTarget {
     }
     if (_binding != null &&
         ((_binding.profile != null && _binding.profile != effectiveProfile) ||
-            (_binding.cwd != null && _binding.cwd != canonicalCwd))) {
+            !_sameCwd(_binding.cwd, canonicalCwd))) {
       _fail(WorkspaceFailure.mismatch);
     }
   }
+
+  /// A stored row with no cwd is not a different folder: nothing that needs
+  /// a folder can run without one (it fails `unbound`), so it must not fence
+  /// off folder-free reads such as Live workers (#451). One trailing
+  /// separator is the same directory; any other difference is a mismatch.
+  static bool _sameCwd(String? live, String? stored) =>
+      live == null ||
+      stored == null ||
+      normalizeWorkspaceCwd(live) == normalizeWorkspaceCwd(stored);
 
   /// Observe this exact target becoming stale, including same-owner runtime
   /// replacement. Cleanup detaches from the captured socket, never a successor.
@@ -376,10 +450,22 @@ final class WorkspaceTarget {
 
   /// Refresh the authenticated session owner before an independently confirmed
   /// operation. Not a server-side CAS or authority to mutate anything.
-  Future<void> verifySession() => _guard(checkCurrent, () async {
-    if (_row == null) _fail(WorkspaceFailure.unbound);
-    if (await _readRow() != _row) _fail(WorkspaceFailure.mismatch);
-  });
+  ///
+  /// [gitGeneration] false is for live runtime reads (workers, approvals,
+  /// processes) that do not depend on Git metadata: the host bumps that
+  /// generation on its own while an agent works, which used to fail every
+  /// Live workers read with a false mismatch (#451).
+  Future<void> verifySession({bool gitGeneration = true}) =>
+      _guard(checkCurrent, () async {
+        final row = _row;
+        if (row == null) _fail(WorkspaceFailure.unbound);
+        final now = await _readRow();
+        if (now.profile != row.profile ||
+            now.cwd != row.cwd ||
+            (gitGeneration && now.generation != row.generation)) {
+          _fail(WorkspaceFailure.mismatch);
+        }
+      });
 
   bool get isCurrent {
     try {
@@ -460,10 +546,10 @@ final class WorkspaceTarget {
     bool live = false,
   }) => _guard(checkCurrent, () async {
     if (live && runtimeSessionId == null) _fail(WorkspaceFailure.unbound);
-    if (session || live) await verifySession();
+    if (session || live) await verifySession(gitGeneration: session);
     checkCurrent();
     final value = await operation();
-    if (session || live) await verifySession();
+    if (session || live) await verifySession(gitGeneration: session);
     return value;
   });
 
@@ -618,6 +704,15 @@ bool _canonicalPath(String path) {
   final rest = components.skip(unc ? 2 : 1).toList();
   if (rest.length == 1 && rest.single.isEmpty) return true;
   return rest.every((part) => part.isNotEmpty && part != '.' && part != '..');
+}
+
+bool _socketClosed(WsClient? socket) {
+  if (socket == null) return false;
+  try {
+    return !socket.isConnected;
+  } catch (_) {
+    return false; // A transport that cannot say is not reported as closed.
+  }
 }
 
 Future<T> _guard<T>(void Function() check, Future<T> Function() run) async {

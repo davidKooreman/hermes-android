@@ -9,11 +9,284 @@ class AppLocalizationsUk extends AppLocalizations {
   AppLocalizationsUk([String locale = 'uk']) : super(locale);
 
   @override
+  String get ng_discover_operation_preparing => 'Підготовка дії…';
+
+  @override
+  String get ng_discover_operation_confirm => 'Перевірити й підтвердити';
+
+  @override
+  String get ng_discover_operation_updating => 'Оновлення на шлюзі…';
+
+  @override
+  String get ng_discover_operation_verifying => 'Перевірка стану шлюзу…';
+
+  @override
+  String get ng_discover_operation_ready => 'Готово на шлюзі';
+
+  @override
+  String get ng_discover_operation_unknown =>
+      'Результат невідомий. Перевірте шлюз перед повторною спробою.';
+
+  @override
+  String get ng_discover_operation_failed => 'Дію не виконано';
+
+  @override
+  String get ng_discover_operation_check => 'Перевірити стан шлюзу';
+
+  @override
+  String get ng_discover_operation_setup_help =>
+      'Налаштуйте зазначені ключі або служби на шлюзі. За потреби увімкніть компонент або перезапустіть шлюз вручну.';
+
+  @override
+  String get ng_discover_operation_no_percentage =>
+      'Шлюз не повідомляє про перебіг виконання у відсотках.';
+
+  @override
+  String get ng_discover_operation_not_started =>
+      'Дію не розпочато. Оновіть дані та перевірте дозволи.';
+
+  @override
+  String ng_discover_operation_confirm_update(String name) {
+    return 'Оновити $name?';
+  }
+
+  @override
+  String get ng_discover_operation_update_ref_notice =>
+      'Шлюз вибирає ревізію оновлення. Показаний коміт — поточне посилання каталогу; потім перевірте встановлену версію.';
+
+  @override
+  String get ng_shared_title => 'Контекст і синхронізація ботів';
+
+  @override
+  String get ng_shared_legacy => 'Лише локально · текст, цей пристрій';
+
+  @override
+  String get ng_shared_sync =>
+      'Спільна історія та вкладення · синхронізовані посилання';
+
+  @override
+  String get ng_shared_scope =>
+      'Боти отримують публічну історію користувача й асистента до повідомлення зі згадкою, зображення та файли UTF-8: текст, Markdown, CSV або JSON. Кожен бот використовує власну модель, інструменти та звичайну квоту. Облікові дані, системні правила й інструменти джерела не імпортуються. Відповіді не передаються в головний чат. Увімкніть перед завантаженням файлів; старі неперевірені файли долучіть знову. PDF, офісні документи, аудіо та відео не підтримуються.';
+
+  @override
+  String get ng_shared_consent =>
+      'Я погоджуюся передати історію та дозволені вкладення вибраним локальним профілям, на додаткове звичайне використання моделі й зміну списку дозволених цілей цього сервера.';
+
+  @override
+  String get ng_shared_prerequisite =>
+      'Потрібна сумісна опублікована версія Hermes. Оновлення дотримуються каналу сервера й не встановлять цей неопублікований коміт. Виконайте наявні перевірки обслуговування, перегляньте й підтвердьте оновлення, окремо підтвердьте запропонований перезапуск, потім знову підключіться та перевірте тут.';
+
+  @override
+  String get ng_shared_maintenance => 'Оновлення й обслуговування сервера';
+
+  @override
+  String get ng_shared_enable =>
+      'Увімкнути й використовувати спільні запити ботів';
+
+  @override
+  String get ng_shared_disable => 'Вимкнути спільний доступ на сервері';
+
+  @override
+  String get ng_shared_recheck => 'Перевірити сервер і синхронізовані запити';
+
+  @override
+  String get ng_shared_targets => 'Дозволені локальні профілі (до 8)';
+
+  @override
+  String get ng_shared_enabled => 'Спільний доступ на сервері ввімкнено';
+
+  @override
+  String get ng_shared_disabled => 'Спільний доступ на сервері вимкнено';
+
+  @override
+  String get ng_shared_unavailable =>
+      'Потрібне сумісне оновлення сервера. Локальний запасний режим не запущено.';
+
+  @override
+  String get ng_shared_protocol_error =>
+      'Сервер повернув несумісну відповідь. Локальний запасний режим не запущено.';
+
+  @override
+  String get ng_shared_unknown =>
+      'Підтвердження недоступне. Перевірте сервер; пристрій не повторює запити до бота автоматично.';
+
+  @override
+  String ng_shared_refused(String reason) {
+    return 'Сервер відмовив у спільному доступі ($reason). Локальний запасний режим не запущено.';
+  }
+
+  @override
+  String get ng_shared_pending =>
+      'Очікування підтвердження джерела або сервера. Запити до бота не повторюються автоматично.';
+
+  @override
+  String ng_shared_receipt(int rows, int tokens, int attachments) {
+    return 'Знімок джерела: рядків — $rows · оцінка токенів — ~$tokens · вкладень — $attachments';
+  }
+
+  @override
+  String get ng_shared_truncated =>
+      'Давнішу історію пропущено через обмеження розміру знімка.';
+
+  @override
+  String ng_shared_omitted(int count) {
+    return 'Публічних повідомлень пропущено через обмеження контексту: $count';
+  }
+
+  @override
+  String get ng_shared_preview_error =>
+      'Не вдалося прочитати або перевірити дозволене вкладення. Перевірте доступ до сервера.';
+
+  @override
+  String get whats_new_530_rooms =>
+      'Кімнати відкриваються як живі розмови з агентами: спільна активність, закріплене поле введення, попередня історія та вибір агентів кімнати через @.';
+
+  @override
+  String get whats_new_530_browser =>
+      'Користуйтеся браузером агента, додавайте позначки сторінок до чату та локально змінюйте масштаб перегляду браузера хоста.';
+
+  @override
+  String get whats_new_530_discover =>
+      'Знаходьте навички й плагіни, керуйте серверами MCP і перевіряйте оновлення зі зрозумілішими підказками повтору.';
+
+  @override
+  String get whats_new_530_workspace =>
+      'Шукайте пункти «Ще» й налаштування, впорядковуйте чати агентів і переходьте довгими розмовами за посиланнями та часовою шкалою.';
+
+  @override
+  String get whats_new_530_voice =>
+      'Використовуйте потокове диктування й озвучення відповідей, якщо шлюз їх підтримує, із запасним способом відтворення мовлення.';
+
+  @override
+  String get whats_new_530_models =>
+      'Переглядайте безкоштовні моделі та стежте за доступністю; локальні моделі й далі залежать від пристрою та збірки.';
+
+  @override
+  String get whats_new_530_tailnet =>
+      'Налаштуйте вбудоване з’єднання Tailscale, якщо доступний нативний компонент.';
+
+  @override
   String get attachment_audio_failed =>
       'Не вдалося відтворити аудіо. Можливо, формат або кодек не підтримується чи перевищено розмір попереднього перегляду. Спробуйте ще раз, збережіть оригінальний файл або поділіться ним.';
 
   @override
+  String get ng_chat_toolbar_actions => 'Кнопки панелі чату';
+
+  @override
+  String get ng_chat_toolbar_actions_hint =>
+      'Виберіть кнопки панелі чату. Інші доступні інструменти залишаються в меню.';
+
+  @override
+  String get ng_shell_toolbar_show_title => 'Показувати назву чату на панелі';
+
+  @override
+  String get ng_shell_toolbar_show_title_hint =>
+      'Залишає місце для назви перед додаванням значків інструментів. Якщо вимкнено, значки можуть зайняти це місце.';
+
+  @override
+  String get ng_shell_toolbar_customisable => 'Налаштовувана панель чату';
+
+  @override
+  String get ng_shell_toolbar_customisable_hint =>
+      'Виберіть значки нижче. Якщо вимкнено, кожен доступний інструмент показано значком, поки вистачає місця, як раніше.';
+
+  @override
+  String get ng_shell_scale_icons => 'Масштабувати значки разом із текстом';
+
+  @override
+  String get ng_shell_scale_icons_hint =>
+      'Більший текст також збільшує значки та області дотику, до 1,3 раза.';
+
+  @override
+  String get ng_shell_show_password => 'Показати пароль';
+
+  @override
+  String get ng_shell_hide_password => 'Приховати пароль';
+
+  @override
+  String get ng_shell_show_token => 'Показати токен';
+
+  @override
+  String get ng_shell_hide_token => 'Приховати токен';
+
+  @override
+  String get ng_shell_star_model => 'Позначити модель зірочкою';
+
+  @override
+  String get ng_shell_unstar_model => 'Прибрати зірочку';
+
+  @override
+  String get ng_shell_remove_parent_link =>
+      'Вилучити зв\'язок із батьківським завданням';
+
+  @override
+  String get ng_shell_gateway_label => 'Назва';
+
+  @override
+  String get ng_shell_gateway_label_hint =>
+      'Показується у списку шлюзів і перемикачі. Використовується лише на цьому телефоні.';
+
+  @override
+  String get ng_shell_gateway_rename => 'Перейменувати шлюз';
+
+  @override
+  String get ng_shell_gateway_rename_title => 'Перейменувати шлюз';
+
+  @override
+  String get ng_shell_gateway_label_required => 'Введіть назву';
+
+  @override
+  String get ng_shell_gateway_label_duplicate =>
+      'Інший шлюз уже має таку назву. Можна залишити, але їх буде важко розрізнити.';
+
+  @override
+  String get ng_shell_gateway_rename_failed =>
+      'Не вдалося зберегти нову назву. Спробуйте ще раз.';
+
+  @override
   String get attachment_audio_seek => 'Позиція аудіо';
+
+  @override
+  String get maintenance_core_verified_awaiting_voice =>
+      'Core оновлено й перевірено. Voice досі призупинено; явно відновіть його для завершення.';
+
+  @override
+  String get maintenance_reconcile_voice => 'Перевірити очікувану дію Voice';
+
+  @override
+  String get maintenance_reconcile_voice_consent =>
+      'Перевірити очікувану зупинку або відновлення Voice без повторення. Служби не буде зупинено чи запущено, файли Core не зміняться. За невизначеної перевірки дія залишиться заблокованою.';
+
+  @override
+  String get whats_new_531_inline_bots =>
+      'Згадуйте ботів у звичайному чаті для окремих відповідей із власною моделлю та звичайним споживанням кожного бота; основна модель продовжує відповідати.';
+
+  @override
+  String get whats_new_531_bot_limits =>
+      'Попередній локальний режим не отримує давнішу історію та вкладення. Його зв’язки залишаються лише на цьому пристрої, поза серверною історією й експортом.';
+
+  @override
+  String get whats_new_531_shared_context =>
+      'Із сумісним опублікованим сервером і згодою можна передавати вибраним ботам публічну історію, зображення та UTF-8 текст/Markdown/CSV/JSON і синхронізувати зв’язки між пристроями. Витрати моделі зростають; PDF, Office, аудіо й відео відхиляються.';
+
+  @override
+  String get whats_new_531_group_feedback =>
+      'Групи отримали розділи бічної панелі, форматований текст, єдине поле введення та стан поточного агента. Точні посилання на сеанси/завдання потребують підтримки сервера. Відсутність нових ходів не означає завершення проєкту.';
+
+  @override
+  String get whats_new_531_maintenance =>
+      'Оновлюйте сумісні наявні сервери з налаштувань через перевірене SSH-з’єднання. Зупинка й застосування, перезапуск і відкат потребують окремих явних підтверджень.';
+
+  @override
+  String get whats_new_531_picker_polish =>
+      'Польський переклад, поліпшення кешу каталогу та зрозуміліші й доступніші елементи вибору моделі.';
+
+  @override
+  String get whats_new_531_discover_feedback =>
+      'Discover краще реагує під час завантаження каталогів і показує перебіг установлення/оновлення, потрібні налаштування та невідомі результати.';
+
+  @override
+  String get ng_inline_bot_text_only => 'Окремий хід бота · лише текст';
 
   @override
   String get workspace_workers => 'Активні субагенти';
@@ -21,6 +294,14 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get workers_unattached =>
       'Показано лише кількість. Щоб дати вказівку, виберіть «Активні субагенти» в підключеному батьківському чаті.';
+
+  @override
+  String get ng_cards_workers_stale =>
+      'Чат або з’єднання змінилися після завантаження цього списку. Натисніть «Оновити», щоб завантажити його знову.';
+
+  @override
+  String get ng_cards_workers_mismatch =>
+      'Шлюз повідомив про інший сеанс, профіль або теку для цього чату. Натисніть «Оновити»; якщо це повторюється, відкрийте чат знову.';
 
   @override
   String get slash_local_arguments =>
@@ -3423,6 +3704,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Не вдалося змінити налаштування Tailscale. Резервне пряме підключення не вмикалося.';
 
   @override
+  String get tailnet_registration_failed =>
+      'Tailscale не прийняв цей телефон. Можливо, ключ автентифікації вже використано, термін його дії минув або його відкликано. Створіть новий ключ у консолі адміністратора Tailscale і спробуйте ще раз.';
+
+  @override
   String get client_certificate_mtls_description =>
       'Надавати сертифікат, коли HTTPS-проксі вимагає взаємного TLS.';
 
@@ -4575,6 +4860,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Перевірте адресу, VPN або з’єднання Tailscale.';
 
   @override
+  String get ng_misc_tailnet_not_running =>
+      'Вбудований Tailscale не працює для цього з’єднання, тож Ares не пробував звичайну мережу. Запустіть його знову в «Налаштування → З’єднання».';
+
+  @override
   String get ng_not_checked_yet => 'Ще не перевірено.';
 
   @override
@@ -5058,6 +5347,31 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_slash_command_nothing_running => 'Нічого не виконується.';
 
   @override
+  String get ng_slash_discard =>
+      'Відхилити кроки, втрачені після перезапуску Hermes, щоб повідомлення в черзі могли продовжитися';
+
+  @override
+  String get ng_slash_queue_usage =>
+      'Введіть /queue, а потім повідомлення, яке потрібно додати до черги.';
+
+  @override
+  String get ng_slash_discard_nothing =>
+      'Немає втрачених кроків, які потрібно відхилити.';
+
+  @override
+  String ng_slash_discard_done(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Втрачені кроки відхилено без повторного запуску: $count; повідомлення в черзі можуть продовжитися.',
+      one:
+          '1 втрачений крок відхилено без повторного запуску; повідомлення в черзі можуть продовжитися.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get ng_steered => 'Спрямовано';
 
   @override
@@ -5379,6 +5693,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_sign_in_with_browser => 'Увійти через браузер';
 
   @override
+  String get ng_sign_in_use_default_browser => 'Відкрити в типовому браузері';
+
+  @override
   String get ng_finish_signing_in_on_the_page =>
       'Завершіть вхід на відкритій сторінці. Hermes повернеться автоматично, коли ви закінчите.';
 
@@ -5524,6 +5841,37 @@ class AppLocalizationsUk extends AppLocalizations {
       'Виділяє непрочитані відповіді й оновлення. Запити на введення чи схвалення та індикатори виконання залишаються видимими.';
 
   @override
+  String get ng_render_typeset_maths => 'Верстання формул (LaTeX)';
+
+  @override
+  String get ng_render_typeset_maths_hint =>
+      'Показує \$…\$ і \$\$…\$\$ у відповідях як зверстані формули. Якщо вимкнено, видно вихідний текст.';
+
+  @override
+  String get ng_render_session_links => 'Відкривати посилання на сеанси в чаті';
+
+  @override
+  String get ng_render_session_links_hint =>
+      'Робить згадки @session: і посилання на сеанси у відповідях натискними. Вони відкриваються лише на цьому шлюзі та в цьому профілі.';
+
+  @override
+  String ng_render_session_other_profile(String profile) {
+    return 'Цей сеанс у профілі $profile. Перейдіть до цього профілю, щоб відкрити його.';
+  }
+
+  @override
+  String get ng_render_session_not_available =>
+      'Цей сеанс поки недоступний. Якщо він ще триває, спробуйте знову, коли він завершиться.';
+
+  @override
+  String get ng_scroll_reply_start_title =>
+      'Показувати початок нових відповідей';
+
+  @override
+  String get ng_scroll_reply_start_hint =>
+      'Поки відповідь надходить, екран перестає стежити за нею, щойно її перший рядок досягає верху, щоб читати з початку. Якщо вимкнено, екран стежить за відповіддю до кінця.';
+
+  @override
   String get ng_bubbles_title => 'Бульбашки агентів';
 
   @override
@@ -5639,6 +5987,21 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_more => 'Ще';
+
+  @override
+  String get ng_more_search => 'Пошук у розділі «Ще»';
+
+  @override
+  String get ng_more_search_empty => 'Немає відповідних елементів';
+
+  @override
+  String get ng_history_line => 'Лінія історії';
+
+  @override
+  String get ng_history_line_right => 'Праворуч';
+
+  @override
+  String get ng_history_line_left => 'Ліворуч';
 
   @override
   String get ng_archived_chats => 'Архівовані чати';
@@ -5983,6 +6346,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get ng_accent => 'Акцент';
+
+  @override
+  String get ng_misc_accent_match_system => 'Як у системі';
+
+  @override
+  String get ng_misc_accent_match_system_unavailable =>
+      'Варіант «Як у системі» тут недоступний: пристрій не надає системного кольору, тому використовується типовий акцент.';
 
   @override
   String get ng_pure_black => 'Чистий чорний';
@@ -6341,6 +6711,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_subagent_starting => 'Запускається…';
 
   @override
+  String get ng_cards_subagent_status_unverified =>
+      'Завершено · статус не підтверджено, поточний статус недоступний';
+
+  @override
   String get ng_subagent_running => 'Виконується';
 
   @override
@@ -6423,6 +6797,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Підтримує з’єднання у фоновому режимі, доки відповідь не буде готова, і показує тихе сповіщення';
 
   @override
+  String get ng_misc_push_shortcut_title => 'Сповіщення, коли Ares закрито';
+
+  @override
+  String get ng_misc_push_shortcut_hint =>
+      'Перемикач вище лише не дає перерватися розпочатій вами відповіді. Щоб отримувати сповіщення, коли Ares закрито, налаштуйте push-сповіщення сервера в розділі «Сповіщення».';
+
+  @override
   String get ng_battery_settings => 'Оптимізація акумулятора';
 
   @override
@@ -6491,7 +6872,7 @@ class AppLocalizationsUk extends AppLocalizations {
       other: '$count дочірнього агента',
       many: '$count дочірніх агентів',
       few: '$count дочірні агенти',
-      one: '1 дочірній агент',
+      one: '$count дочірній агент',
     );
     return '$_temp0';
   }
@@ -7091,6 +7472,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get catalog_kind_skill => 'Навичка';
 
   @override
+  String get catalog_kind_mcp => 'MCP-сервер';
+
+  @override
   String get catalog_tier_official => 'Офіційний';
 
   @override
@@ -7544,6 +7928,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get shortcuts_reset_to_default => 'Повернути типове';
 
   @override
+  String get composer_enter_newline_title => 'Enter додає новий рядок';
+
+  @override
+  String composer_enter_newline_subtitle(String shortcut) {
+    return 'Надсилання — $shortcut. Shift+Enter завжди додає новий рядок.';
+  }
+
+  @override
   String get shortcut_action_command_palette => 'Палітра команд';
 
   @override
@@ -7857,6 +8249,45 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String voice_direct_tts_error(String provider, String status) {
     return 'Помилка TTS $provider (HTTP $status)';
+  }
+
+  @override
+  String ng_voice_tts_timeout(String provider, String seconds) {
+    return '$provider не відповів за $seconds с, тому читання вголос зупинено';
+  }
+
+  @override
+  String ng_voice_tts_unreachable(String provider) {
+    return 'Не вдалося зв’язатися з $provider для читання вголос. Перевірте підключення цього пристрою.';
+  }
+
+  @override
+  String ng_voice_tts_key_rejected(String provider, String status) {
+    return '$provider відхилив ключ API для голосу (HTTP $status). Перевірте ключ на сервері Hermes.';
+  }
+
+  @override
+  String ng_voice_tts_rate_limited(String provider) {
+    return '$provider обмежує голосові запити (HTTP 429). Спробуйте ще раз трохи згодом.';
+  }
+
+  @override
+  String get ng_voice_stream_segments_title => 'Починати говорити раніше';
+
+  @override
+  String get ng_voice_stream_segments_subtitle =>
+      'Читати довгі відповіді частинами, щоб відтворення починалося, поки готується решта';
+
+  @override
+  String get ng_voice_highlight_title => 'Виділяти речення, що читається';
+
+  @override
+  String get ng_voice_highlight_subtitle =>
+      'Під час читання довгої відповіді показувати під нею частину, що читається';
+
+  @override
+  String ng_voice_segment_progress(String current, String total) {
+    return 'Частина $current з $total';
   }
 
   @override
@@ -8199,7 +8630,7 @@ class AppLocalizationsUk extends AppLocalizations {
       other: '$count картки Kanban',
       many: '$count карток Kanban',
       few: '$count картки Kanban',
-      one: '1 картка Kanban',
+      one: '$count картка Kanban',
     );
     return '$_temp0';
   }
@@ -8283,6 +8714,26 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get ng_kanban_block_stale =>
       'Підключення змінилося. Відкрийте цей чат знову, щоб бачити стан карток наживо.';
+
+  @override
+  String get ng_cards_kanban_notice_dismiss =>
+      'Приховати це сповіщення в цьому чаті';
+
+  @override
+  String get ng_cards_kanban_notice_setting_title =>
+      'Попереджати, коли Kanban недоступний';
+
+  @override
+  String get ng_cards_kanban_notice_setting_subtitle =>
+      'Показувати в чатах рядок із поясненням, чому статус карток Kanban не оновлюється в реальному часі.';
+
+  @override
+  String get ng_sidebar_attention_first_title =>
+      'Спочатку чати, які чекають на вас';
+
+  @override
+  String get ng_sidebar_attention_first_subtitle =>
+      'На бічній панелі спочатку показує чати, що чекають на підтвердження або відповідь, і зазначає, що потрібно кожному.';
 
   @override
   String get ng_bots_tab_roster => 'Склад';
@@ -14757,6 +15208,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rel_ops_term_ssh_fingerprint => 'Відбиток ключа хоста (SHA256:…)';
 
   @override
+  String get rel_ops_term_ssh_fingerprint_optional =>
+      'Відбиток ключа хоста (необов’язково)';
+
+  @override
+  String get rel_ops_term_ssh_fingerprint_auto_helper =>
+      'Залиште порожнім: Ares підтвердить сервер через шлюз або спитає вас один раз.';
+
+  @override
   String get rel_ops_term_ssh_password => 'Пароль SSH (не зберігається)';
 
   @override
@@ -16581,6 +17040,34 @@ class AppLocalizationsUk extends AppLocalizations {
   String get ng_connector_refresh => 'Refresh';
 
   @override
+  String get ng_push_previews_title =>
+      'Показувати текст повідомлень у сповіщеннях';
+
+  @override
+  String get ng_push_previews_off_hint =>
+      'Сповіщення лише повідомляють про нову активність, без тексту повідомлень.';
+
+  @override
+  String get ng_push_previews_on_hint =>
+      'Сповіщення показують до 240 символів кожної завершеної відповіді. Прочитати текст можуть лише ваш сервер Hermes і цей телефон.';
+
+  @override
+  String get ng_push_previews_lock_title =>
+      'Показувати текст на екрані блокування';
+
+  @override
+  String get ng_push_previews_lock_off_hint =>
+      'Екран блокування показує лише, що є нова активність.';
+
+  @override
+  String get ng_push_previews_lock_on_hint =>
+      'Будь-хто, хто бачить ваш екран блокування, зможе прочитати текст.';
+
+  @override
+  String get ng_push_previews_unavailable =>
+      'Для попереднього перегляду потрібен серверний push, пов’язаний із цим підключенням, від сервера з його підтримкою. Виконайте сполучення вище або оновіть плагін серверного push.';
+
+  @override
   String ng_connector_relay(String relay, String source) {
     return 'Relay $relay ($source)';
   }
@@ -17584,4 +18071,5630 @@ class AppLocalizationsUk extends AppLocalizations {
     );
     return '$_temp0 після встановлення останньої версії Hermes і його рушія моделей.';
   }
+
+  @override
+  String get ng_room_send_unsupported =>
+      'Цей шлюз не підтримує повідомлення кімнат. Оновіть шлюз і перевірте знову.';
+
+  @override
+  String get ng_room_send_denied =>
+      'Шлюз відхилив це повідомлення кімнати. Перевірте дозволи підключення та повторіть перевірку.';
+
+  @override
+  String get ng_room_send_owner_unreachable =>
+      'Шлюз, якому належить ця кімната, не відповів. Перевірте його доступність і повторіть перевірку.';
+
+  @override
+  String get ng_room_send_worker_unavailable =>
+      'Робочий процес кімнати недоступний. Попросіть оператора шлюзу перевірити його та повторіть перевірку. Стан керування кімнатою не означає готовність робочого процесу.';
+
+  @override
+  String get ng_room_send_runtime_required =>
+      'Робочий процес кімнати недоступний. Попросіть оператора шлюзу перевірити його та повторіть перевірку.';
+
+  @override
+  String get ng_room_send_account_denied =>
+      'Шлюз відхилив це повідомлення кімнати. Перевірте дозволи підключення й вибраний обліковий запис та повторіть перевірку.';
+
+  @override
+  String get ng_room_send_approval_pending =>
+      'Кімната очікує схвалення. Перегляньте дії, що очікують, і повторіть перевірку.';
+
+  @override
+  String get ng_room_send_room_missing =>
+      'Ця кімната більше недоступна. Перевірте кімнату перед надсиланням.';
+
+  @override
+  String get ng_room_send_unconfirmed =>
+      'Шлюз не зміг підтвердити це повідомлення кімнати. Перевірте кімнату перед повторною спробою.';
+
+  @override
+  String get ng_room_send_not_admitted =>
+      'Цю спробу не було прийнято до обробки. Чернетку й файли збережено.';
+
+  @override
+  String get ng_room_send_unknown_kept =>
+      'Доставку не підтверджено. Чернетку й файли збережено. Повторна спроба використовує той самий ідентифікатор повідомлення, а не нове повідомлення.';
+
+  @override
+  String ng_room_send_rpc_code(String explanation, int code) {
+    return '$explanation (RPC $code)';
+  }
+
+  @override
+  String get ng_room_execution_problem =>
+      'Під час виконання завдань кімнати виникла проблема. Перевірте стан кімнати знову.';
+
+  @override
+  String get ng_host_browser_zoom_in => 'Збільшити';
+
+  @override
+  String get ng_host_browser_zoom_out => 'Зменшити';
+
+  @override
+  String get ng_host_browser_zoom_reset => 'Показати зображення повністю';
+
+  @override
+  String get ng_host_browser_title => 'Браузер хоста';
+
+  @override
+  String get ng_host_browser_more_subtitle =>
+      'Дивіться браузер, яким Hermes користується на власному комп\'ютері';
+
+  @override
+  String get ng_host_browser_not_installed_title =>
+      'Не налаштовано на цьому Hermes';
+
+  @override
+  String get ng_host_browser_not_installed_body =>
+      'Цьому серверу Hermes потрібен плагін ares_browser_view. Скопіюйте його до папки плагінів сервера, увімкніть і перезапустіть панель.';
+
+  @override
+  String get ng_host_browser_open_guide => 'Відкрити посібник із налаштування';
+
+  @override
+  String get ng_host_browser_not_configured_title =>
+      'На цьому Hermes немає браузера';
+
+  @override
+  String get ng_host_browser_not_configured_body =>
+      'Для цього профілю Hermes не налаштовано браузер Camofox (CAMOFOX_URL).';
+
+  @override
+  String get ng_host_browser_unreachable_title => 'Браузер не відповідає';
+
+  @override
+  String get ng_host_browser_unreachable_body =>
+      'Hermes не може зв\'язатися зі своїм браузером Camofox. Перевірте, чи він запущений на комп\'ютері Hermes.';
+
+  @override
+  String get ng_host_browser_no_tabs_title => 'Нічого не відкрито';
+
+  @override
+  String get ng_host_browser_no_tabs_body =>
+      'Коли Hermes відкриє сторінку своїми інструментами браузера, вона з\'явиться тут.';
+
+  @override
+  String get ng_host_browser_error_title =>
+      'Не вдалося завантажити браузер хоста';
+
+  @override
+  String get ng_host_browser_untitled => 'Сторінка без назви';
+
+  @override
+  String get ng_host_browser_pages => 'Відкриті сторінки';
+
+  @override
+  String get ng_host_browser_control => 'Керування';
+
+  @override
+  String get ng_host_browser_control_off =>
+      'Лише перегляд. Увімкніть, щоб натискати, прокручувати й вводити текст на сторінці.';
+
+  @override
+  String get ng_host_browser_control_on =>
+      'Ваші натискання та введення надсилаються до браузера на комп\'ютері Hermes. Hermes може користуватися ним одночасно.';
+
+  @override
+  String ng_host_browser_picture_of(String title) {
+    return 'Живе зображення: $title';
+  }
+
+  @override
+  String get ng_host_browser_address_hint => 'Вебадреса';
+
+  @override
+  String get ng_host_browser_go => 'Перейти';
+
+  @override
+  String get ng_host_browser_type_hint => 'Ввести текст на сторінці';
+
+  @override
+  String get ng_host_browser_send_text => 'Надіслати текст';
+
+  @override
+  String get ng_host_browser_back => 'Назад';
+
+  @override
+  String get ng_host_browser_forward => 'Вперед';
+
+  @override
+  String get ng_host_browser_reload => 'Оновити';
+
+  @override
+  String ng_host_browser_press_key(String key) {
+    return 'Натиснути $key';
+  }
+
+  @override
+  String get ng_host_browser_tab_closed => 'Цю сторінку закрито.';
+
+  @override
+  String get ng_host_browser_address_refused =>
+      'Відкривати можна лише вебадреси (http або https).';
+
+  @override
+  String get ng_host_browser_input_refused => 'Браузер не прийняв цю дію.';
+
+  @override
+  String get ng_sidebar_agents_setting_title =>
+      'Показувати агентів на бічній панелі';
+
+  @override
+  String get ng_sidebar_agents_setting_subtitle =>
+      'Показувати агентів, групові чати та сеанси агентів над останніми чатами';
+
+  @override
+  String get ng_sidebar_agents_expand => 'Розгорнути розділ «Агенти»';
+
+  @override
+  String get ng_sidebar_agents_collapse => 'Згорнути розділ «Агенти»';
+
+  @override
+  String get ng_sidebar_agents_open_menu => 'Відкрити «Агенти»';
+
+  @override
+  String get ng_sidebar_order => 'Порядок бічної панелі';
+
+  @override
+  String get ng_sidebar_groups_first => 'Спочатку групи';
+
+  @override
+  String get ng_sidebar_agents_first => 'Спочатку агенти';
+
+  @override
+  String get ng_sidebar_agents_group_chats => 'Групові чати';
+
+  @override
+  String get ng_sidebar_agents_sessions => 'Сеанси агентів';
+
+  @override
+  String ng_sidebar_agents_show_all(int count) {
+    return 'Показати всі ($count)';
+  }
+
+  @override
+  String get ng_sidebar_agents_show_less => 'Показати менше';
+
+  @override
+  String get ng_sidebar_agents_loading => 'Завантаження агентів…';
+
+  @override
+  String get ng_sidebar_agents_empty => 'Агентів ще немає';
+
+  @override
+  String get ng_sidebar_agents_load_failed => 'Не вдалося завантажити агентів';
+
+  @override
+  String get ng_agent_browser_title => 'Браузер агента';
+
+  @override
+  String get ng_agent_browser_settings_subtitle =>
+      'Дозволити Hermes відкривати вебсторінки в Ares і керувати ними на ваших очах';
+
+  @override
+  String get ng_agent_browser_search_terms =>
+      'браузер агента webview перегляд клік введення автоматизація';
+
+  @override
+  String get ng_auto_notifications_title =>
+      'Сповіщення про повідомлення в Android Auto';
+
+  @override
+  String get ng_auto_notifications_hint =>
+      'Поки Android Auto під’єднано, відповіді надсилаються в автомобіль, зачитуються вголос, і на них можна відповісти голосом — навіть якщо Ares відкрито на цьому телефоні.';
+
+  @override
+  String get ng_auto_notifications_search_terms =>
+      'android auto автомобіль водіння повідомлення читання вголос голосова відповідь сповіщення';
+
+  @override
+  String get ng_agent_browser_settings_desc =>
+      'Hermes може відкривати вебсторінки в Ares, читати їх, натискати на елементи та вводити текст, поки ви спостерігаєте. Сторінки працюють у власному сховищі браузера Ares на цьому пристрої. Hermes ніколи не бачить паролів чи полів карток, а ви можете перебрати керування будь-коли.';
+
+  @override
+  String get ng_agent_browser_not_available_linux => 'Недоступно на Linux';
+
+  @override
+  String get ng_agent_browser_clear_data => 'Очистити дані перегляду';
+
+  @override
+  String get ng_agent_browser_clear_data_subtitle =>
+      'Видалити файли cookie та сховище сайтів браузера агента на цьому пристрої';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_title =>
+      'Очистити дані браузера агента?';
+
+  @override
+  String get ng_agent_browser_clear_data_confirm_body =>
+      'Це вийде із сайтів, відкритих у браузері агента, та видалить їхні cookie й локальне сховище на цьому пристрої.';
+
+  @override
+  String get ng_agent_browser_clear_data_done => 'Дані браузера агента очищено';
+
+  @override
+  String get ng_agent_browser_hermes_driving => 'Керує Hermes';
+
+  @override
+  String get ng_agent_browser_user_control => 'Керуєте ви';
+
+  @override
+  String get ng_agent_browser_take_over => 'Перебрати керування';
+
+  @override
+  String get ng_agent_browser_hand_back => 'Повернути агенту';
+
+  @override
+  String get ng_agent_browser_take_over_hint =>
+      'Переберіть керування, щоб взаємодіяти';
+
+  @override
+  String get ng_agent_browser_back => 'Назад';
+
+  @override
+  String get ng_agent_browser_forward => 'Уперед';
+
+  @override
+  String get ng_agent_browser_reload => 'Оновити';
+
+  @override
+  String get ng_agent_browser_stop => 'Зупинити завантаження';
+
+  @override
+  String get ng_agent_browser_open_external => 'Відкрити в системному браузері';
+
+  @override
+  String get ng_agent_browser_close => 'Закрити браузер агента';
+
+  @override
+  String get ng_agent_browser_collapse => 'Згорнути браузер агента';
+
+  @override
+  String get ng_agent_browser_expand => 'Відкрити браузер агента';
+
+  @override
+  String get ng_agent_browser_url_hint => 'Введіть вебадресу';
+
+  @override
+  String get ng_agent_browser_edit_url => 'Редагувати адресу';
+
+  @override
+  String get ng_agent_browser_activity_title => 'Дії агента';
+
+  @override
+  String get ng_agent_browser_activity_empty =>
+      'На цій сторінці ще немає дій агента.';
+
+  @override
+  String get ng_agent_browser_consent_title =>
+      'Hermes хоче відкрити сторінку в Ares';
+
+  @override
+  String get ng_agent_browser_consent_body =>
+      'Увімкніть браузер агента, щоб Hermes міг відкривати вебсторінки та керувати ними поруч із чатом. Паролі й поля карток залишаються прихованими, а ви можете перебрати керування будь-коли.';
+
+  @override
+  String get ng_agent_browser_consent_turn_on => 'Увімкнути браузер агента';
+
+  @override
+  String get ng_agent_browser_consent_not_now => 'Не зараз';
+
+  @override
+  String get ng_agent_browser_linux_notice =>
+      'Браузер агента недоступний на Linux.';
+
+  @override
+  String get ng_agent_browser_empty_hint =>
+      'Введіть вебадресу вище, щоб увійти або переглядати, а потім поверніть керування Hermes.';
+
+  @override
+  String get ng_agent_browser_open_menu => 'Відкрити браузер агента';
+
+  @override
+  String get ng_agent_browser_enable_prompt_title =>
+      'Увімкнути браузер агента?';
+
+  @override
+  String get ng_agent_browser_enable_and_open => 'Увімкнути й відкрити';
+
+  @override
+  String get ng_agent_browser_dismiss => 'Закрити';
+
+  @override
+  String ng_agent_browser_act_clicked(String target) {
+    return 'Натиснуто «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_typed(String target) {
+    return 'Введено в «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_hovered(String target) {
+    return 'Наведено на «$target»';
+  }
+
+  @override
+  String ng_agent_browser_act_pressed(String target) {
+    return 'Натиснуто «$target»';
+  }
+
+  @override
+  String get ng_agent_browser_act_scrolled => 'Прокручено сторінку';
+
+  @override
+  String get ng_agent_browser_act_read => 'Прочитано сторінку';
+
+  @override
+  String get ng_host_browser_chat_setting_title =>
+      'Показувати браузер хоста в чатах';
+
+  @override
+  String get ng_host_browser_chat_setting_subtitle =>
+      'Смуга над полем повідомлення, поки Hermes користується браузером на своєму комп’ютері. Натисніть її, щоб спостерігати.';
+
+  @override
+  String get ng_host_browser_dock_open => 'Дивитися браузер хоста';
+
+  @override
+  String get ng_host_browser_dock_using => 'Hermes користується браузером';
+
+  @override
+  String get ng_host_browser_install => 'Встановити на цей сервер';
+
+  @override
+  String get ng_host_browser_install_confirm_title =>
+      'Встановити плагін браузера хоста?';
+
+  @override
+  String get ng_host_browser_install_confirm_body =>
+      'Ares попросить цей сервер Hermes завантажити плагін ares_browser_view з github.com/rusty4444/ares і ввімкнути його. Плагін додає сторінки, з яких Ares читає зображення браузера, за входом самої панелі керування. Він не додає інструментів і нічого не змінює для моделі.';
+
+  @override
+  String get ng_host_browser_installing => 'Встановлення…';
+
+  @override
+  String get ng_host_browser_install_failed => 'Плагін не встановлено.';
+
+  @override
+  String get ng_host_browser_restart_title =>
+      'Встановлено. Перезапустіть, щоб завершити';
+
+  @override
+  String get ng_host_browser_restart_body =>
+      'Плагін уже на сервері, але цей Hermes завантажує його лише під час запуску. Перезапустіть шлюз у розділі «Хост» і поверніться сюди. Перезапуск перериває активні чати.';
+
+  @override
+  String get ng_host_browser_open_host => 'Відкрити «Хост»';
+
+  @override
+  String get ng_host_browser_setup_link => 'Налаштувати на сервері';
+
+  @override
+  String get ng_core_handoff_title => 'Завершення завдань групи';
+
+  @override
+  String get ng_core_handoff_supported =>
+      'Підключений сервер підтримує передавання результатів завершених завдань групи.';
+
+  @override
+  String get ng_core_handoff_update =>
+      'Немає підтримки Core. Обслуговування через SSH нижче перевірить можливість безпечного оновлення цього сервера. Плагіни не додають цю функцію Core.';
+
+  @override
+  String get ng_core_handoff_unknown =>
+      'Не вдалося перевірити можливість Core цього сервера. Спроб оновлення не було.';
+
+  @override
+  String get ng_server_plugins_title => 'Плагіни сервера';
+
+  @override
+  String get ng_server_plugins_more_subtitle =>
+      'Встановіть на Hermes те, що потрібно функціям Ares';
+
+  @override
+  String get ng_server_plugins_intro =>
+      'Ці плагіни працюють на вашому сервері Hermes. Ares просить Hermes завантажити плагін і ввімкнути його; без вашого підтвердження нічого не встановлюється.';
+
+  @override
+  String get ng_server_plugins_restart_note =>
+      'Якщо плагін не працює після встановлення, перезапустіть шлюз у розділі «Хост». Перезапуск перериває активні чати.';
+
+  @override
+  String get ng_server_plugins_state_on => 'Встановлено';
+
+  @override
+  String get ng_server_plugins_state_off => 'Встановлено, вимкнено';
+
+  @override
+  String get ng_server_plugins_state_missing => 'Не встановлено';
+
+  @override
+  String get ng_server_plugins_enable => 'Увімкнути';
+
+  @override
+  String ng_server_plugins_confirm_title(String name) {
+    return 'Встановити $name?';
+  }
+
+  @override
+  String ng_server_plugins_confirm_body(String name, String source) {
+    return 'Ares попросить цей сервер Hermes завантажити $name з $source і ввімкнути його.';
+  }
+
+  @override
+  String ng_server_plugins_installed(String name) {
+    return '$name встановлено.';
+  }
+
+  @override
+  String get ng_server_plugins_unavailable =>
+      'Цей Hermes не дає змоги переглядати та встановлювати плагіни з Ares.';
+
+  @override
+  String get ng_server_plugins_also_needed => 'Також потрібно';
+
+  @override
+  String get ng_server_plugins_host_browser_for =>
+      'Браузер хоста: показує браузер, яким Hermes користується на своєму комп’ютері.';
+
+  @override
+  String get ng_server_plugins_camofox_for =>
+      'Браузер, яким керує Hermes і який показує браузер хоста.';
+
+  @override
+  String get ng_server_plugins_camofox_note =>
+      'Сервер браузера Camofox і змінна CAMOFOX_URL на сервері Hermes.';
+
+  @override
+  String get ng_server_plugins_mobile_push_for =>
+      'Фонові сповіщення через UnifiedPush.';
+
+  @override
+  String get ng_server_plugins_mobile_push_note =>
+      'Ключ підпису та налаштування на сервері. Див. посібник із налаштування push.';
+
+  @override
+  String get ng_server_plugins_connector_for =>
+      'Створює пару з цим пристроєм для push-сповіщень.';
+
+  @override
+  String get ng_server_plugins_connector_note =>
+      'Push-ретранслятор, доступний конектору, наприклад push-ретранслятор Ares.';
+
+  @override
+  String get ng_server_plugins_relay_for =>
+      'Доставляє сповіщення конектора до Ares.';
+
+  @override
+  String get ng_server_plugins_relay_note =>
+      'Сама служба ретранслятора, яку запускають на сервері скриптом install.sh із репозиторію Ares.';
+
+  @override
+  String get ng_server_plugins_phone_for =>
+      'Керування телефоном, коли чат працює на цьому сервері, а не на телефоні.';
+
+  @override
+  String get ng_server_plugins_phone_note =>
+      'Hermes із підтримкою клієнтських інструментів. Старішим серверам потрібен патч із посібника з керування телефоном.';
+
+  @override
+  String ng_sidebar_agent_sessions_show(String name) {
+    return 'Показати сеанси агента $name';
+  }
+
+  @override
+  String ng_sidebar_agent_sessions_hide(String name) {
+    return 'Сховати сеанси агента $name';
+  }
+
+  @override
+  String get ng_room_settings => 'Налаштування кімнати';
+
+  @override
+  String get ng_room_image_section => 'Зображення кімнати';
+
+  @override
+  String get ng_room_image_choose => 'Вибрати зображення';
+
+  @override
+  String get ng_room_image_use_faces => 'Використовувати аватари учасників';
+
+  @override
+  String get ng_room_image_device_only =>
+      'Це зображення зберігається лише на цьому пристрої.';
+
+  @override
+  String get ng_room_image_too_large =>
+      'Зображення завелике. Виберіть файл менше 15 МБ.';
+
+  @override
+  String get ng_room_image_unreadable =>
+      'Не вдалося прочитати зображення. Виберіть PNG, JPEG, WebP або GIF.';
+
+  @override
+  String get ng_room_image_save_failed =>
+      'Не вдалося зберегти зображення кімнати.';
+
+  @override
+  String get ng_room_name_section => 'Назва кімнати';
+
+  @override
+  String get ng_room_name_save => 'Зберегти назву';
+
+  @override
+  String get ng_room_name_saved => 'Кімнату перейменовано.';
+
+  @override
+  String get ng_room_context_section => 'Контекст кімнати';
+
+  @override
+  String get ng_room_context_optional => 'Необов\'язково';
+
+  @override
+  String get ng_room_purpose_label => 'Призначення';
+
+  @override
+  String get ng_room_purpose_hint => 'Для чого створено цю кімнату';
+
+  @override
+  String get ng_room_notes_label => 'Спільні нотатки';
+
+  @override
+  String get ng_room_notes_hint =>
+      'Контекст, який має враховувати кожен учасник';
+
+  @override
+  String get ng_room_who_replies => 'Хто відповідає';
+
+  @override
+  String get ng_room_routing_everyone => 'Усі';
+
+  @override
+  String get ng_room_routing_lead => 'Ведучий';
+
+  @override
+  String get ng_room_routing_auto => 'Авто';
+
+  @override
+  String get ng_room_lead_label => 'Ведучий учасник';
+
+  @override
+  String get ng_room_lead_required => 'Виберіть ведучого учасника.';
+
+  @override
+  String get ng_room_context_next_message =>
+      'Учасники побачать ці зміни з наступного повідомлення.';
+
+  @override
+  String get ng_room_context_save => 'Зберегти контекст';
+
+  @override
+  String get ng_room_context_saved => 'Контекст кімнати збережено.';
+
+  @override
+  String ng_room_context_create_failed(String error) {
+    return 'Кімнату створено, але не вдалося зберегти її контекст: $error';
+  }
+
+  @override
+  String get ng_room_members_section => 'Учасники';
+
+  @override
+  String get ng_room_members_idle_note =>
+      'Змінювати учасників можна лише коли кімната вільна.';
+
+  @override
+  String get ng_room_members_peer_locked =>
+      'Агенти з інших шлюзів залишаються в цій кімнаті.';
+
+  @override
+  String get ng_room_members_save => 'Зберегти учасників';
+
+  @override
+  String get ng_room_members_saved => 'Склад кімнати оновлено.';
+
+  @override
+  String get ng_room_changed_reloaded =>
+      'Ця кімната змінилася. Завантажено найновіші налаштування.';
+
+  @override
+  String get ng_room_disband_section => 'Небезпечна зона';
+
+  @override
+  String get ng_room_disband => 'Розпустити кімнату';
+
+  @override
+  String get ng_room_disband_hint =>
+      'Розпуск назавжди закриває цю кімнату та зупиняє її роботу.';
+
+  @override
+  String ng_room_disband_confirm_title(String name) {
+    return 'Розпустити «$name»?';
+  }
+
+  @override
+  String get ng_room_disband_confirm_body =>
+      'Цю дію неможливо скасувати. Усю поточну роботу в цій кімнаті буде зупинено.';
+
+  @override
+  String get ng_room_disbanded => 'Кімнату розпущено.';
+
+  @override
+  String ng_room_options(String name) {
+    return 'Параметри для «$name»';
+  }
+
+  @override
+  String get ng_room_no_server_settings =>
+      'Цей сервер Hermes не підтримує зміну налаштувань кімнати з Ares.';
+
+  @override
+  String get ng_h1se_inbox_title => 'Вхідні';
+
+  @override
+  String get ng_h1se_inbox_running => 'Виконується';
+
+  @override
+  String get ng_h1se_inbox_unread => 'Непрочитано';
+
+  @override
+  String ng_h1se_inbox_unread_count(int count) {
+    return 'Непрочитано: $count';
+  }
+
+  @override
+  String get ng_h1se_inbox_no_preview => 'Попередній перегляд недоступний';
+
+  @override
+  String get ng_h1se_inbox_empty_title => 'Вхідні порожні';
+
+  @override
+  String get ng_h1se_inbox_empty_body =>
+      'Тут з’являться заплановані завдання з доставкою у вхідні.';
+
+  @override
+  String get ng_h1se_inbox_load_failed => 'Не вдалося завантажити вхідні';
+
+  @override
+  String get ng_h1se_inbox_mark_read => 'Позначити як прочитане';
+
+  @override
+  String get ng_h1se_inbox_mark_unread => 'Позначити як непрочитане';
+
+  @override
+  String get ng_h1se_inbox_mark_read_failed =>
+      'Не вдалося оновити стан прочитання';
+
+  @override
+  String get ng_h1se_inbox_search_hint => 'Фільтрувати вхідні';
+
+  @override
+  String get ng_h1se_inbox_refresh => 'Оновити вхідні';
+
+  @override
+  String get ng_h1se_hk_title => 'Обслуговування сесій';
+
+  @override
+  String get ng_h1se_hk_subtitle =>
+      'Статистика, масове видалення, очищення, експорт та імпорт';
+
+  @override
+  String get ng_h1se_hk_stats_section => 'Статистика сховища';
+
+  @override
+  String get ng_h1se_hk_stat_total => 'Усього';
+
+  @override
+  String get ng_h1se_hk_stat_active => 'Активні';
+
+  @override
+  String get ng_h1se_hk_stat_archived => 'В архіві';
+
+  @override
+  String get ng_h1se_hk_stat_messages => 'Повідомлення';
+
+  @override
+  String get ng_h1se_hk_actions_section => 'Обслуговування';
+
+  @override
+  String ng_h1se_hk_delete_empty(int count) {
+    return 'Видалити порожні чати ($count)';
+  }
+
+  @override
+  String get ng_h1se_hk_delete_empty_none =>
+      'Немає порожніх чатів для видалення';
+
+  @override
+  String ng_h1se_hk_delete_empty_confirm_title(int count) {
+    return 'Видалити порожні чати ($count)?';
+  }
+
+  @override
+  String ng_h1se_hk_delete_empty_confirm_body(int count) {
+    return 'Буде назавжди видалено завершених порожніх чатів: $count. Активні та архівні чати залишаться.';
+  }
+
+  @override
+  String ng_h1se_hk_deleted_empty_result(int count) {
+    return 'Видалено порожніх чатів: $count.';
+  }
+
+  @override
+  String get ng_h1se_hk_prune => 'Очистити старі чати';
+
+  @override
+  String get ng_h1se_hk_prune_subtitle =>
+      'Видалити завершені чати, старіші за вказану кількість днів';
+
+  @override
+  String get ng_h1se_hk_prune_days_label => 'Старіші за (днів)';
+
+  @override
+  String get ng_h1se_hk_prune_include_archived => 'Включати архівні чати';
+
+  @override
+  String get ng_h1se_hk_prune_preview => 'Перевірити кількість';
+
+  @override
+  String get ng_h1se_hk_prune_invalid_days => 'Введіть щонайменше 1 день.';
+
+  @override
+  String get ng_h1se_hk_prune_none_matched =>
+      'Немає завершених чатів, що відповідають цьому терміну.';
+
+  @override
+  String ng_h1se_hk_prune_confirm_title(int count) {
+    return 'Очистити чати ($count)?';
+  }
+
+  @override
+  String ng_h1se_hk_prune_confirm_body(int count, int days) {
+    return 'Завершених чатів, старіших за $days дн., буде назавжди видалено: $count.';
+  }
+
+  @override
+  String ng_h1se_hk_prune_confirm_skipped(int skipped) {
+    return 'Активних чатів буде пропущено: $skipped.';
+  }
+
+  @override
+  String ng_h1se_hk_prune_done(int count) {
+    return 'Очищено чатів: $count.';
+  }
+
+  @override
+  String get ng_h1se_hk_import => 'Імпортувати чати (JSON)';
+
+  @override
+  String get ng_h1se_hk_import_subtitle =>
+      'Відновити експортовані JSON-файли сесій у цей профіль';
+
+  @override
+  String ng_h1se_hk_import_done(int imported, int skipped) {
+    return 'Імпортовано чатів: $imported (пропущено: $skipped).';
+  }
+
+  @override
+  String get ng_h1se_hk_import_invalid =>
+      'Цей файл не є коректним JSON-експортом сесії.';
+
+  @override
+  String get ng_h1se_hk_export_chat => 'Експортувати чат як JSON';
+
+  @override
+  String get ng_h1se_hk_export_saved => 'Чат експортовано як JSON.';
+
+  @override
+  String get ng_h1se_hk_chats_section => 'Чати';
+
+  @override
+  String get ng_h1se_hk_select_all => 'Вибрати всі';
+
+  @override
+  String get ng_h1se_hk_clear_selection => 'Очистити';
+
+  @override
+  String ng_h1se_hk_delete_selected(int count) {
+    return 'Видалити вибрані ($count)';
+  }
+
+  @override
+  String ng_h1se_hk_bulk_confirm_title(int count) {
+    return 'Видалити чати ($count)?';
+  }
+
+  @override
+  String ng_h1se_hk_bulk_confirm_body(int count) {
+    return 'Вибраних чатів буде назавжди видалено: $count.';
+  }
+
+  @override
+  String ng_h1se_hk_bulk_deleted(int count) {
+    return 'Видалено чатів: $count.';
+  }
+
+  @override
+  String ng_h1se_hk_bulk_deleted_with_skipped(int deleted, int skipped) {
+    return 'Видалено чатів: $deleted (активних пропущено: $skipped).';
+  }
+
+  @override
+  String get ng_h1se_hk_unavailable => 'Обслуговування сесій недоступне';
+
+  @override
+  String get ng_h1se_hk_unavailable_body =>
+      'Цей сервер Hermes не підтримує маршрути обслуговування сесій.';
+
+  @override
+  String get ng_h1se_hk_load_failed =>
+      'Не вдалося завантажити дані обслуговування сесій';
+
+  @override
+  String get ng_h1se_undo_last_turn => 'Скасувати останній крок';
+
+  @override
+  String ng_h1se_undo_done(int count) {
+    return 'Останній крок скасовано (видалено повідомлень: $count).';
+  }
+
+  @override
+  String get ng_h1se_undo_nothing => 'Немає що скасовувати.';
+
+  @override
+  String get ng_h1se_undo_usage =>
+      'Використання: /undo [N] (додатне ціле число кроків).';
+
+  @override
+  String get ng_h1se_undo_busy_running =>
+      'Спочатку зупиніть поточну відповідь, а потім скасуйте.';
+
+  @override
+  String get ng_h1se_undo_busy_compressing =>
+      'Триває /compress; спробуйте скасувати після завершення.';
+
+  @override
+  String get ng_h1se_queue_held_banner => 'Чергу призупинено після зупинки';
+
+  @override
+  String ng_h1se_queue_held_count(int count) {
+    return 'Чергу призупинено після зупинки (очікує: $count)';
+  }
+
+  @override
+  String get ng_h1se_queue_resume => 'Відновити чергу';
+
+  @override
+  String get ng_h1se_queue_resumed => 'Чергу відновлено.';
+
+  @override
+  String get ng_h1se_queue_held_subtitle =>
+      'Повідомлення в черзі залишаються на паузі, доки ви не відновите її або не надішлете нове повідомлення.';
+
+  @override
+  String get ng_h1tt_show_all => 'Показати все';
+
+  @override
+  String ng_h1tt_show_all_with_size(String size) {
+    return 'Показати все ($size)';
+  }
+
+  @override
+  String get ng_h1tt_loading_full_message =>
+      'Завантаження повного повідомлення…';
+
+  @override
+  String get ng_h1tt_full_message_failed =>
+      'Не вдалося завантажити повне повідомлення';
+
+  @override
+  String get ng_h1tt_retry => 'Повторити';
+
+  @override
+  String get ng_h1tt_load_more_prompts => 'Завантажити ще запити';
+
+  @override
+  String get ng_h1tt_viewing_earlier_history => 'Перегляд давнішої історії';
+
+  @override
+  String get ng_h1tt_jump_to_latest => 'Перейти до останнього';
+
+  @override
+  String get ng_h1tt_jump_to_bottom => 'Перейти вниз';
+
+  @override
+  String ng_h1tt_timeline_count(int loaded, int total) {
+    return '$loaded із $total запитів';
+  }
+
+  @override
+  String get ng_h1tt_timeline_loading_page => 'Перехід до запиту…';
+
+  @override
+  String get ng_h1tt_timeline_jump_failed =>
+      'Не вдалося завантажити цю частину розмови';
+
+  @override
+  String ng_h1tt_sticky_prompt_label(String preview) {
+    return 'Перейти до запиту: $preview';
+  }
+
+  @override
+  String get ng_h1tt_timeline_rail_label => 'Хронологія розмови';
+
+  @override
+  String ng_h1tt_timeline_marker_label(int index, int total, String preview) {
+    return 'Запит $index із $total: $preview';
+  }
+
+  @override
+  String ng_h1tt_timeline_position(int index, int total) {
+    return '$index / $total';
+  }
+
+  @override
+  String get ng_h1pa_search_hint =>
+      'Знайдіть команду або вставте ідентифікатор сеансу';
+
+  @override
+  String ng_h1pa_cache_warm(String time) {
+    return 'Кеш запиту активний ще $time';
+  }
+
+  @override
+  String get ng_h1pa_cache_cold => 'Кеш запиту застарів';
+
+  @override
+  String ng_h1pa_turn_time(String time) {
+    return 'Час ходу: $time';
+  }
+
+  @override
+  String ng_h1ad_mcp_remove_server_title(String name) {
+    return 'Видалити $name?';
+  }
+
+  @override
+  String ng_h1ad_mcp_remove_server_body(String name) {
+    return 'Це видалить $name зі списку MCP-серверів цього профілю.';
+  }
+
+  @override
+  String get ng_h1ad_mcp_sign_in => 'Увійти';
+
+  @override
+  String ng_h1ad_mcp_oauth_title(String name) {
+    return 'Вхід у $name';
+  }
+
+  @override
+  String get ng_h1ad_mcp_oauth_starting => 'Запуск входу через OAuth...';
+
+  @override
+  String get ng_h1ad_mcp_oauth_waiting =>
+      'Завершіть вхід у браузері, а потім поверніться сюди.';
+
+  @override
+  String get ng_h1ad_mcp_oauth_open_browser => 'Відкрити в браузері';
+
+  @override
+  String get ng_h1ad_mcp_oauth_browser_failed =>
+      'Не вдалося автоматично відкрити браузер. Відкрийте це посилання вручну:';
+
+  @override
+  String ng_h1ad_mcp_oauth_approved(String name) {
+    return 'Виконано вхід у $name.';
+  }
+
+  @override
+  String ng_h1ad_mcp_oauth_approved_tools(String name, int count) {
+    return 'Виконано вхід у $name (доступно інструментів: $count).';
+  }
+
+  @override
+  String ng_h1ad_mcp_oauth_failed(String error) {
+    return 'Помилка входу: $error';
+  }
+
+  @override
+  String get ng_h1ad_mcp_oauth_timeout =>
+      'Час очікування авторизації в браузері вичерпано.';
+
+  @override
+  String get ng_h1ad_mcp_oauth_cancelled => 'Вхід скасовано.';
+
+  @override
+  String get ng_h1ad_mcp_tool_filter => 'Фільтр інструментів';
+
+  @override
+  String ng_h1ad_mcp_tool_filter_title(String name) {
+    return 'Фільтр інструментів для $name';
+  }
+
+  @override
+  String get ng_h1ad_mcp_filter_mode => 'Режим фільтрації';
+
+  @override
+  String get ng_h1ad_mcp_filter_all => 'Усі інструменти';
+
+  @override
+  String get ng_h1ad_mcp_filter_include =>
+      'Увімкнути лише зазначені інструменти';
+
+  @override
+  String get ng_h1ad_mcp_filter_exclude => 'Виключити зазначені інструменти';
+
+  @override
+  String get ng_h1ad_mcp_filter_names_label =>
+      'Назви інструментів (по одній на рядок або через кому)';
+
+  @override
+  String get ng_h1ad_mcp_filter_load_tools => 'Завантажити інструменти сервера';
+
+  @override
+  String ng_h1ad_mcp_filter_summary_include(int count) {
+    return 'Увімкнено: $count';
+  }
+
+  @override
+  String ng_h1ad_mcp_filter_summary_exclude(int count) {
+    return 'Виключено: $count';
+  }
+
+  @override
+  String ng_h1ad_mcp_plugin_badge(String plugin) {
+    return 'Плагін: $plugin';
+  }
+
+  @override
+  String get ng_h1ad_mcp_oauth_badge => 'OAuth';
+
+  @override
+  String get ng_h1ad_mcp_error_not_removed => 'Сервер не було видалено.';
+
+  @override
+  String get ng_h1ad_mcp_error_oauth_missing => 'Шлюз не повернув потік OAuth.';
+
+  @override
+  String get ng_h1ad_mcp_error_invalid_auth_url =>
+      'Шлюз повернув недійсну URL-адресу авторизації.';
+
+  @override
+  String get ng_h1ad_mcp_error_filter_not_saved =>
+      'Фільтр інструментів не було збережено.';
+
+  @override
+  String get ng_h1ad_ts_api_keys => 'API-ключі';
+
+  @override
+  String get ng_h1ad_ts_api_keys_note =>
+      'Ключі призначені лише для запису й ніколи не зчитуються назад у застосунок.';
+
+  @override
+  String get ng_h1ad_ts_key_set => 'Налаштовано';
+
+  @override
+  String get ng_h1ad_ts_key_not_set => 'Не задано';
+
+  @override
+  String get ng_h1ad_ts_key_hint_replace => 'Введіть нове значення для заміни';
+
+  @override
+  String get ng_h1ad_ts_key_hint_enter => 'Введіть API-ключ';
+
+  @override
+  String get ng_h1ad_ts_save_keys => 'Зберегти API-ключі';
+
+  @override
+  String get ng_h1ad_ts_keys_saved => 'API-ключі збережено.';
+
+  @override
+  String get ng_h1ad_ts_model_section => 'Модель';
+
+  @override
+  String get ng_h1ad_ts_model_label => 'Модель генерації';
+
+  @override
+  String get ng_h1ad_ts_model_saved => 'Модель оновлено.';
+
+  @override
+  String get ng_h1ad_ts_error_enter_key => 'Введіть принаймні один API-ключ.';
+
+  @override
+  String get ng_h1ad_ts_error_toggle_failed =>
+      'Не вдалося оновити набір інструментів.';
+
+  @override
+  String get ng_h1ad_ts_error_keys_not_saved => 'API-ключі не було збережено.';
+
+  @override
+  String get ng_h1ad_ts_error_choose_model => 'Виберіть модель.';
+
+  @override
+  String get ng_h1ad_ts_error_model_not_saved => 'Модель не було збережено.';
+
+  @override
+  String get ng_h1ad_hub_check_updates => 'Перевірити оновлення';
+
+  @override
+  String get ng_h1ad_hub_checking_updates => 'Перевірка оновлень...';
+
+  @override
+  String ng_h1ad_hub_updates_available(int count) {
+    return 'Доступно оновлень навичок: $count';
+  }
+
+  @override
+  String get ng_h1ad_hub_no_updates => 'Усі навички з хабу оновлено.';
+
+  @override
+  String get ng_h1ad_hub_update_badge => 'Доступне оновлення';
+
+  @override
+  String get ng_h1ad_hub_section_title => 'Skills Hub';
+
+  @override
+  String get ng_h1ad_hub_tab_official => 'Офіційний каталог';
+
+  @override
+  String get ng_h1ad_hub_tab_search => 'Пошук у хабі';
+
+  @override
+  String get ng_h1ad_hub_source_label => 'Джерело';
+
+  @override
+  String get ng_h1ad_hub_source_all => 'Усі джерела';
+
+  @override
+  String ng_h1ad_hub_source_rate_limited(String label) {
+    return '$label (обмеження запитів)';
+  }
+
+  @override
+  String get ng_h1ad_hub_search_label => 'Пошук навичок';
+
+  @override
+  String get ng_h1ad_hub_search_button => 'Пошук';
+
+  @override
+  String get ng_h1ad_hub_featured => 'Рекомендовані';
+
+  @override
+  String get ng_h1ad_hub_no_results => 'Відповідних навичок не знайдено.';
+
+  @override
+  String get ng_h1ad_hub_empty_official =>
+      'Офіційних додаткових навичок не знайдено.';
+
+  @override
+  String ng_h1ad_hub_timed_out(String sources) {
+    return 'Вичерпано час очікування для джерел: $sources';
+  }
+
+  @override
+  String get ng_h1ad_hub_preview => 'Попередній перегляд';
+
+  @override
+  String get ng_h1ad_hub_preview_loading =>
+      'Завантаження попереднього перегляду навички...';
+
+  @override
+  String ng_h1ad_hub_preview_files(int count) {
+    return 'Файли ($count)';
+  }
+
+  @override
+  String get ng_h1ad_hub_preview_empty_md =>
+      'Ця навичка не має вмісту SKILL.md.';
+
+  @override
+  String get ng_h1ad_hub_installed => 'Встановлено';
+
+  @override
+  String ng_h1ad_hub_uninstall_title(String name) {
+    return 'Видалити $name?';
+  }
+
+  @override
+  String ng_h1ad_hub_uninstall_body(String name) {
+    return 'Це видалить навичку з хабу $name із цього профілю.';
+  }
+
+  @override
+  String get ng_h1ad_hub_uninstall => 'Видалити';
+
+  @override
+  String get ng_h1ad_hub_error_preview_missing =>
+      'Попередній перегляд навички не повернуто.';
+
+  @override
+  String get ng_h1ad_mcp_edit_config => 'Редагувати конфігурацію';
+
+  @override
+  String get ng_h1ad_mcp_config_title => 'Конфігурація MCP';
+
+  @override
+  String get ng_h1ad_mcp_config_hint =>
+      'Редагує розділ mcp_servers у config.yaml. Сервери, надані плагінами, керуються окремо.';
+
+  @override
+  String get ng_h1ad_mcp_config_loading => 'Завантаження конфігурації...';
+
+  @override
+  String get ng_h1ad_mcp_config_save => 'Зберегти';
+
+  @override
+  String get ng_h1ad_mcp_config_saving => 'Збереження...';
+
+  @override
+  String get ng_h1ad_mcp_config_discard_title => 'Відхилити незбережені зміни?';
+
+  @override
+  String get ng_h1ad_mcp_config_discard_body =>
+      'Ваші зміни до конфігурації MCP не збережено.';
+
+  @override
+  String get ng_h1ad_mcp_config_keep_editing => 'Продовжити редагування';
+
+  @override
+  String get ng_h1ad_mcp_config_discard => 'Відхилити';
+
+  @override
+  String ng_h1ad_mcp_config_parse_error(int line, int column, String error) {
+    return 'Недійсний JSON у рядку $line, стовпці $column: $error';
+  }
+
+  @override
+  String get ng_h1ad_mcp_config_root_object =>
+      'Конфігурація має бути JSON-об\'єктом.';
+
+  @override
+  String get ng_h1ad_mcp_config_wrap_server =>
+      'Помістіть запис сервера в mcpServers із назвою сервера.';
+
+  @override
+  String get ng_h1ad_mcp_config_wrapper_object =>
+      'mcpServers має бути JSON-об\'єктом, що зіставляє назви серверів з їх налаштуваннями.';
+
+  @override
+  String get ng_h1ad_mcp_config_entry_name_empty =>
+      'Кожен сервер MCP повинен мати непорожню назву.';
+
+  @override
+  String ng_h1ad_mcp_config_entry_object(String name) {
+    return 'Сервер \'$name\' має бути JSON-об\'єктом.';
+  }
+
+  @override
+  String ng_h1ad_mcp_config_redacted_notice(String fields) {
+    return 'Деякі значення облікових даних було приховано під час завантаження ($fields). Перед збереженням замініть кожне приховане значення реальним секретом або посиланням на змінну середовища.';
+  }
+
+  @override
+  String ng_h1ad_mcp_config_redacted_refuse(String fields) {
+    return 'Неможливо зберегти приховані облікові дані ($fields). Замініть їх реальним секретом або посиланням на змінну середовища.';
+  }
+
+  @override
+  String get ng_h1ad_mcp_error_config_not_saved =>
+      'Конфігурацію MCP не збережено.';
+
+  @override
+  String get ng_h1ad_mcp_error_redacted_credentials =>
+      'Неможливо зберегти приховані облікові дані. Замініть їх реальним секретом або посиланням на змінну середовища.';
+
+  @override
+  String get ng_h1ad_skill_new => 'Нова навичка';
+
+  @override
+  String get ng_h1ad_skill_create_title => 'Нова навичка';
+
+  @override
+  String get ng_h1ad_skill_create_hint =>
+      'Створює локальний файл SKILL.md для цього профілю.';
+
+  @override
+  String get ng_h1ad_skill_name_label => 'Назва';
+
+  @override
+  String get ng_h1ad_skill_name_hint => 'my-skill';
+
+  @override
+  String get ng_h1ad_skill_category_label => 'Категорія (необов\'язково)';
+
+  @override
+  String get ng_h1ad_skill_category_hint => 'devops';
+
+  @override
+  String get ng_h1ad_skill_description_label => 'Опис';
+
+  @override
+  String get ng_h1ad_skill_description_helper =>
+      'Коротке речення-тригер (типовий ліміт індексу 60 символів, максимум 1024 символи).';
+
+  @override
+  String get ng_h1ad_skill_body_label => 'Інструкції (тіло SKILL.md)';
+
+  @override
+  String get ng_h1ad_skill_create_button => 'Створити навичку';
+
+  @override
+  String get ng_h1ad_skill_creating => 'Створення...';
+
+  @override
+  String get ng_h1ad_skill_discard_title => 'Відхилити нову навичку?';
+
+  @override
+  String get ng_h1ad_skill_discard_body => 'Чернетку навички не створено.';
+
+  @override
+  String get ng_h1ad_skill_err_name_required => 'Назва навички обов\'язкова.';
+
+  @override
+  String ng_h1ad_skill_err_name_too_long(int max) {
+    return 'Назва навички має містити не більше $max символів.';
+  }
+
+  @override
+  String get ng_h1ad_skill_err_name_invalid =>
+      'Використовуйте малі латинські літери, цифри, дефіси, крапки й підкреслення, починаючи з літери або цифри.';
+
+  @override
+  String ng_h1ad_skill_err_category_too_long(int max) {
+    return 'Категорія має містити не більше $max символів.';
+  }
+
+  @override
+  String get ng_h1ad_skill_err_category_invalid =>
+      'Категорія має бути однією назвою з малих літер, цифр, дефісів, крапок і підкреслень.';
+
+  @override
+  String get ng_h1ad_skill_err_description_required => 'Опис обов\'язковий.';
+
+  @override
+  String ng_h1ad_skill_err_description_too_long(int max) {
+    return 'Опис має містити не більше $max символів.';
+  }
+
+  @override
+  String get ng_h1ad_skill_err_body_required =>
+      'Інструкції навички обов\'язкові.';
+
+  @override
+  String ng_h1ad_skill_err_content_too_long(int max) {
+    return 'Вміст SKILL.md перевищує $max символів.';
+  }
+
+  @override
+  String get ng_h1ad_skill_error_not_created => 'Навичку не створено.';
+
+  @override
+  String ng_h1cr_remove_reference(String label) {
+    return 'Вилучити $label';
+  }
+
+  @override
+  String get ng_h1cr_mention_session_meta => 'Пов’язати попередній чат';
+
+  @override
+  String get ng_h1cr_no_matching_sessions => 'Немає відповідних чатів';
+
+  @override
+  String get ng_h1cr_untitled_chat => 'Чат без назви';
+
+  @override
+  String get ng_h1cr_add_to_chat => 'Додати до чату';
+
+  @override
+  String get ng_h1ev_restoring_history => 'Відновлення історії чату…';
+
+  @override
+  String get ng_h1ev_restore_history_failed =>
+      'Не вдалося відновити історію чату.';
+
+  @override
+  String get ng_h1vs_streaming_dictation_live => 'Жива транскрипція';
+
+  @override
+  String get ng_h1vs_streaming_tts_speaking => 'Озвучування в реальному часі';
+
+  @override
+  String get ng_h1vs_stop_speaking => 'Зупинити озвучування';
+
+  @override
+  String get ng_h1ba_annotate_button => 'Анотувати';
+
+  @override
+  String get ng_h1ba_annotate_stop => 'Зупинити анотації';
+
+  @override
+  String get ng_h1ba_annotate_banner_hint =>
+      'Торкніться елемента або виділіть область рамкою';
+
+  @override
+  String ng_h1ba_annotate_add_to_chat(int count) {
+    return 'Додати до чату ($count)';
+  }
+
+  @override
+  String ng_h1ba_annotate_pin_area(int width, int height) {
+    return 'Область ($width×$height)';
+  }
+
+  @override
+  String ng_h1ba_annotate_remove_pin(int number) {
+    return 'Видалити мітку $number';
+  }
+
+  @override
+  String ng_h1ba_annotate_pin_dialog_title(int number) {
+    return 'Мітка $number';
+  }
+
+  @override
+  String get ng_h1ba_annotate_note_hint => 'Додайте коментар для Hermes…';
+
+  @override
+  String get ng_h1ba_annotate_save_note => 'Зберегти';
+
+  @override
+  String ng_h1ba_annotate_cap_reached(int max) {
+    return 'Досягнуто ліміт міток ($max)';
+  }
+
+  @override
+  String get ng_h1ba_annotate_no_screenshot_platform =>
+      'Знімок екрана недоступний на цій платформі';
+
+  @override
+  String get ng_h1ba_annotate_no_screenshot_secret =>
+      'Знімок пропущено (конфіденційне поле)';
+
+  @override
+  String get ng_h1ba_annotate_no_screenshot_failed =>
+      'Знімок екрана недоступний';
+
+  @override
+  String get ng_h1ba_annotate_added_to_chat => 'Додано до чернетки чату';
+
+  @override
+  String get ng_h1ba_annotate_failed => 'Не вдалося запустити режим анотацій';
+
+  @override
+  String get ng_h1ba_annotate_done => 'Готово';
+
+  @override
+  String get ng_h1ba_annotate_no_screenshot_zoom =>
+      'Знімок пропущено (масштаб сторінки або невідповідність області перегляду)';
+
+  @override
+  String get ng_h1mg_wa_setup_title => 'Прив’язати WhatsApp за QR-кодом';
+
+  @override
+  String get ng_h1mg_wa_setup_subtitle =>
+      'Прив’яжіть WhatsApp за допомогою QR-коду в цьому профілі';
+
+  @override
+  String get ng_h1mg_wa_mode_label => 'Режим WhatsApp';
+
+  @override
+  String get ng_h1mg_wa_mode_bot => 'Окремий бот';
+
+  @override
+  String get ng_h1mg_wa_mode_self_chat => 'Чат із собою';
+
+  @override
+  String get ng_h1mg_wa_allowed_users_label =>
+      'Дозволені номери телефонів (необов’язково, через кому)';
+
+  @override
+  String get ng_h1mg_wa_reset_session => 'Замінити наявну сесію WhatsApp';
+
+  @override
+  String get ng_h1mg_wa_start => 'Почати прив’язку за QR';
+
+  @override
+  String get ng_h1mg_wa_cancel => 'Скасувати прив’язку';
+
+  @override
+  String get ng_h1mg_wa_starting => 'Запуск прив’язки WhatsApp…';
+
+  @override
+  String get ng_h1mg_wa_installing => 'Встановлення мосту WhatsApp…';
+
+  @override
+  String get ng_h1mg_wa_scan_hint =>
+      'Відкрийте WhatsApp на телефоні, торкніться «Пов’язані пристрої» й відскануйте цей код.';
+
+  @override
+  String get ng_h1mg_wa_qr_semantics => 'QR-код прив’язки WhatsApp';
+
+  @override
+  String get ng_h1mg_wa_connected => 'WhatsApp прив’язано';
+
+  @override
+  String ng_h1mg_wa_linked_account(String account) {
+    return 'Прив’язаний обліковий запис: $account';
+  }
+
+  @override
+  String get ng_h1mg_wa_apply => 'Зберегти й увімкнути WhatsApp';
+
+  @override
+  String get ng_h1mg_wa_expired =>
+      'Термін дії цього QR-коду WhatsApp закінчився. Почніть нову прив’язку, щоб спробувати ще раз.';
+
+  @override
+  String get ng_h1mg_wa_start_again => 'Почати знову';
+
+  @override
+  String get ng_h1mg_wa_busy =>
+      'Інше налаштування WhatsApp уже активне або WhatsApp зараз використовується.';
+
+  @override
+  String get ng_h1mg_wa_not_ready =>
+      'WhatsApp ще завершує прив’язку. Зачекайте мить і спробуйте зберегти ще раз.';
+
+  @override
+  String get ng_h1mg_wa_failed =>
+      'Помилка прив’язки WhatsApp. Почніть нову прив’язку, щоб спробувати ще раз.';
+
+  @override
+  String get ng_h1mg_wa_saved_restarting =>
+      'WhatsApp збережено й увімкнено. Запитано перезапуск шлюзу.';
+
+  @override
+  String get ng_h1mg_wa_saved_restart_required =>
+      'WhatsApp збережено й увімкнено. Перезапуск шлюзу все ще потрібен.';
+
+  @override
+  String get ng_h1mg_wa_cancelled => 'Прив’язку WhatsApp скасовано.';
+
+  @override
+  String get ng_h1mg_wa_poll_retrying =>
+      'Досі очікуємо WhatsApp. Повторна спроба…';
+
+  @override
+  String get ng_h1mg_wa_close => 'Закрити';
+
+  @override
+  String get ng_h1mg_room_members_range_note =>
+      'У кімнаті може бути від 2 до 6 учасників.';
+
+  @override
+  String get ng_h1mg_room_members_max_reached =>
+      'Вибрано максимум 6 учасників.';
+
+  @override
+  String get ng_h1mg_room_pending_actions_title => 'Очікувані дії кімнати';
+
+  @override
+  String ng_h1mg_room_approval_prompt(String name) {
+    return '$name потребує підтвердження';
+  }
+
+  @override
+  String get ng_h1mg_room_approval_action_label => 'Дія';
+
+  @override
+  String get ng_h1mg_room_approval_command_label => 'Команда';
+
+  @override
+  String get ng_h1mg_room_approval_details_missing =>
+      'Дані підтвердження неповні. Оновіть перед дозволом.';
+
+  @override
+  String get ng_h1mg_room_approval_allow_once => 'Дозволити один раз';
+
+  @override
+  String get ng_h1mg_room_approval_deny => 'Відхилити';
+
+  @override
+  String get ng_h1mg_room_approval_blocks_send =>
+      'Опрацюйте очікуване підтвердження перед надсиланням нового повідомлення.';
+
+  @override
+  String ng_h1mg_room_retry_prompt(String name) {
+    return '$name потребує підтвердження для повтору';
+  }
+
+  @override
+  String get ng_h1mg_room_retry_action => 'Повторити';
+
+  @override
+  String ng_h1mg_room_discard_prompt(String name) {
+    return 'У $name є хід із невизначеним результатом';
+  }
+
+  @override
+  String get ng_h1mg_room_discard_action => 'Відкинути';
+
+  @override
+  String get ng_h1mg_room_discard_confirm_title =>
+      'Відкинути невизначений хід?';
+
+  @override
+  String ng_h1mg_room_discard_confirm_body(String name) {
+    return 'Хід для $name, можливо, уже розпочався. Відкидання прибере його з цієї кімнати.';
+  }
+
+  @override
+  String ng_h1mg_room_continue_paused(int count) {
+    return 'Пауза після $count повідомлень';
+  }
+
+  @override
+  String get ng_h1mg_room_continue_action => 'Продовжити';
+
+  @override
+  String get ng_h1mg_room_continued_notice => 'Обговорення продовжено';
+
+  @override
+  String get ng_h1mg_room_attach_file => 'Додати файл';
+
+  @override
+  String get ng_h1mg_room_uploading_attachment => 'Завантаження вкладення…';
+
+  @override
+  String get ng_h1mg_room_attachment_too_large =>
+      'Вкладення перевищує ліміт 15 МБ.';
+
+  @override
+  String get ng_h1mg_room_attachment_limit_reached =>
+      'До 8 вкладень в одному повідомленні.';
+
+  @override
+  String get ng_h1mg_room_attachment_upload_failed =>
+      'Не вдалося завантажити вкладення.';
+
+  @override
+  String ng_h1mg_room_attachment_download(String name) {
+    return 'Завантажити $name';
+  }
+
+  @override
+  String ng_h1mg_room_attachment_saved(String name) {
+    return 'Збережено $name.';
+  }
+
+  @override
+  String get ng_h1mg_room_attachment_download_failed =>
+      'Не вдалося завантажити вкладення.';
+
+  @override
+  String ng_h1mg_room_remove_attachment(String name) {
+    return 'Видалити $name';
+  }
+
+  @override
+  String ng_h1mg_room_action_failed(String detail) {
+    return 'Помилка дії кімнати: $detail';
+  }
+
+  @override
+  String get ng_h1mg_room_disbanded_notice =>
+      'Цю кімнату розформовано, вона доступна лише для читання.';
+
+  @override
+  String get ng_h1mg_channel_test_action => 'Перевірити підключення';
+
+  @override
+  String get ng_h1mg_channel_testing => 'Перевірка…';
+
+  @override
+  String get ng_h1mg_channel_test_unsupported =>
+      'Перевірка підключення не підтримується цим шлюзом.';
+
+  @override
+  String get ng_h1mg_channel_test_failed =>
+      'Не вдалося перевірити підключення.';
+
+  @override
+  String get ng_h1mg_channel_relay_managed_badge => 'Спільний бот-ретранслятор';
+
+  @override
+  String get ng_h1mg_catalog_section_title => 'Доступні платформи повідомлень';
+
+  @override
+  String get ng_h1mg_catalog_badge_official => 'Офіційний';
+
+  @override
+  String get ng_h1mg_catalog_badge_verified => 'Перевірений';
+
+  @override
+  String get ng_h1mg_catalog_disclosure_label => 'Примітка';
+
+  @override
+  String get ng_h1mg_catalog_install_action => 'Встановити';
+
+  @override
+  String get ng_h1mg_catalog_installing => 'Встановлення…';
+
+  @override
+  String ng_h1mg_catalog_install_confirm_title(String title) {
+    return 'Встановити $title?';
+  }
+
+  @override
+  String ng_h1mg_catalog_install_confirm_body(String title, String scope) {
+    return 'Встановити та увімкнути плагін повідомлень $title на $scope?';
+  }
+
+  @override
+  String ng_h1mg_catalog_blocked_command(String command) {
+    return 'Встановіть із термінала: $command';
+  }
+
+  @override
+  String ng_h1mg_catalog_installed_success(String title) {
+    return '$title встановлено та увімкнено.';
+  }
+
+  @override
+  String ng_h1mg_catalog_install_failed(String title) {
+    return 'Не вдалося встановити $title.';
+  }
+
+  @override
+  String get ng_h1mg_relay_section_title => 'Messaging Relay';
+
+  @override
+  String get ng_h1mg_relay_section_subtitle =>
+      'Прив’яжіть облікові записи чату до спільного бота цього шлюзу.';
+
+  @override
+  String get ng_h1mg_relay_not_ready =>
+      'Messaging Relay ще не готовий. Переконайтеся, що шлюз працює, і спробуйте знову.';
+
+  @override
+  String get ng_h1mg_relay_not_configured =>
+      'На цьому екземплярі немає активних платформ ретрансляції.';
+
+  @override
+  String get ng_h1mg_relay_portal_managed =>
+      'Облікові записи для цього агента прив’язуються через Nous Portal.';
+
+  @override
+  String get ng_h1mg_relay_open_portal => 'Відкрити Portal';
+
+  @override
+  String get ng_h1mg_relay_linked_accounts => 'Прив’язані облікові записи';
+
+  @override
+  String get ng_h1mg_relay_no_linked_accounts =>
+      'Прив’язаних облікових записів ще немає.';
+
+  @override
+  String ng_h1mg_relay_link_action(String platform) {
+    return 'Прив’язати $platform';
+  }
+
+  @override
+  String ng_h1mg_relay_link_another(String platform) {
+    return 'Прив’язати ще один акаунт $platform';
+  }
+
+  @override
+  String get ng_h1mg_relay_send_command_hint =>
+      'Надішліть цю одноразову команду спільному боту:';
+
+  @override
+  String get ng_h1mg_relay_copy_command => 'Копіювати команду';
+
+  @override
+  String get ng_h1mg_relay_copied => 'Команду скопійовано.';
+
+  @override
+  String get ng_h1mg_relay_open_bot => 'Відкрити спільного бота';
+
+  @override
+  String ng_h1mg_relay_qr_semantics(String platform) {
+    return 'QR-код для відкриття спільного бота $platform';
+  }
+
+  @override
+  String get ng_h1mg_relay_waiting => 'Очікування підтвердження прив’язки…';
+
+  @override
+  String ng_h1mg_relay_linked_success(String platform) {
+    return 'Акаунт $platform прив’язано.';
+  }
+
+  @override
+  String get ng_h1mg_relay_link_expired =>
+      'Термін дії коду прив’язки минув. Почніть знову, щоб отримати новий код.';
+
+  @override
+  String get ng_h1mg_relay_link_refused => 'Запит на прив’язку відхилено.';
+
+  @override
+  String ng_h1mg_relay_link_no_new_account(String platform) {
+    return 'Жоден новий акаунт $platform не прив’язано.';
+  }
+
+  @override
+  String get ng_h1mg_relay_cancel_link => 'Скасувати прив’язку';
+
+  @override
+  String get ng_h1mg_relay_unlink_action => 'Відв’язати';
+
+  @override
+  String get ng_h1mg_relay_unlink_confirm_title => 'Відв’язати акаунт?';
+
+  @override
+  String ng_h1mg_relay_unlink_confirm_body(String account, String platform) {
+    return 'Видалити $account із $platform? Він не зможе звертатися до цього агента до повторної прив’язки.';
+  }
+
+  @override
+  String get ng_h1mg_relay_unlinked_success => 'Акаунт відв’язано.';
+
+  @override
+  String get ng_h1mg_relay_open_url_failed =>
+      'Не вдалося відкрити посилання у браузері.';
+
+  @override
+  String get ng_h1mg_relay_request_failed =>
+      'Не вдалося виконати дію ретранслятора.';
+
+  @override
+  String get ng_h1cp_cloud_machines_title => 'Хмарні машини';
+
+  @override
+  String get ng_h1cp_cloud_refresh => 'Оновити';
+
+  @override
+  String get ng_h1cp_cloud_no_accounts =>
+      'Увійдіть у Nous Portal через Hermes, щоб бачити тут свої хмарні машини.';
+
+  @override
+  String get ng_h1cp_cloud_no_machines =>
+      'У цій команді ще немає хмарних машин.';
+
+  @override
+  String get ng_h1cp_cloud_scope_required =>
+      'Цей вхід виконано до появи доступу Hermes Cloud. Увійдіть у Nous знову, щоб керувати хмарними машинами.';
+
+  @override
+  String get ng_h1cp_cloud_list_stale =>
+      'Не вдалося оновити список машин. Показано останній кешований список.';
+
+  @override
+  String get ng_h1cp_cloud_load_failed =>
+      'Не вдалося завантажити машини Hermes Cloud.';
+
+  @override
+  String get ng_h1cp_cloud_status_running => 'Працює';
+
+  @override
+  String get ng_h1cp_cloud_status_sleeping => 'Спить';
+
+  @override
+  String get ng_h1cp_cloud_status_starting => 'Запускається';
+
+  @override
+  String get ng_h1cp_cloud_status_stopped => 'Зупинена';
+
+  @override
+  String get ng_h1cp_cloud_status_error => 'Помилка';
+
+  @override
+  String get ng_h1cp_cloud_health_degraded => 'Погіршено';
+
+  @override
+  String get ng_h1cp_cloud_health_unhealthy => 'Несправна';
+
+  @override
+  String get ng_h1cp_cloud_this_device => 'Цей пристрій';
+
+  @override
+  String get ng_h1cp_cloud_this_device_desc =>
+      'Шлюз, до якого ви зараз підключені.';
+
+  @override
+  String get ng_h1cp_cloud_missing => 'Більше немає в цій команді';
+
+  @override
+  String get ng_h1cp_cloud_disconnected => 'Відключена';
+
+  @override
+  String get ng_h1cp_cloud_connect => 'Підключитися';
+
+  @override
+  String get ng_h1cp_cloud_start => 'Запустити';
+
+  @override
+  String get ng_h1cp_cloud_reconnect => 'Перепідключити';
+
+  @override
+  String get ng_h1cp_cloud_start_confirm_title => 'Запустити хмарну машину?';
+
+  @override
+  String ng_h1cp_cloud_start_confirm_body(String name) {
+    return 'Запуск розбудить $name у Hermes Cloud і використовуватиме ваш баланс Nous Cloud під час роботи.';
+  }
+
+  @override
+  String ng_h1cp_cloud_start_min_balance(String amount) {
+    return 'Мінімальний необхідний баланс за даними сервера: $amount.';
+  }
+
+  @override
+  String ng_h1cp_cloud_started(String name) {
+    return '$name працює.';
+  }
+
+  @override
+  String ng_h1cp_cloud_starting_notice(String name) {
+    return '$name запускається. Оновіть список трохи згодом, щоб підключитися після готовності.';
+  }
+
+  @override
+  String ng_h1cp_cloud_connected(String name) {
+    return 'Збережено та авторизовано $name.';
+  }
+
+  @override
+  String ng_h1cp_cloud_reconnected(String name) {
+    return 'Перепідключено $name.';
+  }
+
+  @override
+  String get ng_h1cp_cloud_err_insufficient_balance =>
+      'Недостатньо коштів для запуску цієї машини. Поповніть баланс у Nous Portal і спробуйте ще раз.';
+
+  @override
+  String ng_h1cp_cloud_err_insufficient_balance_min(String amount) {
+    return 'Для запуску цієї машини потрібен баланс щонайменше $amount. Поповніть баланс у Nous Portal і спробуйте ще раз.';
+  }
+
+  @override
+  String get ng_h1cp_cloud_err_rate_limited =>
+      'Занадто багато запитів до Hermes Cloud. Зачекайте трохи і спробуйте знову.';
+
+  @override
+  String ng_h1cp_cloud_err_rate_limited_wait(int seconds) {
+    return 'Hermes Cloud обмежує частоту запитів. Спробуйте через $seconds с.';
+  }
+
+  @override
+  String get ng_h1cp_cloud_err_signin_required =>
+      'Термін входу в Nous Portal минув. Увійдіть знову на шлюзі.';
+
+  @override
+  String get ng_h1cp_cloud_err_forbidden =>
+      'Ваш обліковий запис не має дозволу виконувати цю дію для цієї машини.';
+
+  @override
+  String get ng_h1cp_cloud_err_not_ready =>
+      'Ця машина ще не готова. Оновіть список і спробуйте ще раз.';
+
+  @override
+  String get ng_h1cp_cloud_err_not_found =>
+      'Цієї машини більше немає в команді. Оновіть список.';
+
+  @override
+  String get ng_h1cp_cloud_err_busy =>
+      'Ця машина зайнята іншою зміною. Спробуйте трохи згодом.';
+
+  @override
+  String get ng_h1cp_cloud_err_unreachable =>
+      'Не вдалося зв’язатися з Nous Portal. Перевірте з’єднання шлюзу і спробуйте ще раз.';
+
+  @override
+  String get ng_h1cp_billing_usage_title => 'Використання';
+
+  @override
+  String get ng_h1cp_billing_usage_plan => 'Тариф';
+
+  @override
+  String get ng_h1cp_billing_usage_topup => 'Поповнення';
+
+  @override
+  String ng_h1cp_billing_usage_bar_summary(
+    String remaining,
+    String total,
+    String spent,
+  ) {
+    return 'Залишилось $remaining з $total (витрачено $spent)';
+  }
+
+  @override
+  String ng_h1cp_billing_usage_pct_used(int pct) {
+    return 'Використано $pct%';
+  }
+
+  @override
+  String ng_h1cp_billing_usage_total_spendable(String amount) {
+    return 'Загалом доступно: $amount';
+  }
+
+  @override
+  String ng_h1cp_billing_usage_renews(String when) {
+    return 'Оновлення: $when';
+  }
+
+  @override
+  String get ng_h1cp_billing_usage_load => 'Перевірити використання';
+
+  @override
+  String get ng_h1cp_billing_usage_refresh => 'Оновити використання';
+
+  @override
+  String get ng_h1cp_billing_step_up_title => 'Підтвердити віддалені витрати';
+
+  @override
+  String get ng_h1cp_billing_step_up_needed =>
+      'Для цієї дії спочатку потрібне підтвердження білінгу в Nous Portal.';
+
+  @override
+  String get ng_h1cp_billing_step_up_start => 'Підтвердити в браузері';
+
+  @override
+  String get ng_h1cp_billing_step_up_waiting =>
+      'Очікування коду підтвердження від шлюзу…';
+
+  @override
+  String ng_h1cp_billing_step_up_enter_code(String code) {
+    return 'Відкрийте Nous Portal і введіть код $code, щоб схвалити доступ до білінгу.';
+  }
+
+  @override
+  String get ng_h1cp_billing_step_up_open => 'Відкрити сторінку підтвердження';
+
+  @override
+  String get ng_h1cp_billing_step_up_copy_code => 'Копіювати код';
+
+  @override
+  String get ng_h1cp_billing_step_up_code_copied =>
+      'Код підтвердження скопійовано.';
+
+  @override
+  String get ng_h1cp_billing_step_up_cancel => 'Скасувати підтвердження';
+
+  @override
+  String get ng_h1cp_billing_step_up_granted =>
+      'Віддалені витрати схвалено. Тепер можна повторити зміну.';
+
+  @override
+  String get ng_h1cp_billing_step_up_denied =>
+      'Дозвіл на віддалені витрати не надано. Переконайтеся, що ви адміністратор і дозволили віддалені витрати в Nous Portal.';
+
+  @override
+  String get ng_h1cp_billing_step_up_expired =>
+      'Термін дії коду минув до підтвердження. Запустіть підтвердження ще раз.';
+
+  @override
+  String get ng_h1cp_billing_step_up_cancelled =>
+      'Підтвердження віддалених витрат скасовано.';
+
+  @override
+  String get ng_h1cp_billing_step_up_unsupported =>
+      'Цей шлюз не підтримує підтвердження білінгу в застосунку. Керуйте білінгом у Nous Portal.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_ready =>
+      'Це оновлення тарифу одразу спише кошти з картки. Перевірте суму перед підтвердженням.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_action => 'Оновити тариф зараз';
+
+  @override
+  String get ng_h1cp_billing_upgrade_confirm_title =>
+      'Підтвердити оновлення тарифу';
+
+  @override
+  String ng_h1cp_billing_upgrade_confirm_amount(
+    String plan,
+    String price,
+    String amount,
+  ) {
+    return 'Перейти на $plan ($price/міс.) і списати $amount зараз зі збереженої картки?';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_confirm_prorated(String plan, String price) {
+    return 'Перейти на $plan ($price/міс.) і списати пропорційну суму зараз зі збереженої картки?';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_confirm_amount_no_price(
+    String plan,
+    String amount,
+  ) {
+    return 'Перейти на $plan і списати $amount зараз зі збереженої картки?';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_confirm_prorated_no_price(String plan) {
+    return 'Перейти на $plan і списати пропорційну суму зараз зі збереженої картки?';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_credits_delta(String delta) {
+    return 'Зміна щомісячних кредитів: $delta';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_done(String plan) {
+    return 'Тариф оновлено до $plan.';
+  }
+
+  @override
+  String ng_h1cp_billing_upgrade_already(String plan) {
+    return 'Тариф $plan уже активний.';
+  }
+
+  @override
+  String get ng_h1cp_billing_upgrade_requires_action =>
+      'Щоб завершити оновлення, потрібне додаткове підтвердження оплати в браузері.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_open_recovery =>
+      'Завершити підтвердження в браузері';
+
+  @override
+  String get ng_h1cp_billing_upgrade_payment_failed =>
+      'Оплата оновлення не вдалася. Оновіть спосіб оплати в Nous Portal і спробуйте ще раз.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_unknown =>
+      'Не вдалося підтвердити статус оновлення. Оновіть статус перед повтором, щоб уникнути подвійного списання.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_retry => 'Повторити те саме оновлення';
+
+  @override
+  String get ng_h1cp_billing_upgrade_retry_body =>
+      'Повторити той самий запит на оновлення з тим самим ключем ідемпотентності? Це не створить друге оновлення.';
+
+  @override
+  String get ng_h1cp_billing_upgrade_unsupported =>
+      'Цей шлюз не підтримує оновлення тарифу в застосунку. Оновіть тариф у Nous Portal.';
+
+  @override
+  String ng_h1cp_billing_pending_cancel(String plan, String when) {
+    return 'Скасування вашого тарифу $plan заплановано на $when.';
+  }
+
+  @override
+  String ng_h1cp_billing_pending_downgrade(String plan, String when) {
+    return 'Перехід вашого тарифу на $plan заплановано на $when.';
+  }
+
+  @override
+  String get ng_h1cp_billing_resume_action => 'Відновити підписку';
+
+  @override
+  String get ng_h1cp_billing_keep_plan_action => 'Залишити поточний тариф';
+
+  @override
+  String get ng_h1cp_billing_resume_confirm_title => 'Відновити підписку?';
+
+  @override
+  String ng_h1cp_billing_resume_confirm_price(String plan, String price) {
+    return 'Скасувати заплановану зміну та залишити автоматичне продовження $plan ($price/міс.)?';
+  }
+
+  @override
+  String ng_h1cp_billing_resume_confirm(String plan) {
+    return 'Скасувати заплановану зміну та залишити автоматичне продовження $plan?';
+  }
+
+  @override
+  String get ng_h1cp_billing_resume_done =>
+      'Підписку відновлено. Поточний тариф залишається активним.';
+
+  @override
+  String get ng_h1cp_billing_auth_expired =>
+      'Сеанс білінгу Nous Portal минув або був відкликаний. Повторно підключіться в Nous Portal і оновіть.';
+
+  @override
+  String get ng_h1cp_billing_open_portal => 'Відкрити Nous Portal';
+
+  @override
+  String get ng_h1cp_billing_recheck_status => 'Оновити статус';
+
+  @override
+  String get ng_h1xm_peer_bots_section => 'Боти на інших шлюзах';
+
+  @override
+  String get ng_h1xm_peer_bots_hint =>
+      'Виберіть збережений шлюз, щоб знайти партнерських ботів для цієї кімнати. Активне підключення чату не зміниться.';
+
+  @override
+  String get ng_h1xm_peer_gateway_label => 'Партнерський шлюз';
+
+  @override
+  String get ng_h1xm_peer_discover_action => 'Знайти ботів на шлюзі';
+
+  @override
+  String get ng_h1xm_peer_discovering =>
+      'Перевірка можливостей партнерського шлюзу…';
+
+  @override
+  String ng_h1xm_peer_discover_failed(String gateway, String reason) {
+    return 'Не вдалося перевірити $gateway: $reason';
+  }
+
+  @override
+  String ng_h1xm_peer_no_bots(String gateway) {
+    return 'На $gateway не знайдено ботів.';
+  }
+
+  @override
+  String get ng_h1xm_peer_ready_badge => 'Готовий';
+
+  @override
+  String ng_h1xm_peer_setup_needed(String gateway, String reason) {
+    return '$gateway ще не може надати цього бота: $reason';
+  }
+
+  @override
+  String get ng_h1xm_peer_setup_api_server =>
+      'Увімкніть API-сервер (gateway.platforms.api_server) і перезапустіть Hermes там.';
+
+  @override
+  String get ng_h1xm_peer_setup_run_storage =>
+      'Переконайтеся, що Hermes може зберігати записи запусків на тому комп’ютері, і перезапустіть його.';
+
+  @override
+  String get ng_h1xm_peer_setup_room_key =>
+      'Переконайтеся, що Hermes може створити ключ RoomLink на тому комп’ютері.';
+
+  @override
+  String get ng_h1xm_peer_setup_approvals =>
+      'Увімкніть ручні або розумні підтвердження команд (approvals.mode) на тому комп’ютері.';
+
+  @override
+  String get ng_h1xm_peer_setup_address =>
+      'Вкажіть доступний HTTPS або локальний gateway.room_link_url на тому комп’ютері.';
+
+  @override
+  String get ng_h1xm_peer_setup_background =>
+      'Запустіть постійний шлюз там (hermes gateway run або як службу).';
+
+  @override
+  String get ng_h1xm_peer_setup_update =>
+      'Оновіть Hermes на тому комп’ютері й перевірте знову.';
+
+  @override
+  String get ng_h1xm_peer_setup_generic =>
+      'Оновіть Hermes там, увімкніть API-сервер із gateway.room_link_url і залиште підтвердження увімкненими.';
+
+  @override
+  String get ng_h1xm_peer_grant_confirm_title =>
+      'Авторизувати міжмашинний доступ до кімнати?';
+
+  @override
+  String ng_h1xm_peer_grant_confirm_body(String home, String targets) {
+    return 'Випустити обмежені кімнатою гранти RoomLink на вибраних партнерських шлюзах і зареєструвати їх на $home: $targets';
+  }
+
+  @override
+  String get ng_h1xm_peer_grant_confirm_action => 'Авторизувати й додати';
+
+  @override
+  String ng_h1xm_peer_created_unjoined(String names) {
+    return 'Кімнату створено, але $names ще не приєднався. Скористайтеся повторним підключенням у кімнаті.';
+  }
+
+  @override
+  String ng_h1xm_room_authority_line(String gateway, String epoch) {
+    return 'Власник: $gateway · епоха $epoch';
+  }
+
+  @override
+  String get ng_h1xm_peer_badge_ready => 'підключено';
+
+  @override
+  String get ng_h1xm_peer_badge_missing => 'не приєднався';
+
+  @override
+  String get ng_h1xm_peer_badge_reauth => 'доступ закінчився';
+
+  @override
+  String get ng_h1xm_peer_badge_offline => 'офлайн';
+
+  @override
+  String get ng_h1xm_peer_join_section => 'Учасники з інших машин';
+
+  @override
+  String ng_h1xm_peer_status_missing(String name) {
+    return '$name ще не приєднався до цієї кімнати.';
+  }
+
+  @override
+  String ng_h1xm_peer_status_reauth(String name) {
+    return 'Термін доступу $name закінчився. Виберіть його шлюз і підтвердіть випуск нового гранту.';
+  }
+
+  @override
+  String ng_h1xm_peer_status_offline(String name) {
+    return 'Шлюз $name недоступний. Наступне повідомлення спробує знову, або ви можете перепідключити його.';
+  }
+
+  @override
+  String get ng_h1xm_peer_rejoin_action => 'Перепідключити учасника';
+
+  @override
+  String ng_h1xm_peer_rejoin_select_gateway(String name) {
+    return 'Виберіть збережений шлюз для $name';
+  }
+
+  @override
+  String get ng_h1xm_peer_rejoin_no_saved =>
+      'Спочатку додайте шлюз цього учасника й увійдіть у нього, потім спробуйте знову.';
+
+  @override
+  String ng_h1xm_peer_rejoin_failed(String name, String reason) {
+    return 'Не вдалося підключити $name: $reason';
+  }
+
+  @override
+  String ng_h1xm_peer_rejoin_success(String name) {
+    return '$name приєднався до кімнати.';
+  }
+
+  @override
+  String ng_h1xm_peer_start_without_action(String name) {
+    return 'Створити нову кімнату без $name';
+  }
+
+  @override
+  String ng_h1xm_peer_start_without_confirm_title(String name) {
+    return 'Створити нову кімнату без $name?';
+  }
+
+  @override
+  String get ng_h1xm_peer_start_without_confirm_body =>
+      'Створює нову кімнату з рештою учасників. Початкова кімната буде розформована лише після приєднання всіх інших учасників і підтвердження зупинки та відкликання доступу. Попередні повідомлення не копіюються.';
+
+  @override
+  String get ng_h1xm_peer_start_without_confirm_button =>
+      'Створити нову кімнату';
+
+  @override
+  String get ng_h1xm_peer_start_without_kept =>
+      'Нову кімнату створено, але початкову збережено, бо не всі учасники завершили перенесення.';
+
+  @override
+  String get ng_h1xm_room_authority_lost => 'Власник кімнати змінився';
+
+  @override
+  String get ng_h1xm_room_authority_claimed => 'Володіння кімнатою прийнято';
+
+  @override
+  String get ng_h1xm_bots_relay_action => 'Міжшлюзовий обмін і доставки';
+
+  @override
+  String get ng_h1xm_relay_sheet_title => 'Міжшлюзовий обмін і доставки';
+
+  @override
+  String get ng_h1xm_waits_title => 'Очікування колег';
+
+  @override
+  String get ng_h1xm_waits_empty => 'Немає незавершених доставок колегам.';
+
+  @override
+  String get ng_h1xm_waits_queued => 'У черзі';
+
+  @override
+  String get ng_h1xm_waits_claimed => 'Прийнято';
+
+  @override
+  String get ng_h1xm_waits_working => 'У роботі';
+
+  @override
+  String get ng_h1xm_waits_approval => 'Чекає на вас — схваліть або відхиліть';
+
+  @override
+  String get ng_h1xm_waits_clarify =>
+      'Чекає на вас — дайте відповідь на запитання';
+
+  @override
+  String ng_h1xm_waits_failed(String reason) {
+    return 'Помилка: $reason';
+  }
+
+  @override
+  String get ng_h1xm_waits_unknown_outcome => 'Результат невідомий';
+
+  @override
+  String get ng_h1xm_waits_never_resent =>
+      'Ніщо звідси не пересилається автоматично. Невідомий результат означає, що колега вже міг виконати запит — відкрийте його чат перед повторним запитом.';
+
+  @override
+  String get ng_h1xm_waits_stale =>
+      'Не вдалося оновити — показано останній відомий стан.';
+
+  @override
+  String get ng_h1xm_waits_open => 'Відкрити';
+
+  @override
+  String get ng_h1xm_waits_dismiss => 'Сховати';
+
+  @override
+  String get ng_h1xm_waits_unsupported =>
+      'Цей шлюз не надає статус доставок колегам.';
+
+  @override
+  String get ng_h1xm_dm_section => 'Міжшлюзове ПП боту';
+
+  @override
+  String get ng_h1xm_dm_target_bot => 'Цільовий бот';
+
+  @override
+  String get ng_h1xm_dm_message_label => 'Повідомлення';
+
+  @override
+  String ng_h1xm_dm_message_hint(String sender) {
+    return 'Надіслати пряме повідомлення від @$sender боту на вибраному партнерському шлюзі';
+  }
+
+  @override
+  String get ng_h1xm_dm_send_action => 'Надіслати міжшлюзове ПП';
+
+  @override
+  String get ng_h1xm_dm_confirm_title => 'Надіслати міжшлюзове ПП боту?';
+
+  @override
+  String ng_h1xm_dm_confirm_body(
+    String sender,
+    String home,
+    String target,
+    String peer,
+  ) {
+    return 'Доставити це повідомлення від @$sender ($home) боту @$target на $peer?';
+  }
+
+  @override
+  String ng_h1xm_dm_settled(String target, String reply) {
+    return 'Доставлено @$target: $reply';
+  }
+
+  @override
+  String ng_h1xm_dm_in_progress(String target, String status) {
+    return 'Прийнято @$target ($status). Перевірте його чат для відповіді.';
+  }
+
+  @override
+  String ng_h1xm_dm_failed(String target, String reason) {
+    return 'Доставка @$target не вдалася: $reason';
+  }
+
+  @override
+  String ng_h1xm_dm_unknown(String target) {
+    return 'Результат доставки @$target невідомий. Не надсилайте повторно автоматично — спершу перевірте чат цільового бота.';
+  }
+
+  @override
+  String get ng_h1xm_relay_ops_section =>
+      'Синхронізація списків і ретрансляція вихідних';
+
+  @override
+  String get ng_h1xm_relay_sync_action => 'Синхронізувати списки';
+
+  @override
+  String get ng_h1xm_relay_sync_confirm_title =>
+      'Синхронізувати списки агентів між шлюзами?';
+
+  @override
+  String ng_h1xm_relay_sync_confirm_body(String home, String peer) {
+    return 'Поділитися ідентифікаторами та іменами агентів між $home і $peer, щоб боти могли звертатися один до одного через шлюзи?';
+  }
+
+  @override
+  String ng_h1xm_relay_sync_done(String homeCount, String peerCount) {
+    return 'Синхронізовано локальних агентів: $homeCount, партнерських: $peerCount.';
+  }
+
+  @override
+  String get ng_h1xm_relay_drain_action => 'Переслати вихідні';
+
+  @override
+  String get ng_h1xm_relay_outbox_pending_badge => 'Є вихідні повідомлення';
+
+  @override
+  String get ng_h1xm_relay_drain_empty =>
+      'У вихідних немає очікуючих міжшлюзових конвертів.';
+
+  @override
+  String ng_h1xm_relay_drain_summary(String count) {
+    return 'Оброблено вихідних конвертів: $count.';
+  }
+
+  @override
+  String get ng_h1xm_relay_no_peers =>
+      'Додайте ще одне авторизоване підключення шлюзу, щоб використовувати міжшлюзові кімнати та ретрансляцію.';
+
+  @override
+  String get ng_h1xm_peer_changed_refresh =>
+      'Збережені пір-підключення змінилися. Виберіть і підтвердьте оновлений пір знову.';
+
+  @override
+  String get ng_h1xm_relay_sync_unavailable =>
+      'Попарна синхронізація списків вимкнена, оскільки під час синхронізації шлюзи повністю перезаписують віддалений список і видаляють інших пірів.';
+
+  @override
+  String get ng_h1mg_room_migration_title_pending => 'Виконується міграція';
+
+  @override
+  String get ng_h1mg_room_migration_title_ready =>
+      'Готово до завершення міграції';
+
+  @override
+  String get ng_h1mg_room_migration_title_uncertain =>
+      'Підтвердження завершення міграції';
+
+  @override
+  String get ng_h1mg_room_migration_title_blocked => 'Міграція потребує уваги';
+
+  @override
+  String ng_h1mg_room_migration_original_line(String room, String status) {
+    return 'Початкова кімната: $room ($status)';
+  }
+
+  @override
+  String ng_h1mg_room_migration_status_active(String revision) {
+    return 'активна · рев. $revision';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_status_disbanded => 'розпущена';
+
+  @override
+  String get ng_h1mg_room_migration_status_drifted => 'змінена на сервері';
+
+  @override
+  String get ng_h1mg_room_migration_status_unknown => 'стан не перевірено';
+
+  @override
+  String ng_h1mg_room_migration_waiting_peers(String peers) {
+    return 'Повторно приєднайте всіх збережених peer-ботів ($peers) перед завершенням міграції. Саме перепідключення не завершує початкову кімнату.';
+  }
+
+  @override
+  String ng_h1mg_room_migration_missing_members(String peers) {
+    return 'Ця замінна кімната більше не містить усіх збережених peer-ботів ($peers). Початкову кімнату збережено.';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_ready_hint =>
+      'Усі збережені peer-боти підключені. Завершіть міграцію, коли будете готові закрити початкову кімнату.';
+
+  @override
+  String get ng_h1mg_room_migration_finish_action => 'Завершити міграцію';
+
+  @override
+  String get ng_h1mg_room_migration_retry_finish_action =>
+      'Повторити завершення';
+
+  @override
+  String get ng_h1mg_room_migration_recheck_action =>
+      'Перевірити початкову кімнату';
+
+  @override
+  String get ng_h1mg_room_migration_open_original_action =>
+      'Відкрити початкову кімнату';
+
+  @override
+  String get ng_h1mg_room_migration_abandon_action => 'Відхилити міграцію';
+
+  @override
+  String get ng_h1mg_room_migration_finish_confirm_title =>
+      'Завершити міграцію та закрити початкову кімнату?';
+
+  @override
+  String ng_h1mg_room_migration_finish_confirm_body(
+    String replacement,
+    String original,
+  ) {
+    return 'У замінній кімнаті $replacement підключені всі збережені peer-учасники. Закриття початкової кімнати $original зупинить її роботу, відкличе доступ peer-ботів і назавжди розпустить її.';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_finish_confirm_button =>
+      'Закрити початкову кімнату';
+
+  @override
+  String get ng_h1mg_room_migration_abandon_confirm_title =>
+      'Відхилити відстеження міграції?';
+
+  @override
+  String ng_h1mg_room_migration_abandon_confirm_body(String original) {
+    return 'Початкову кімнату $original не буде закрито — вона залишиться без змін на сервері. Прибрати це повідомлення з пристрою?';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_abandon_confirm_button => 'Відхилити';
+
+  @override
+  String ng_h1mg_room_migration_completed_banner(String original) {
+    return 'Міграцію завершено — початкову кімнату $original закрито.';
+  }
+
+  @override
+  String ng_h1mg_room_migration_source_drifted(String original, String detail) {
+    return 'Початкова кімната $original змінилася з моменту початку міграції ($detail). Міграцію безпечно перервано, щоб не закрити змінену кімнату. Відкрийте початкову кімнату для перевірки або відхиліть це повідомлення.';
+  }
+
+  @override
+  String ng_h1mg_room_migration_source_already_disbanded(String original) {
+    return 'Початкову кімнату $original вже розпущено. Подальші дії не потрібні.';
+  }
+
+  @override
+  String ng_h1mg_room_migration_uncertain_disband(String original) {
+    return 'Не вдалося підтвердити, чи завершилося закриття $original. Повторіть спробу, щоб безпечно перевірити стан початкової кімнати.';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_drift_authority =>
+      'змінився шлюз повноважень';
+
+  @override
+  String get ng_h1mg_room_migration_drift_epoch =>
+      'змінилася епоха повноважень';
+
+  @override
+  String get ng_h1mg_room_migration_drift_revision => 'змінилася ревізія';
+
+  @override
+  String get ng_h1mg_room_migration_drift_members => 'змінився склад';
+
+  @override
+  String ng_h1mg_room_migration_disband_refused(
+    String original,
+    String reason,
+  ) {
+    return 'Не вдалося закрити початкову кімнату $original: $reason. Початкову кімнату збережено; спробуйте ще раз пізніше.';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_owner_switched =>
+      'З’єднання або обліковий запис змінився. Відкрийте кімнату знову під обліковим записом власника, щоб керувати міграцією.';
+
+  @override
+  String get ng_h1mg_room_migration_replacement_disbanded =>
+      'Цю замінну кімнату розпущено, тому завершити міграцію звідси неможливо.';
+
+  @override
+  String ng_h1mg_room_migration_original_probe_failed(
+    String original,
+    String reason,
+  ) {
+    return 'Не вдалося перевірити початкову кімнату $original: $reason. Повторіть перевірку.';
+  }
+
+  @override
+  String ng_h1mg_room_migration_outgoing_banner(
+    String replacement,
+    String removed,
+  ) {
+    return 'Для цієї кімнати розпочато замінну кімнату ($replacement, без $removed).';
+  }
+
+  @override
+  String get ng_h1mg_room_migration_open_replacement_action =>
+      'Відкрити заміну';
+
+  @override
+  String get ng_h1mg_room_migration_storage_failed =>
+      'Не вдалося зберегти стан перенесення кімнати на цьому пристрої. Повторіть спробу, коли сховище пристрою стане доступним.';
+
+  @override
+  String get ng_h1mg_room_migration_identity_unavailable =>
+      'Не вдалося перевірити клієнтський сертифікат або облікові дані цього підключення для перенесення кімнати.';
+
+  @override
+  String ng_cacheui_warm(String time) {
+    return 'Кеш теплий · $time';
+  }
+
+  @override
+  String get ng_cacheui_cold => 'Кеш холодний';
+
+  @override
+  String ng_cacheui_warm_semantics(String time) {
+    return 'Кеш запиту теплий, залишилося $time';
+  }
+
+  @override
+  String get ng_cacheui_cold_semantics => 'Кеш запиту холодний';
+
+  @override
+  String get ng_cacheui_setting_status_title => 'Стан кешу запиту';
+
+  @override
+  String get ng_cacheui_setting_status_subtitle =>
+      'Показувати над шкалою контексту, теплий кеш запиту чи холодний';
+
+  @override
+  String get ng_cacheui_setting_animate_title => 'Анімація значка кешу';
+
+  @override
+  String get ng_cacheui_setting_animate_subtitle =>
+      'Легка анімація полум’я та сніжинки на значку кешу';
+
+  @override
+  String get ng_cacheui_setting_animate_disabled_hint =>
+      'Увімкніть стан кешу запиту, щоб анімувати значок';
+
+  @override
+  String get ng_discover_title => 'Огляд';
+
+  @override
+  String get ng_discover_more_subtitle =>
+      'Перегляд і встановлення плагінів, інструментів і навичок';
+
+  @override
+  String get ng_discover_skills_tab => 'Навички';
+
+  @override
+  String get ng_discover_plugins_tab => 'Плагіни';
+
+  @override
+  String get ng_discover_filter_all => 'Усі';
+
+  @override
+  String get ng_discover_filter_available => 'Доступні';
+
+  @override
+  String get ng_discover_filter_installed => 'Встановлені';
+
+  @override
+  String get ng_discover_search_skills_hint => 'Пошук навичок';
+
+  @override
+  String get ng_discover_search_plugins_hint => 'Пошук плагінів';
+
+  @override
+  String get ng_discover_source_filter_label => 'Джерело';
+
+  @override
+  String get ng_discover_source_all => 'Усі джерела';
+
+  @override
+  String get ng_discover_tier_filter_label => 'Рівень';
+
+  @override
+  String get ng_discover_tier_all => 'Усі рівні';
+
+  @override
+  String get ng_discover_category_filter_label => 'Категорія';
+
+  @override
+  String get ng_discover_category_all => 'Усі категорії';
+
+  @override
+  String get ng_discover_status_installed => 'Встановлено';
+
+  @override
+  String get ng_discover_status_enabled => 'Увімкнено';
+
+  @override
+  String get ng_discover_status_disabled => 'Вимкнено';
+
+  @override
+  String get ng_discover_status_needs_setup => 'Потребує налаштування';
+
+  @override
+  String get ng_discover_status_restart_required => 'Потрібен перезапуск';
+
+  @override
+  String get ng_discover_status_update_available => 'Доступне оновлення';
+
+  @override
+  String get ng_discover_badge_featured => 'Рекомендоване';
+
+  @override
+  String get ng_discover_source_gateway => 'Каталог шлюзу';
+
+  @override
+  String get ng_discover_source_public_feed => 'Офіційний каталог Hermes';
+
+  @override
+  String get ng_discover_check_updates => 'Перевірити оновлення';
+
+  @override
+  String get ng_discover_checking_updates => 'Перевірка оновлень…';
+
+  @override
+  String get ng_discover_no_updates => 'Усе актуально.';
+
+  @override
+  String ng_discover_updates_found(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count оновлень доступно',
+      many: '$count оновлень доступно',
+      few: '$count оновлення доступні',
+      one: '$count оновлення доступне',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ng_discover_update_check_failed(String error) {
+    return 'Не вдалося перевірити оновлення: $error';
+  }
+
+  @override
+  String get ng_discover_update_check_unavailable =>
+      'Не вдалося завершити перевірку. Перевірте з’єднання та спробуйте ще раз.';
+
+  @override
+  String get ng_discover_update_check_partial =>
+      'Не вдалося перевірити деякі встановлені плагіни. Спробуйте пізніше.';
+
+  @override
+  String get ng_discover_empty_title => 'Поки що порожньо';
+
+  @override
+  String get ng_discover_empty_filtered =>
+      'Жоден елемент не відповідає поточному пошуку чи фільтрам.';
+
+  @override
+  String get ng_discover_clear_filters => 'Очистити фільтри';
+
+  @override
+  String get ng_discover_error_title => 'Не вдалося завантажити каталог';
+
+  @override
+  String get ng_discover_permission_denied_title => 'Доступ заборонено';
+
+  @override
+  String get ng_discover_permission_denied_body =>
+      'Цей шлюз заборонив доступ до каталогу. Перевірте права облікового запису та повторіть спробу.';
+
+  @override
+  String get ng_discover_unsupported_skills =>
+      'Цей шлюз не підтримує хаб пошуку навичок. Встановлені навички залишаються доступними.';
+
+  @override
+  String ng_discover_unsupported_plugins(String detail) {
+    return 'Не вдалося завантажити каталог шлюзу та офіційну стрічку плагінів ($detail). Ви можете встановити плагін із перевіреного Git-репозиторію або керувати встановленими нижче.';
+  }
+
+  @override
+  String get ng_discover_retry => 'Повторити';
+
+  @override
+  String get ng_discover_refresh => 'Оновити';
+
+  @override
+  String get ng_discover_details => 'Деталі';
+
+  @override
+  String get ng_discover_install => 'Встановити';
+
+  @override
+  String get ng_discover_installing => 'Встановлення…';
+
+  @override
+  String get ng_discover_enable => 'Увімкнути';
+
+  @override
+  String get ng_discover_disable => 'Вимкнути';
+
+  @override
+  String get ng_discover_update => 'Оновити';
+
+  @override
+  String get ng_discover_remove => 'Видалити';
+
+  @override
+  String get ng_discover_install_from_git => 'Встановити з Git';
+
+  @override
+  String get ng_discover_git_source_label => 'Репозиторій або owner/repo';
+
+  @override
+  String get ng_discover_git_source_hint =>
+      'https://github.com/owner/repo або owner/repo#subdir';
+
+  @override
+  String get ng_discover_git_ref_label =>
+      'Закріплений SHA коміту (40 hex, необов\'язково)';
+
+  @override
+  String get ng_discover_git_ref_hint =>
+      'Залиште порожнім, щоб спочатку визначити точний коміт. Назви гілок заборонені.';
+
+  @override
+  String get ng_discover_git_ref_invalid =>
+      'Посилання на коміт має бути повним 40-символьним hex SHA. Назви гілок заборонені.';
+
+  @override
+  String get ng_discover_inspect_action => 'Перевірити джерело';
+
+  @override
+  String get ng_discover_inspecting => 'Перевірка джерела…';
+
+  @override
+  String get ng_discover_insecure_scheme_warning =>
+      'Ця URL-адреса використовує незашифровану або локальну схему. Краще https:// або git@.';
+
+  @override
+  String get ng_discover_detail_origin => 'Походження';
+
+  @override
+  String get ng_discover_detail_version => 'Версія';
+
+  @override
+  String get ng_discover_detail_commit_ref => 'Закріплений коміт';
+
+  @override
+  String get ng_discover_detail_installed_ref => 'Встановлений коміт';
+
+  @override
+  String get ng_discover_detail_platforms => 'Платформи';
+
+  @override
+  String get ng_discover_detail_requires_hermes => 'Потрібен Hermes';
+
+  @override
+  String get ng_discover_detail_permissions => 'Можливості та права';
+
+  @override
+  String get ng_discover_detail_setup_env =>
+      'Потрібне налаштування (змінні середовища)';
+
+  @override
+  String get ng_discover_detail_known_issues =>
+      'Налаштування та відомі застереження';
+
+  @override
+  String get ng_discover_detail_instructions =>
+      'Інструкції навички (лише перегляд)';
+
+  @override
+  String ng_discover_detail_files(int count) {
+    return 'Файли ($count)';
+  }
+
+  @override
+  String get ng_discover_detail_docs => 'Відкрити документацію';
+
+  @override
+  String get ng_discover_detail_components => 'Виявлені компоненти';
+
+  @override
+  String get ng_discover_detail_component_agent => 'Плагін агента';
+
+  @override
+  String get ng_discover_detail_component_desktop =>
+      'Десктопна частина UI (не запускається на телефоні)';
+
+  @override
+  String get ng_discover_plugin_code_warning =>
+      'Плагіни виконують код на хості шлюзу й можуть вимагати ручного перезапуску шлюзу для активації.';
+
+  @override
+  String get ng_discover_not_running_note =>
+      '«Встановлено» не означає «активно», доки не увімкнено та не виконано потрібний перезапуск.';
+
+  @override
+  String ng_discover_confirm_install_title(String name) {
+    return 'Встановити $name?';
+  }
+
+  @override
+  String ng_discover_confirm_install_body(String target, String source) {
+    return 'Цільовий шлюз: $target\nДжерело: $source';
+  }
+
+  @override
+  String ng_discover_confirm_install_commit(String sha) {
+    return 'Закріплений коміт: $sha';
+  }
+
+  @override
+  String ng_discover_confirm_remove_title(String name) {
+    return 'Видалити $name?';
+  }
+
+  @override
+  String ng_discover_confirm_remove_body(String name, String target) {
+    return 'Це видалить $name з $target. Установлені файли та конфігурація на шлюзі можуть бути видалені або вимкнені.';
+  }
+
+  @override
+  String get ng_discover_install_outcome_unknown =>
+      'Результат встановлення невідомий (з\'єднання втрачено або вичерпано час). Спочатку оновіть список перед повторною спробою.';
+
+  @override
+  String ng_discover_install_spawned(String target) {
+    return 'Встановлення запущено на $target. Оновіть список для підтвердження.';
+  }
+
+  @override
+  String ng_discover_install_success(String name, String target) {
+    return '$name встановлено на $target.';
+  }
+
+  @override
+  String get ng_discover_restart_banner =>
+      'Для активації змін потрібен перезапуск шлюзу. Перезапустіть його вручну в операціях хоста.';
+
+  @override
+  String ng_discover_setup_banner(String name, String items) {
+    return 'Потрібне налаштування для $name: налаштуйте $items.';
+  }
+
+  @override
+  String ng_discover_removed_blocked(String reason) {
+    return 'Заблоковано в каталозі: $reason';
+  }
+
+  @override
+  String get ng_discover_owner_changed =>
+      'Вибраний шлюз або обліковий запис змінився. Відкриті деталі закрито.';
+
+  @override
+  String ng_discover_skill_scan_caution_title(String name) {
+    return 'Попередження безпеки для $name';
+  }
+
+  @override
+  String ng_discover_skill_scan_caution_body(String target, String findings) {
+    return 'Цільовий шлюз: $target\nВиявлено: $findings\n\nВсе одно встановити?';
+  }
+
+  @override
+  String get ng_discover_pending_install => 'Очікування…';
+
+  @override
+  String get ng_discover_outcome_unknown_button => 'Результат невідомий';
+
+  @override
+  String ng_discover_install_spawned_pending(String target) {
+    return 'Встановлення триває на $target. Оновіть для перевірки.';
+  }
+
+  @override
+  String ng_discover_install_failed(String detail) {
+    return 'Помилка встановлення: $detail';
+  }
+
+  @override
+  String ng_discover_skill_caution_unavailable(String command) {
+    return 'Встановлення з попередженням недоступне через цей шлюз (--yes не передає --force).\n\nПеревірте результати на хості та за довіри виконайте вручну:\n$command';
+  }
+
+  @override
+  String ng_discover_disable_still_running(String name) {
+    return '$name вимкнено в конфігурації; активні обробники працюватимуть до ручного перезапуску шлюзу.';
+  }
+
+  @override
+  String get ng_discover_disabled_still_running_note =>
+      'Вимкнено в конфігурації; активні обробники працюють до ручного перезапуску.';
+
+  @override
+  String ng_discover_missing_deps_banner(String name, String deps) {
+    return '$name на диску, але через відсутні залежності потрібен ручний перезапуск шлюзу: $deps';
+  }
+
+  @override
+  String ng_discover_update_restart_banner(String name) {
+    return '$name оновлено на диску. Перезапустіть шлюз вручну для активації.';
+  }
+
+  @override
+  String ng_discover_source_drifted(String name) {
+    return 'Джерело каталогу для $name змінилося перед надсиланням. Оновіть і підтвердьте знову.';
+  }
+
+  @override
+  String get ng_discover_notice_title => 'Переглянути публічні каталоги?';
+
+  @override
+  String get ng_discover_notice_body =>
+      'Розділ «Огляд» звертається до hermes-agent.nousresearch.com, nousresearch.github.io, clawhub.ai, browse.sh, а також GitHub і медіахостингів для показу зображень та демо-відео. Надсилається лише пошуковий запит — облікові дані, cookie, чати чи ID пристрою не передаються.';
+
+  @override
+  String get ng_discover_notice_continue => 'Продовжити';
+
+  @override
+  String get ng_discover_notice_not_now => 'Не зараз';
+
+  @override
+  String ng_discover_installs_go_to(String target) {
+    return 'Встановлення виконується на $target';
+  }
+
+  @override
+  String get ng_discover_switch_target => 'Змінити';
+
+  @override
+  String get ng_discover_disconnected_banner =>
+      'Немає з’єднання з Hermes. Ви можете переглядати каталоги, але встановлення недоступне.';
+
+  @override
+  String get ng_discover_disconnected_reason =>
+      'Підключіться до Hermes для встановлення';
+
+  @override
+  String get ng_discover_search_hint =>
+      'Пошук плагінів, інструментів і навичок';
+
+  @override
+  String get ng_discover_kind_all => 'Усе';
+
+  @override
+  String get ng_discover_kind_plugins => 'Плагіни';
+
+  @override
+  String get ng_discover_kind_tools => 'Інструменти';
+
+  @override
+  String get ng_discover_kind_skills => 'Навички';
+
+  @override
+  String get ng_discover_kind_plugin_singular => 'Плагін';
+
+  @override
+  String get ng_discover_kind_tool_singular => 'Інструмент';
+
+  @override
+  String get ng_discover_kind_skill_singular => 'Навичка';
+
+  @override
+  String get ng_discover_cat_browser => 'Браузер';
+
+  @override
+  String get ng_discover_cat_writing => 'Тексти';
+
+  @override
+  String get ng_discover_cat_design => 'Дизайн';
+
+  @override
+  String get ng_discover_cat_coding => 'Код';
+
+  @override
+  String get ng_discover_cat_research => 'Дослідження';
+
+  @override
+  String get ng_discover_cat_data => 'Дані';
+
+  @override
+  String get ng_discover_cat_productivity => 'Продуктивність';
+
+  @override
+  String get ng_discover_cat_media => 'Медіа';
+
+  @override
+  String get ng_discover_cat_voice => 'Голос';
+
+  @override
+  String get ng_discover_cat_memory => 'Пам’ять';
+
+  @override
+  String get ng_discover_cat_automation => 'Автоматизація';
+
+  @override
+  String get ng_discover_cat_models => 'Моделі';
+
+  @override
+  String get ng_discover_cat_messaging => 'Месенджери';
+
+  @override
+  String get ng_discover_cat_desktop => 'Робочий стіл';
+
+  @override
+  String get ng_discover_section_for_you => 'Для вас';
+
+  @override
+  String get ng_discover_section_popular => 'Популярне';
+
+  @override
+  String get ng_discover_section_official_verified => 'Офіційні та перевірені';
+
+  @override
+  String get ng_discover_section_new => 'Нове';
+
+  @override
+  String get ng_discover_section_new_catalogue => 'Нове з останнього візиту';
+
+  @override
+  String get ng_discover_section_browse_sh => 'Навички для сайтів (browse.sh)';
+
+  @override
+  String get ng_discover_section_hub => 'Центр навичок Hermes';
+
+  @override
+  String get ng_discover_section_search_results => 'Результати пошуку';
+
+  @override
+  String get ng_discover_tier_official => 'Офіційний';
+
+  @override
+  String get ng_discover_tier_verified => 'Перевірений';
+
+  @override
+  String get ng_discover_tier_community => 'Спільнота';
+
+  @override
+  String get ng_discover_tier_unknown => 'Не перевірено';
+
+  @override
+  String get ng_discover_tier_official_desc =>
+      'Підтримується Nous Research і закріплений за перевіреним комітом.';
+
+  @override
+  String get ng_discover_tier_verified_desc =>
+      'Перевірено Nous Research або підтверджено каталогом.';
+
+  @override
+  String get ng_discover_tier_community_desc =>
+      'Опубліковано спільнотою. Hermes сканує його перед встановленням.';
+
+  @override
+  String get ng_discover_tier_unknown_desc =>
+      'Каталог не надав рівень довіри. Hermes сканує його перед встановленням.';
+
+  @override
+  String get ng_discover_dir_hermes_catalogue => 'Каталог Hermes';
+
+  @override
+  String get ng_discover_dir_clawhub => 'ClawHub';
+
+  @override
+  String get ng_discover_dir_browse_sh => 'browse.sh';
+
+  @override
+  String get ng_discover_dir_hermes_hub => 'Центр Hermes';
+
+  @override
+  String ng_discover_stat_downloads(String count) {
+    return '$count завантажень';
+  }
+
+  @override
+  String ng_discover_stat_installs(String count) {
+    return '$count встановлень';
+  }
+
+  @override
+  String ng_discover_stat_stars(String count) {
+    return '$count зірок';
+  }
+
+  @override
+  String get ng_discover_stale_cache => 'Офлайн-копія';
+
+  @override
+  String get ng_discover_section_error => 'Не вдалося завантажити цей каталог.';
+
+  @override
+  String get ng_discover_no_results =>
+      'Відповідних плагінів, інструментів або навичок не знайдено.';
+
+  @override
+  String ng_discover_by_maintainer(String maintainer) {
+    return 'Автор: $maintainer';
+  }
+
+  @override
+  String ng_discover_version(String version) {
+    return 'Версія $version';
+  }
+
+  @override
+  String get ng_discover_what_it_adds => 'Що додається';
+
+  @override
+  String get ng_discover_adds_tools => 'Інструменти';
+
+  @override
+  String get ng_discover_adds_hooks => 'Хуки';
+
+  @override
+  String get ng_discover_adds_middleware => 'Проміжне ПЗ';
+
+  @override
+  String get ng_discover_requires_env => 'Потрібні змінні середовища';
+
+  @override
+  String get ng_discover_known_issues => 'Відомі проблеми';
+
+  @override
+  String get ng_discover_screenshots => 'Знімки екрана';
+
+  @override
+  String get ng_discover_demo => 'Демо';
+
+  @override
+  String get ng_discover_play_demo => 'Відтворити демо';
+
+  @override
+  String get ng_discover_open_external_video => 'Відкрити відео зовні';
+
+  @override
+  String get ng_discover_open_docs => 'Відкрити документацію';
+
+  @override
+  String get ng_discover_skill_preview => 'Попередній перегляд SKILL.md';
+
+  @override
+  String get ng_discover_installed => 'Встановлено';
+
+  @override
+  String ng_discover_confirm_title(String name) {
+    return 'Встановити $name?';
+  }
+
+  @override
+  String ng_discover_confirm_body(
+    String name,
+    String directory,
+    String tier,
+    String target,
+  ) {
+    return 'Встановити $name з $directory ($tier) на $target.';
+  }
+
+  @override
+  String get ng_discover_community_warning =>
+      'Не перевірено Nous; Hermes просканує перед встановленням.';
+
+  @override
+  String get ng_discover_install_refused => 'Встановлення відхилено';
+
+  @override
+  String get ng_discover_scan_blocked => 'Заблоковано перевіркою безпеки';
+
+  @override
+  String get ng_discover_consent_title => 'Потрібні додаткові можливості';
+
+  @override
+  String get ng_discover_consent_accept => 'Прийняти й встановити';
+
+  @override
+  String get ng_discover_close => 'Закрити';
+
+  @override
+  String get ng_discover_setting_title => 'Публічні каталоги «Огляду»';
+
+  @override
+  String get ng_discover_setting_subtitle =>
+      'Дозволити «Огляду» звертатися до hermes-agent.nousresearch.com, nousresearch.github.io, clawhub.ai, browse.sh та GitHub/медіахостингів. Вимкнення негайно припиняє зовнішні запити.';
+
+  @override
+  String ng_gap_verbose_in_tokens(String count) {
+    return 'вхід $count';
+  }
+
+  @override
+  String ng_gap_verbose_out_tokens(String count) {
+    return 'вихід $count';
+  }
+
+  @override
+  String ng_gap_verbose_tools_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count інструмента',
+      many: '$count інструментів',
+      few: '$count інструменти',
+      one: '$count інструмент',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_gap_clarify_images_unsupported =>
+      'Для вкладення зображень потрібна активна сесія шлюзу.';
+
+  @override
+  String get ng_gap_clarify_image_upload_failed =>
+      'Не вдалося завантажити зображення. Видаліть його або спробуйте ще раз.';
+
+  @override
+  String get ng_gap_clarify_request_expired =>
+      'Це запитання більше не активне.';
+
+  @override
+  String get ng_gap_clarify_picker_busy =>
+      'Завершіть поточний вибір зображення, перш ніж відкривати інший.';
+
+  @override
+  String get ng_free_models_title => 'Безкоштовні моделі';
+
+  @override
+  String get ng_free_models_subtitle =>
+      'Моніторинг безкоштовних моделей ваших провайдерів і призначень';
+
+  @override
+  String get ng_free_models_notify_new_title => 'Нові безкоштовні моделі';
+
+  @override
+  String get ng_free_models_notify_new_hint =>
+      'Сповіщати про появу нової безкоштовної моделі у налаштованих провайдерів';
+
+  @override
+  String get ng_free_models_notify_unavailable_title =>
+      'Призначена безкоштовна модель недоступна';
+
+  @override
+  String get ng_free_models_notify_unavailable_hint =>
+      'Сповіщати, якщо призначена безкоштовна модель видалена або стала платною';
+
+  @override
+  String get ng_free_models_consent_title =>
+      'Пряма перевірка каталогів провайдерів';
+
+  @override
+  String get ng_free_models_consent_body =>
+      'Ares надсилає лише неавтентифіковані GET-запити до публічних каталогів моделей провайдерів. Чати, запити, API-ключі, токени шлюзу та cookie не передаються.';
+
+  @override
+  String get ng_free_models_consent_accept =>
+      'Продовжити й завантажити каталоги';
+
+  @override
+  String get ng_free_models_consent_enable => 'Дозволити й увімкнути';
+
+  @override
+  String get ng_free_models_automotive_blocked =>
+      'Перегляд каталогу безкоштовних моделей і фонові перевірки недоступні в припаркованому автомобільному режимі.';
+
+  @override
+  String get ng_free_models_refresh => 'Оновити каталоги';
+
+  @override
+  String ng_free_models_last_checked(String time) {
+    return 'Остання перевірка: $time';
+  }
+
+  @override
+  String get ng_free_models_never_checked => 'Ще не перевірялося';
+
+  @override
+  String get ng_free_models_checking => 'Перевірка каталогів…';
+
+  @override
+  String get ng_free_models_stale => 'Застаріло';
+
+  @override
+  String get ng_free_models_search_hint => 'Пошук моделей, ID або провайдерів';
+
+  @override
+  String get ng_free_models_filter_all_providers => 'Усі провайдери';
+
+  @override
+  String get ng_free_models_filter_all => 'Усі доступні';
+
+  @override
+  String get ng_free_models_filter_new => 'Нові';
+
+  @override
+  String get ng_free_models_filter_assigned => 'Призначені';
+
+  @override
+  String get ng_free_models_filter_removed => 'Видалені';
+
+  @override
+  String get ng_free_models_filter_paid => 'Більше не безкоштовна';
+
+  @override
+  String get ng_free_models_providers_heading => 'Налаштовані провайдери';
+
+  @override
+  String get ng_free_models_no_providers =>
+      'У цьому профілі шлюзу не знайдено налаштованих провайдерів.';
+
+  @override
+  String get ng_free_models_unsupported_pricing =>
+      'Каталог цін не підтримується';
+
+  @override
+  String get ng_free_models_provider_error =>
+      'Помилка перевірки — показано останній коректний знімок';
+
+  @override
+  String get ng_free_models_assigned_heading => 'Призначені безкоштовні моделі';
+
+  @override
+  String get ng_free_models_available_heading => 'Доступні безкоштовні моделі';
+
+  @override
+  String get ng_free_models_empty_models =>
+      'Відповідних безкоштовних моделей не знайдено.';
+
+  @override
+  String get ng_free_models_status_free => 'Безкоштовно';
+
+  @override
+  String get ng_free_models_status_new => 'Нова безкоштовна';
+
+  @override
+  String get ng_free_models_status_removed => 'Видалена';
+
+  @override
+  String get ng_free_models_status_paid => 'Стала платною';
+
+  @override
+  String get ng_free_models_status_rate_limited => 'Обмеження частоти';
+
+  @override
+  String get ng_free_models_status_unknown => 'Ціна невідома';
+
+  @override
+  String ng_free_models_context_tokens(String count) {
+    return 'Контекст $count';
+  }
+
+  @override
+  String get ng_free_models_tools => 'Інструменти';
+
+  @override
+  String get ng_free_models_reasoning => 'Міркування';
+
+  @override
+  String get ng_free_models_allocations_heading => 'Призначення в Ares';
+
+  @override
+  String ng_free_models_coverage_partial(String reasons) {
+    return 'Частковий перелік: $reasons';
+  }
+
+  @override
+  String get ng_free_models_open_pricing => 'Відкрити ціни провайдера';
+
+  @override
+  String get ng_free_models_open_models => 'Відкрити керування моделями';
+
+  @override
+  String get ng_free_models_open_agents => 'Відкрити агентів';
+
+  @override
+  String get ng_free_models_open_providers => 'Відкрити провайдерів';
+
+  @override
+  String get ng_free_models_master_off_hint =>
+      'Сповіщення пристрою вимкнено в Налаштування → Сповіщення.';
+
+  @override
+  String get ng_free_models_open_settings => 'Налаштування сповіщень';
+
+  @override
+  String get ng_free_models_permission_denied_hint =>
+      'ОС відхилила дозвіл на сповіщення.';
+
+  @override
+  String get ng_free_models_grant_permission => 'Дозволити сповіщення';
+
+  @override
+  String get ng_free_models_schedule_note =>
+      'Перевірки виконуються приблизно кожні 60 хвилин (за можливостями ОС; призупиняються при примусовій зупинці чи обмеженнях батареї) і при поверненні в додаток, якщо дані застаріли. Публічні ліміти не гарантують квоту акаунта.';
+
+  @override
+  String ng_free_models_batch_new_title(String count, String provider) {
+    return '$count нових безкоштовних моделей на $provider';
+  }
+
+  @override
+  String ng_free_models_single_new_title(String provider) {
+    return 'Нова безкоштовна модель на $provider';
+  }
+
+  @override
+  String get ng_free_models_removed_alert_title =>
+      'Призначену безкоштовну модель видалено';
+
+  @override
+  String get ng_free_models_paid_alert_title =>
+      'Призначена безкоштовна модель стала платною';
+
+  @override
+  String ng_free_models_alert_affected(
+    String model,
+    String provider,
+    String targets,
+  ) {
+    return '$model ($provider) — використовується в: $targets';
+  }
+
+  @override
+  String get ng_free_models_tap_wrong_account =>
+      'Перемкніться назад на цей шлюз і профіль, щоб переглянути це сповіщення.';
+
+  @override
+  String ng_free_models_alias_mapping(String alias, String canonical) {
+    return 'Псевдонім $alias → $canonical';
+  }
+
+  @override
+  String get ng_free_models_open_monitor => 'Огляд безкоштовних моделей';
+
+  @override
+  String get ng_group_workspace_no_rooms =>
+      'Немає відповідних групових чатів. Натисніть +, щоб створити або приєднатися.';
+
+  @override
+  String get ng_group_workspace_rooms_unsupported =>
+      'Цей шлюз не підтримує групові чати.';
+
+  @override
+  String get ng_group_workspace_expand => 'Показати агентів, що працюють';
+
+  @override
+  String get ng_group_workspace_collapse => 'Приховати агентів, що працюють';
+
+  @override
+  String get ng_group_workspace_no_active => 'Немає агентів, що працюють';
+
+  @override
+  String get ng_group_workspace_chat_unavailable => 'Поточний чат недоступний';
+
+  @override
+  String get ng_group_workspace_kanban_unavailable =>
+      'Посилання на завдання кімнати недоступні на цьому шлюзі.';
+
+  @override
+  String ng_group_workspace_active(int count) {
+    return 'Активних агентів: $count';
+  }
+
+  @override
+  String get ng_group_workspace_expand_groups => 'Розгорнути групові чати';
+
+  @override
+  String get ng_group_workspace_collapse_groups => 'Згорнути групові чати';
+
+  @override
+  String get ng_group_feedback_checking => 'Перевірка стану виконання';
+
+  @override
+  String get ng_group_feedback_unavailable =>
+      'Оновлення недоступні · повторна спроба';
+
+  @override
+  String get ng_group_feedback_stopping => 'Зупинка';
+
+  @override
+  String get ng_group_feedback_attention => 'Потрібна увага';
+
+  @override
+  String get ng_group_feedback_round_limit => 'Пауза · ліміт раундів';
+
+  @override
+  String get ng_group_feedback_message_limit => 'Пауза · ліміт повідомлень';
+
+  @override
+  String get ng_group_feedback_time_limit => 'Пауза · ліміт часу';
+
+  @override
+  String get ng_group_feedback_provider_limit => 'Пауза · ліміт постачальника';
+
+  @override
+  String get ng_group_feedback_quiescent =>
+      'Немає доступних ходів · завершення не підтверджено';
+
+  @override
+  String ng_group_feedback_checked(String time) {
+    return 'Перевірено $time';
+  }
+
+  @override
+  String ng_group_feedback_last_activity(String activity) {
+    return 'Остання активність: $activity';
+  }
+
+  @override
+  String get ng_group_feedback_quiet_short => 'Немає доступних ходів';
+
+  @override
+  String get ng_room_tasks_empty => 'Немає підтверджених завдань кімнати';
+
+  @override
+  String get ng_room_tasks_failed =>
+      'Не вдалося прочитати посилання або відомості про завдання кімнати';
+
+  @override
+  String ng_room_tasks_blocked(int count) {
+    return 'заблоковано: $count';
+  }
+
+  @override
+  String get managed_server_title => 'Окремий сервер під керуванням Ares';
+
+  @override
+  String get managed_server_existing_core =>
+      'Оновлювач хоста використовує встановлене джерело й не може встановити ядро спільного контексту Ares. Можна обрати окремий керований сервер. Початкове підключення зберігається.';
+
+  @override
+  String get managed_server_body =>
+      'Установлення лише за згодою через SSH із перевіреним ключем хоста для звичайних облікових записів Linux/macOS із Python 3.11+, Git, Bash і Curl. Створює окреме середовище та каталог даних. Не копіює і не змінює ключі провайдерів, історію, профілі, служби чи наявні встановлення Hermes. Провайдери налаштовуються окремо. Вбудований Android, Docker/системні встановлення й публічні слухачі не підтримуються. Версія 1 запускається лише на loopback; віддалений доступ потребує окремо налаштованого захищеного тунелю. Підключення автоматично не додається. Наявні керовані версії, зайняті та невідомі операції не перезаписуються.';
+
+  @override
+  String get managed_server_install => 'Установити окремий сервер';
+
+  @override
+  String get managed_server_start => 'Запустити на loopback (окрема згода)';
+
+  @override
+  String get managed_server_receipt => 'Прочитати квитанцію наявної операції';
+
+  @override
+  String managed_server_consent(
+    String identity,
+    String fingerprint,
+    String release,
+  ) {
+    return 'Підтвердьте обліковий запис SSH $identity і незалежно перевірений ключ хоста:\n$fingerprint\n\nУстановити $release лише в ~/.local/share/ares-server. Завантаження й залежності залишаються у власному каталозі. Без root/sudo та автоматичного перенесення. Після закриття вже дозволений віддалений крок може завершитися; прочитайте квитанцію замість повторного встановлення. Установлення не запускає сервер.';
+  }
+
+  @override
+  String get managed_server_start_consent =>
+      'Запустити лише підготовлений і перевірений сервер Ares на автентифікованому loopback. Початковий сервер не перезапускається; публічний/LAN-доступ, провайдери, спільний доступ і підключення не налаштовуються. Нова сесія — не початковий чат. Якщо відповідь втрачена, прочитайте квитанцію; не запускайте другу копію.';
+
+  @override
+  String get managed_server_progress =>
+      'Операцію допущено. Очікування точної постійної квитанції та нативної перевірки…';
+
+  @override
+  String get managed_server_progress_short => 'Виконується…';
+
+  @override
+  String get managed_server_staged =>
+      'Окремий сервер підготовлено. Автентифіковані runtime.describe і chat.bridge.describe перевірено в тимчасовому каталозі. Кероване середовище ще не запущено. Для запуску потрібна окрема згода.';
+
+  @override
+  String get managed_server_ready =>
+      'Керований сервер запущено на loopback. Нативні перевірки з автентифікацією пройдено; спільний доступ вимкнено. Провайдер і захищений тунель налаштовуються окремо. Початкове підключення не змінено.';
+
+  @override
+  String get managed_server_unknown =>
+      'Перевіреного результату немає. Хост, ключ, завантаження або квитанція можуть бути недоступні чи обліковий запис змінився. Не перевстановлюйте й не запускайте другу копію. Прочитайте наявну квитанцію через той самий перевірений обліковий запис SSH.';
+
+  @override
+  String managed_server_refused(String reason) {
+    return 'Керовану операцію відхилено: $reason. Сумісність і підключення не підтверджено.';
+  }
+
+  @override
+  String get whats_new_531_managed_server =>
+      'Окремий сервер спільного контексту Ares за згодою через перевірений SSH. Наявні сервери, провайдери й історія не змінюються. Установлення та запуск на loopback потребують окремих згод; без автоматичного перенесення й публічного слухача.';
+
+  @override
+  String get ng_host_browser_trackpad => 'Трекпад';
+
+  @override
+  String get ng_host_browser_trackpad_hint =>
+      'Перетягуйте для переміщення курсора. Торкніться для клацання.';
+
+  @override
+  String get ng_host_browser_click => 'Клацнути';
+
+  @override
+  String get whats_new_531_html_files =>
+      'HTML-файли відкриваються як готові сторінки з перемикачем перегляду вихідного коду.';
+
+  @override
+  String get whats_new_531_group_completion =>
+      'У групах із координатором результати завершеної роботи автоматично повертаються координатору в межах лімітів кімнати. Потрібен оновлений сервер.';
+
+  @override
+  String get whats_new_531_browser_precision =>
+      'У керуванні віддаленим браузером з’явилася сенсорна панель. Оновлений плагін зберігає точну точку натискання.';
+
+  @override
+  String get group_hide_idle => 'Приховувати записи про пропуск ходу';
+
+  @override
+  String get group_push_messages => 'Групові повідомлення у фоні';
+
+  @override
+  String get group_push_idle => 'Сповіщати про пропуски (усі вибрані групи)';
+
+  @override
+  String get group_push_disclosure =>
+      'Спочатку увімкніть фонові сповіщення в налаштуваннях. Потрібні оновлений сервер і явний дозвіл оператора для цієї кімнати. Зміна вибору поновлює зашифровану згоду й видаляє старі сповіщення.';
+
+  @override
+  String get group_task_actions => 'Завдання';
+
+  @override
+  String get group_task_create => 'Створити завдання';
+
+  @override
+  String get group_task_assign => 'Призначити / перепризначити завдання';
+
+  @override
+  String get group_task_board => 'Дошка';
+
+  @override
+  String get group_task_card => 'Завдання';
+
+  @override
+  String get group_task_title => 'Назва';
+
+  @override
+  String get group_task_description => 'Опис';
+
+  @override
+  String get group_task_agent => 'Агент';
+
+  @override
+  String get group_task_close => 'Закрити';
+
+  @override
+  String get group_task_scheduling =>
+      'Сервер планує призначені завдання. Перепризначення може зупинити поточного виконавця. Збереження не підтверджує запуск агента.';
+
+  @override
+  String get group_task_board_only =>
+      'Лише завдання на дошці: сервер не підтримує прив’язування створених вручну завдань до групи. Дошка та ID завдання видимі до закриття вікна.';
+
+  @override
+  String get group_task_peer =>
+      'Локальний Kanban API цього сервера не підтримує призначення віддалених агентів.';
+
+  @override
+  String get group_task_saved => 'Збережено й перевірено';
+
+  @override
+  String get group_task_failed =>
+      'Недоступно або змінено. Закрийте й відкрийте знову, щоб оновити права та цілі.';
+
+  @override
+  String get group_task_unverified =>
+      'Не вдалося перевірити результат запису. Перевірте дошку перед створенням іншого завдання.';
+
+  @override
+  String get group_task_open_board => 'Відкрити завдання на дошці';
+
+  @override
+  String get ng_wheel_list_view => 'Список';
+
+  @override
+  String get ng_wheel_picker_view => 'Колесо';
+
+  @override
+  String get ng_wheel_previous => 'Попередній';
+
+  @override
+  String get ng_wheel_next => 'Наступний';
+
+  @override
+  String get maintenance_title => 'Обслуговування сервера через SSH';
+
+  @override
+  String get maintenance_body =>
+      'Оновлюється наявний сервер, а не другий. Перевірена дельта зберігає незалежні зміни провайдерів і налаштування. Підтримуються власні gateway та dashboard launchd у macOS, звичайні користувацькі служби systemd Linux і перевірені ручні нативні gateway. Сервери Windows, невідомі та зайняті процеси відхиляються. Приймається лише база 750c82d8 у ~/.hermes/hermes-agent. Використовуйте назву вузла цього з’єднання. Підготовка не змінює Core. Зупинка/застосування та запуск потребують окремих згод.';
+
+  @override
+  String get maintenance_stage => 'Підготувати перевірену дельту';
+
+  @override
+  String get maintenance_stop_apply => 'Зупинити сервер і застосувати';
+
+  @override
+  String get maintenance_activate => 'Дозволити запуск';
+
+  @override
+  String get maintenance_rollback =>
+      'Відновити перевірені файли; залишити сервер зупиненим';
+
+  @override
+  String get maintenance_staged =>
+      'Підготовлено. Core не змінено, сервер не зупинено.';
+
+  @override
+  String get maintenance_applied =>
+      'Застосовано. Сервер недоступний. Запуск потребує окремої згоди.';
+
+  @override
+  String get maintenance_activated =>
+      'Запущено, але автентифіковану активну функцію ще не перевірено. Прочитайте квитанцію; не запускайте повторно.';
+
+  @override
+  String get maintenance_unknown =>
+      'Результат невідомий. Прочитайте збережену квитанцію. Не повторюйте операцію зміни. За часткових змін сервер залишається зупиненим до перевірки власником.';
+
+  @override
+  String get maintenance_apply_consent =>
+      'Gateway, власний dashboard і всі профілі стануть недоступними. Використовується нативна зупинка без згоди на переривання; політика завершення супервізора не змінюється. Дельта застосовується лише після підтвердженої зупинки всіх відомих процесів. Зайнятий, невідомий або конфліктний стан відхиляється. Без автоматичного запуску. Дозволити зупинку й застосування?';
+
+  @override
+  String get maintenance_activate_consent =>
+      'Запустити ті самі власні служби з перевіреними файлами? Ares перевірить активні процеси й автентифіковану функцію Core. Модель, провайдери, налаштування й кімнати не зміняться.';
+
+  @override
+  String get maintenance_restart_old => 'Дозволити запуск відновленого Core';
+
+  @override
+  String get maintenance_restart_old_consent =>
+      'Запустити ті самі служби з точно відновленими старими файлами? Ares перевірить старі хеші й активний процес. Це відкат, а не підтвердження готовності нової функції Core.';
+
+  @override
+  String get maintenance_rolled_back_running =>
+      'Відновлений Core працює та перевірений. Готовність нової функції не заявляється.';
+
+  @override
+  String get maintenance_rolled_back_stopped =>
+      'Старі файли відновлено й перевірено. Сервер залишається недоступним; запуск старого Core потребує окремої згоди.';
+
+  @override
+  String get maintenance_new_action =>
+      'Перевірити завершену дію та дозволити новий запит';
+
+  @override
+  String get maintenance_new_action_consent =>
+      'Повторно перевірити підсумкову квитанцію, поточні хеші файлів та активний сервер перед закриттям завершеної дії. Нічого не зупиняється, не застосовується й не запускається. Невідомі або незавершені зміни залишаються заблокованими. Новий запит потребує окремої згоди.';
+
+  @override
+  String get whats_new_532_kanban_bar =>
+      'У групових чатах з’явилася постійна жовта (активні) або червона (заблоковані) смуга Канбан, яка розгортає завдання й агентів та відкриває перевірені чати воркерів за підтримки сумісного шлюзу.';
+
+  @override
+  String get whats_new_532_group_activity =>
+      'У розгорнутій панелі активності групи тепер показано всіх агентів у роботі, а також покращено поведінку клавіатури й захист навігації.';
+
+  @override
+  String get maintenance_inspect => 'Перевірити готовність';
+
+  @override
+  String get maintenance_inspect_consent =>
+      'Виконати перевірку готовності лише для читання через SSH? Жодні служби не зупиняються і файли не змінюються.';
+
+  @override
+  String get maintenance_voice_not_needed =>
+      'Перевірку готовності пройдено. Окрема служба Voice не запущена; скористайтеся стандартним оновленням.';
+
+  @override
+  String get maintenance_voice_available =>
+      'Перевірку готовності пройдено. Відому неактивну службу Voice можна тимчасово призупинити й відновити після підтвердженої активації або відкату.';
+
+  @override
+  String get maintenance_voice_busy =>
+      'Перевірка виявила активну роботу на сервері або в службі Voice. Зачекайте простою; жодну службу не зупинено.';
+
+  @override
+  String get maintenance_voice_unsupported =>
+      'Перевірку готовності заблоковано. Невідомі, сторонні або неперевірені служби чи файли не можуть використовувати координацію Voice.';
+
+  @override
+  String get maintenance_voice_consent_checkbox =>
+      'Тимчасово призупинити перевірену службу Voice перед підготовкою та відновити її після підтвердженого завершення або скасування';
+
+  @override
+  String get maintenance_stage_voice =>
+      'Призупинити Voice і підготувати перевірену дельту';
+
+  @override
+  String get maintenance_stage_voice_consent =>
+      'Повторно перевірити всі базові файли, прив’язку власника та простій, а потім зупинити лише перевірену окрему службу Voice через публічний CLI перед підготовкою резервних копій. Файли Core на цьому кроці не змінюються. Підтвердити?';
+
+  @override
+  String get maintenance_voice_paused =>
+      'Перевірену службу Voice призупинено для цієї дії обслуговування. Відновіть її після підтвердженої активації Core, відкату або скасування.';
+
+  @override
+  String get maintenance_voice_restored =>
+      'Перевірену службу Voice відновлено й підтверджено її роботу.';
+
+  @override
+  String get maintenance_voice_stopped_staging =>
+      'Voice зупинено, але підготовку відхилено до зміни будь-яких файлів Core. Core не змінено; скористайтеся Відновити Voice.';
+
+  @override
+  String get maintenance_restore_voice => 'Відновити службу Voice';
+
+  @override
+  String get maintenance_restore_voice_consent =>
+      'Запустити лише перевірену окрему службу Voice після підтвердження файлів Core і запущеного сервера? Ares перевіряє новий процес Voice та актуальність стану. Без автоматичних повторів.';
+
+  @override
+  String get maintenance_cancel_restore_voice =>
+      'Скасувати оновлення та відновити Voice';
+
+  @override
+  String get maintenance_cancel_restore_voice_consent =>
+      'Скасувати без зміни Core та відновити лише перевірену окрему службу Voice? Збережена квитанція обслуговування залишиться в журналі для перевірки.';
+
+  @override
+  String get maintenance_cancelled_voice_restored =>
+      'Оновлення скасовано до застосування змін Core. Попередній Core і перевірена служба Voice працюють.';
+
+  @override
+  String get maintenance_ux_title => 'Оновлення сервера';
+
+  @override
+  String get maintenance_ux_benefit =>
+      'Оновлює ПЗ Hermes на вашому сервері, щоб групові чати могли передавати завдання агентам і отримувати звіт про виконання кожного, а також щоб можна було завантажувати файли до 256 МіБ (для файлів понад 25 МіБ потрібне це оновлення).';
+
+  @override
+  String get maintenance_ux_target_label => 'Цільовий сервер';
+
+  @override
+  String get maintenance_ux_not_checked => 'Ще не перевірено';
+
+  @override
+  String get maintenance_ux_not_checked_hint =>
+      'Перевірте сервер, щоб почати. Перевірка лише для читання — нічого не зупиняється і не змінюється.';
+
+  @override
+  String maintenance_ux_last_checked(String time) {
+    return 'Остання перевірка: $time';
+  }
+
+  @override
+  String get maintenance_ux_saved_record_banner =>
+      'Збережено з попереднього сеансу — потрібна повторна перевірка поточного стану сервера.';
+
+  @override
+  String get maintenance_ux_badge_not_checked => 'Ще не перевірено';
+
+  @override
+  String get maintenance_ux_badge_checking => 'Виконується';
+
+  @override
+  String get maintenance_ux_badge_ready_to_prepare => 'Готовий до підготовки';
+
+  @override
+  String get maintenance_ux_badge_busy => 'Сервер зайнятий';
+
+  @override
+  String get maintenance_ux_badge_blocked => 'Не готовий';
+
+  @override
+  String get maintenance_ux_badge_prepared => 'Файли підготовлено';
+
+  @override
+  String get maintenance_ux_badge_restart_required => 'Потрібен перезапуск';
+
+  @override
+  String get maintenance_ux_badge_awaiting_verify => 'Очікування перевірки';
+
+  @override
+  String get maintenance_ux_badge_voice_paused => 'Voice на паузі';
+
+  @override
+  String get maintenance_ux_badge_updated => 'Оновлено';
+
+  @override
+  String get maintenance_ux_badge_rolled_back => 'Відновлено попередню версію';
+
+  @override
+  String get maintenance_ux_badge_cancelled => 'Оновлення скасовано';
+
+  @override
+  String get maintenance_ux_badge_uncertain => 'Потрібна перевірка стану';
+
+  @override
+  String get maintenance_ux_steps_heading => 'Етапи оновлення';
+
+  @override
+  String get maintenance_ux_step_check => 'Перевірка';
+
+  @override
+  String get maintenance_ux_step_prepare => 'Підготовка';
+
+  @override
+  String get maintenance_ux_step_install => 'Встановлення';
+
+  @override
+  String get maintenance_ux_step_restart => 'Перезапуск і перевірка';
+
+  @override
+  String get maintenance_ux_step_restore_voice => 'Відновити Voice';
+
+  @override
+  String get maintenance_ux_how_it_works =>
+      'Як це працює: Ares входить на сервер через SSH і виконує кожен крок лише після вашого підтвердження. Перевірка нічого не змінює. Налаштування, моделі, чати й кімнати зберігаються, а в разі проблеми можна повернути попередню версію.';
+
+  @override
+  String get maintenance_ux_step_check_desc =>
+      'оглядає сервер, нічого не змінюючи, і перевіряє, що жодні чати чи завдання не виконуються.';
+
+  @override
+  String get maintenance_ux_step_prepare_desc =>
+      'завантажує оновлення й створює резервну копію поточних файлів. Сервер продовжує працювати.';
+
+  @override
+  String get maintenance_ux_step_install_desc =>
+      'ненадовго зупиняє сервер і встановлює нові файли.';
+
+  @override
+  String get maintenance_ux_step_restart_desc =>
+      'знову запускає сервер і перевіряє, що оновлення працює.';
+
+  @override
+  String maintenance_ux_progress_step(int step, int total) {
+    return 'Крок $step з $total';
+  }
+
+  @override
+  String get maintenance_ux_trust_title => 'Довіряти цьому серверу?';
+
+  @override
+  String maintenance_ux_trust_body(String host) {
+    return 'Ares уперше підключається до $host через SSH, і ваш шлюз не зміг підтвердити, що це за машина. Відбиток SSH-ключа сервера:';
+  }
+
+  @override
+  String get maintenance_ux_trust_note =>
+      'Щоб перевірити його, виконайте на сервері ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub. Ares запам’ятає вашу відповідь і зупиниться, якщо ключ цього сервера зміниться.';
+
+  @override
+  String get maintenance_ux_trust_accept => 'Довіряти й продовжити';
+
+  @override
+  String get maintenance_ux_err_host_key_gateway_body =>
+      'Сервер за цією адресою — не та машина, на якій працює ваш шлюз: його SSH-ключ не збігається з ключами, які повідомляє шлюз. Ares зупинився до входу. Якщо ви підключаєтеся до сервера через іншу адресу чи контейнер, введіть його відбиток у вікні SSH.';
+
+  @override
+  String get maintenance_ux_err_host_key_changed_body =>
+      'SSH-ключ цього сервера відрізняється від раніше підтвердженого. Так буває після перевстановлення сервера, але це також може означати, що з’єднання перехоплюють. Ares зупинився до входу. Якщо ви очікували зміни, введіть новий відбиток у вікні SSH.';
+
+  @override
+  String get maintenance_ux_phase_preparing =>
+      'Підготовка перевірки оновлення...';
+
+  @override
+  String get maintenance_ux_phase_connecting => 'Підключення через SSH...';
+
+  @override
+  String get maintenance_ux_phase_sending => 'Надсилання запиту на сервер...';
+
+  @override
+  String get maintenance_ux_phase_waiting => 'Очікування результату сервера...';
+
+  @override
+  String get maintenance_ux_phase_verifying =>
+      'Перевірка запущеного сервера...';
+
+  @override
+  String maintenance_ux_elapsed_seconds(int seconds) {
+    return 'Минуло: $secondsс';
+  }
+
+  @override
+  String get maintenance_ux_cta_check => 'Перевірити сервер';
+
+  @override
+  String get maintenance_ux_cta_check_again => 'Перевірити знову';
+
+  @override
+  String get maintenance_ux_cta_prepare => 'Підготувати оновлення';
+
+  @override
+  String get maintenance_ux_cta_prepare_voice =>
+      'Призупинити Voice і підготувати';
+
+  @override
+  String get maintenance_ux_cta_install => 'Зупинити сервер і встановити';
+
+  @override
+  String get maintenance_ux_cta_restart => 'Перезапустити й перевірити';
+
+  @override
+  String get maintenance_ux_cta_restore_voice => 'Відновити службу Voice';
+
+  @override
+  String get maintenance_ux_cta_cancel_voice => 'Скасувати й відновити Voice';
+
+  @override
+  String get maintenance_ux_cta_check_status => 'Перевірити стан оновлення';
+
+  @override
+  String get maintenance_ux_cta_reconcile_voice =>
+      'Перевірити незавершений стан Voice';
+
+  @override
+  String get maintenance_ux_cta_rollback => 'Відкотити до попередніх файлів';
+
+  @override
+  String get maintenance_ux_cta_restart_old => 'Запустити попередній сервер';
+
+  @override
+  String get maintenance_ux_cta_finish =>
+      'Перевірити й дозволити майбутні оновлення';
+
+  @override
+  String get maintenance_ux_cta_recheck => 'Перевірити знову';
+
+  @override
+  String get maintenance_ux_state_ready_prepare_body =>
+      'Перевірку пройдено. Сервер готовий до підготовки оновлення без зупинки та зміни файлів Core.';
+
+  @override
+  String get maintenance_ux_state_ready_prepare_voice_body =>
+      'Перевірку пройдено. Служба Voice неактивна й може бути безпечно призупинена. Підготовка не змінює файли Core.';
+
+  @override
+  String get maintenance_ux_state_busy_body =>
+      'Hermes зайнятий: на сервері тривають чати або завдання, зокрема чати, відкриті в цьому застосунку. Зачекайте, доки вони завершаться, і перевірте ще раз. Нічого не було зупинено чи змінено.';
+
+  @override
+  String get maintenance_ux_state_unsupported_body =>
+      'Ця конфігурація сервера не готова до автоматичного оновлення. Нічого не зупинялося і не змінювалося.';
+
+  @override
+  String get maintenance_ux_state_staged_body =>
+      'Файли оновлення підготовлено. Сервер працює без змін на попередній версії. Встановлення ненадовго зупинить сервер; перезапуск потребує окремого підтвердження.';
+
+  @override
+  String get maintenance_ux_state_staged_voice_note =>
+      'Служба Voice призупинена. Можна встановити зараз або скасувати й відновити Voice без змін у Core.';
+
+  @override
+  String get maintenance_ux_state_voice_stopped_body =>
+      'Voice призупинено, але підготовку відхилено до зміни Core. Відновіть Voice зараз.';
+
+  @override
+  String get maintenance_ux_state_applied_body =>
+      'Файли встановлено, сервер зараз офлайн. Підтвердьте перезапуск, щоб повернути його в мережу й перевірити.';
+
+  @override
+  String get maintenance_ux_state_activated_body =>
+      'Сервер перезапущено, але нову функцію ще не підтверджено. Перевірте стан оновлення — не перезапускайте повторно.';
+
+  @override
+  String get maintenance_ux_state_core_verified_voice_body =>
+      'Оновлення сервера підтверджено, але Voice ще на паузі. Відновіть Voice для завершення.';
+
+  @override
+  String get maintenance_ux_state_ready_body =>
+      'Сервер оновлено й перевірено. Посилання та завершення групових завдань готові.';
+
+  @override
+  String get maintenance_ux_state_ready_voice_note =>
+      'Службу Voice також відновлено й перевірено.';
+
+  @override
+  String get maintenance_ux_state_rolled_back_stopped_body =>
+      'Попередні файли відновлено. Сервер зараз офлайн і не оновлений. Перезапустіть попередній сервер, коли будете готові.';
+
+  @override
+  String get maintenance_ux_state_rolled_back_running_body =>
+      'Сервер працює на відновленій попередній версії. Нове оновлення не встановлено.';
+
+  @override
+  String get maintenance_ux_state_cancelled_body =>
+      'Оновлення скасовано до зміни Core. Попередній сервер і Voice працюють.';
+
+  @override
+  String get maintenance_ux_state_pending_local_body =>
+      'На цьому пристрої знайдено попередній запис оновлення. Це локальний запис, не жива перевірка — перевірте стан перед наступним кроком.';
+
+  @override
+  String get maintenance_ux_state_unknown_body =>
+      'Не вдалося підтвердити останній крок. Не повторюйте його. Перевірте збережену квитанцію на сервері.';
+
+  @override
+  String get maintenance_ux_state_refused_body =>
+      'Сервер відхилив цей крок для захисту встановлення. Перевірте причину нижче.';
+
+  @override
+  String maintenance_ux_ssh_body(String host) {
+    return 'Увійдіть на $host з іменем користувача й паролем, які ви використовуєте для SSH на цій машині. Ares використовує пароль один раз і ніколи його не зберігає.';
+  }
+
+  @override
+  String maintenance_ux_ssh_host_helper(String host) {
+    return 'Має точно відповідати хосту: $host';
+  }
+
+  @override
+  String maintenance_ux_confirm_target(String target) {
+    return 'Ціль: $target';
+  }
+
+  @override
+  String get maintenance_ux_confirm_inspect =>
+      'Виконати перевірку лише для читання? Нічого не буде зупинено чи змінено.';
+
+  @override
+  String get maintenance_ux_confirm_stage =>
+      'Підготувати перевірені резервні копії? Сервер лишиться онлайн, а файли Core не зміняться.';
+
+  @override
+  String get maintenance_ux_confirm_stage_voice =>
+      'Призупинити неактивний Voice і підготувати копії? Файли Core на цьому кроці не змінюються.';
+
+  @override
+  String get maintenance_ux_confirm_apply =>
+      'Тимчасово зупинити сервер і панель для встановлення оновлення? Налаштування, моделі й кімнати збережуться. Перезапуск потребує окремого підтвердження.';
+
+  @override
+  String get maintenance_ux_confirm_activate =>
+      'Перезапустити сервер із новими файлами та перевірити групові завдання? Налаштування, моделі й кімнати не зміняться.';
+
+  @override
+  String get maintenance_ux_confirm_restore_voice =>
+      'Запустити службу Voice знову та перевірити її роботу?';
+
+  @override
+  String get maintenance_ux_confirm_cancel_voice =>
+      'Скасувати оновлення без змін у Core і перезапустити Voice?';
+
+  @override
+  String get maintenance_ux_confirm_receipt =>
+      'Прочитати збережену квитанцію на сервері? Лише для читання — нічого не зміниться.';
+
+  @override
+  String get maintenance_ux_confirm_reconcile_voice =>
+      'Перевірити незавершений крок Voice без повторення? Нічого не зупинятиметься і не запускатиметься.';
+
+  @override
+  String get maintenance_ux_confirm_rollback =>
+      'Відновити попередні файли Core і залишити сервер офлайн? Перезапуск потребує окремого підтвердження.';
+
+  @override
+  String get maintenance_ux_confirm_restart_old =>
+      'Перезапустити сервер із відновленою попередньою версією? Нове оновлення не буде активним.';
+
+  @override
+  String get maintenance_ux_confirm_renew =>
+      'Перевірити завершене оновлення та очистити запис? Нічого не буде зупинено чи перезапущено.';
+
+  @override
+  String get maintenance_ux_err_wrong_host_title =>
+      'Введено неправильний хост сервера';
+
+  @override
+  String maintenance_ux_err_wrong_host_body(String host) {
+    return 'Це з\'єднання вимагає точний хост $host. Введіть $host у діалозі SSH. Змін не внесено.';
+  }
+
+  @override
+  String get maintenance_ux_err_invalid_ssh_title => 'Недійсні дані SSH';
+
+  @override
+  String get maintenance_ux_err_invalid_ssh_body =>
+      'Перевірте хост, порт та ім’я користувача. Відбиток необов’язковий; якщо ви його вводите, він має бути у вигляді SHA256: і 43 символи. На сервері нічого не змінено.';
+
+  @override
+  String get maintenance_ux_err_missing_password_title => 'Потрібен пароль SSH';
+
+  @override
+  String get maintenance_ux_err_missing_password_body =>
+      'Введіть пароль SSH для підключення. Паролі ніколи не зберігаються. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_host_key_title =>
+      'Відбиток ключа SSH не збігається';
+
+  @override
+  String get maintenance_ux_err_host_key_body =>
+      'Ключ сервера не збігся з введеним відбитком. Перевірте його перед повтором. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_auth_title => 'Помилка входу SSH';
+
+  @override
+  String get maintenance_ux_err_auth_body =>
+      'Перевірте логін і пароль SSH та спробуйте знову. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_connection_title =>
+      'Не вдалося підключитися до сервера';
+
+  @override
+  String get maintenance_ux_err_connection_body_readonly =>
+      'Переконайтеся, що сервер онлайн і доступний у мережі, та спробуйте знову. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_connection_body_uncertain =>
+      'З\'єднання обірвалося після надсилання кроку. Не вважайте, що сервер не змінився — спершу перевірте стан.';
+
+  @override
+  String get maintenance_ux_err_timeout_title => 'Сервер не відповів вчасно';
+
+  @override
+  String get maintenance_ux_err_timeout_body_readonly =>
+      'Час перевірки вичерпано. Перевірте мережу й спробуйте знову. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_timeout_body_uncertain =>
+      'Час очікування вичерпано після надсилання. Перевірте стан перед іншими діями.';
+
+  @override
+  String get maintenance_ux_err_target_changed_title =>
+      'Змінилася ціль SSH або запис';
+
+  @override
+  String get maintenance_ux_err_target_changed_body =>
+      'Використовуйте ті самі хост, порт, користувача й відбиток SSH, або перевірте знову.';
+
+  @override
+  String get maintenance_ux_err_diff_release_title =>
+      'Є незавершене оновлення іншої версії';
+
+  @override
+  String get maintenance_ux_err_diff_release_body =>
+      'Спершу перевірте стан, щоб завершити попередній запис.';
+
+  @override
+  String get maintenance_ux_err_blocked_title =>
+      'Дію заблоковано для захисту сервера';
+
+  @override
+  String get maintenance_ux_err_blocked_body =>
+      'Вже записано незавершене оновлення. Перевірте стан замість повтору кроку.';
+
+  @override
+  String get maintenance_ux_err_voice_not_restored_title =>
+      'Спершу відновіть службу Voice';
+
+  @override
+  String get maintenance_ux_err_voice_not_restored_body =>
+      'Відновіть призупинену службу Voice перед завершенням запису.';
+
+  @override
+  String get maintenance_ux_err_unverified_title =>
+      'Не вдалося перевірити запущений сервер';
+
+  @override
+  String get maintenance_ux_err_unverified_body =>
+      'Процес сервера не підтверджено. Перевірте стан після завершення запуску.';
+
+  @override
+  String get maintenance_ux_err_malformed_title =>
+      'Не вдалося перевірити відповідь сервера';
+
+  @override
+  String get maintenance_ux_err_malformed_body_readonly =>
+      'Сервер повернув нечитабельну або невідповідну квитанцію. Змін не внесено.';
+
+  @override
+  String get maintenance_ux_err_malformed_body_uncertain =>
+      'Після надсилання отримано нечитабельну квитанцію. Перевірте стан перед продовженням.';
+
+  @override
+  String get maintenance_ux_err_stale_title =>
+      'Активне підключення сервера змінилося';
+
+  @override
+  String get maintenance_ux_err_stale_body =>
+      'Поверніться до Плагінів сервера та відкрийте цей екран знову для поточного сервера.';
+
+  @override
+  String get maintenance_ux_err_unknown_title => 'Щось пішло не так';
+
+  @override
+  String get maintenance_ux_err_unknown_body_readonly =>
+      'Не вдалося завершити перевірку. Змін не внесено. Нижче можна скопіювати безпечний звіт діагностики.';
+
+  @override
+  String get maintenance_ux_err_unknown_body_uncertain =>
+      'Крок завершився без підтвердження. Перевірте стан перед продовженням.';
+
+  @override
+  String get maintenance_ux_reason_busy =>
+      'На сервері або в службі Voice ще тривають чати чи завдання.';
+
+  @override
+  String get maintenance_ux_reason_restarting =>
+      'Hermes перезапускається на сервері. Оновлення зачекає, доки він не повернеться й нічого не виконуватиметься.';
+
+  @override
+  String get maintenance_ux_reason_other_gateway =>
+      'На цьому сервері запущено інший процес шлюзу.';
+
+  @override
+  String get maintenance_ux_reason_unsupported_env =>
+      'Це встановлення або менеджер служб не підтримує автоматичні оновлення.';
+
+  @override
+  String get maintenance_ux_reason_baseline =>
+      'Поточні файли сервера не відповідають очікуваній базовій версії.';
+
+  @override
+  String get maintenance_ux_reason_lifecycle =>
+      'Сервер не підтвердив коректну зупинку або запуск.';
+
+  @override
+  String get maintenance_ux_reason_voice_unavail =>
+      'Не вдалося автоматично керувати службою Voice.';
+
+  @override
+  String get maintenance_ux_reason_generic =>
+      'Сервер відхилив цей крок для безпеки налаштувань.';
+
+  @override
+  String get maintenance_ux_details_title => 'Технічні деталі та відновлення';
+
+  @override
+  String get maintenance_ux_copy_diagnostic => 'Копіювати звіт діагностики';
+
+  @override
+  String get maintenance_ux_diagnostic_copied =>
+      'Звіт діагностики скопійовано (без паролів).';
+
+  @override
+  String get maintenance_ux_details_version => 'Версія оновлення';
+
+  @override
+  String get maintenance_ux_details_action_id => 'ID дії';
+
+  @override
+  String get maintenance_ux_details_raw_state => 'Сирий стан';
+
+  @override
+  String get maintenance_ux_details_raw_code => 'Код діагностики';
+
+  @override
+  String get maintenance_ux_details_recovery => 'Дії відновлення';
+
+  @override
+  String get whats_new_533_guided_maintenance =>
+      'Покрокове обслуговування сервера через перевірений SSH тепер показує реальний прогрес кроків, зрозумілі пояснення помилок і безпечну наступну дію, зберігаючи явне підтвердження для кожного кроку.';
+
+  @override
+  String get whats_new_533_group_labels_files =>
+      'У групових чатах тепер точно відображаються надані сервером мітки авторів, а файли групи показуються у вигляді карток із діями збереження та поширення.';
+
+  @override
+  String get ng_room_sender_automated => 'Автоматичне оновлення';
+
+  @override
+  String get ng_room_sender_unknown => 'Невідомий відправник';
+
+  @override
+  String get ng_room_media_unavailable => 'Файл недоступний';
+
+  @override
+  String get ng_room_media_unavailable_origin =>
+      'Файл від цього відправника недоступний на цьому шлюзі.';
+
+  @override
+  String get attachment_unauthorized =>
+      'Немає дозволу на завантаження цього файлу.';
+
+  @override
+  String get attachment_not_found => 'Файл не знайдено на шлюзі.';
+
+  @override
+  String get attachment_download_cancelled => 'Завантаження скасовано.';
+
+  @override
+  String get attachment_cancel_download => 'Скасувати завантаження';
+
+  @override
+  String get attachment_save_file => 'Зберегти файл';
+
+  @override
+  String attachment_kanban_label(String id) {
+    return 'Вкладення Kanban #$id';
+  }
+
+  @override
+  String ng_board_upload_too_large(int limitMb) {
+    return 'Файл перевищує ліміт завантаження $limitMb МБ.';
+  }
+
+  @override
+  String ng_board_upload_memory_limit(int limitMb) {
+    return 'Цей браузер може завантажувати в пам’яті лише файли до $limitMb МБ.';
+  }
+
+  @override
+  String get whats_new_534_free_models_deadline =>
+      'Фонові перевірки безкоштовних моделей тепер коректно зупиняються після завершення ліміту часу без надсилання зайвих запитів ботів.';
+
+  @override
+  String get whats_new_534_video_cleanup =>
+      'Попередній перегляд відео тепер безпечно очищає свої тимчасові файли.';
+
+  @override
+  String get whats_new_535_gateway_html_preview =>
+      'HTML-файли, які агент створює на сервері Hermes, тепер відкриваються в ізольованому попередньому перегляді Ares замість повідомлення про помилку.';
+
+  @override
+  String get whats_new_535_status_bar_collapse =>
+      'Вимкнення використання контексту в налаштуваннях рядка стану тепер приховує індикатор і його деталізацію. Коли всі елементи стану вимкнені, рядок стану не займає місця.';
+
+  @override
+  String get whats_new_535_custom_headers_auth =>
+      'Власні заголовки запитів для шлюзу тепер також надсилаються під час оновлення токена входу, резервної перевірки стану та входу за паролем.';
+
+  @override
+  String get whats_new_536_context_meter_default =>
+      'Індикатор контексту знову показується за замовчуванням. Його й надалі можна приховати в розділі «Стан» меню +, і Ares запам\'ятає ваш вибір.';
+
+  @override
+  String get whats_new_536_status_chips_keyboard =>
+      'Позначки стану над полем повідомлення більше не обрізаються, коли відкрита клавіатура. Якщо місця бракує, рядок приховується, доки клавіатуру не буде закрито.';
+
+  @override
+  String get whats_new_536_server_update_ssh =>
+      'Для оновлення сервера більше не потрібен відбиток SSH: Ares підтверджує сервер через шлюз або питає вас один раз. Кожен крок пояснює, що він робить, а поступ показує та сама смуга, що й індикатор контексту.';
+
+  @override
+  String get whats_new_537_enter_sends =>
+      'Enter тепер завжди надсилає повідомлення, зокрема в групових чатах, а Shift+Enter додає новий рядок. Щоб Enter додавав новий рядок, увімкніть це в налаштуваннях у розділі «Сполучення клавіш».';
+
+  @override
+  String get whats_new_537_send_button_spacing =>
+      'Кнопка надсилання більше не торкається краю поля повідомлення.';
+
+  @override
+  String get ng_booster_title => 'Прискорювач квот';
+
+  @override
+  String ng_booster_intro(int hours) {
+    return 'Якщо квота підписки скидається протягом $hours год і в ній ще є залишок, шлюз робить цю модель типовою з високим зусиллям і повертає попередню, коли квота закінчиться або скинеться.';
+  }
+
+  @override
+  String get ng_booster_state_boosting => 'Прискорення';
+
+  @override
+  String get ng_booster_state_watching => 'Спостереження';
+
+  @override
+  String get ng_booster_state_observe => 'Лише спостереження';
+
+  @override
+  String get ng_booster_state_paused => 'Призупинено';
+
+  @override
+  String get ng_booster_pause => 'Призупинити';
+
+  @override
+  String get ng_booster_resume => 'Продовжити';
+
+  @override
+  String get ng_booster_paused_toast => 'Прискорювач призупинено.';
+
+  @override
+  String get ng_booster_resumed_toast => 'Прискорювач відновлено.';
+
+  @override
+  String get ng_booster_action_failed =>
+      'Не вдалося змінити прискорювач. Спробуйте ще раз.';
+
+  @override
+  String get ng_booster_unavailable =>
+      'Не вдалося завантажити прискорювач квот.';
+
+  @override
+  String ng_booster_active(String model, String effort) {
+    return '$model, зусилля: $effort';
+  }
+
+  @override
+  String ng_booster_active_reason(String window, String percent, String time) {
+    return '$window: залишилося $percent%, скидання $time';
+  }
+
+  @override
+  String ng_booster_returns_to(String model) {
+    return 'Потім повернення до $model';
+  }
+
+  @override
+  String get ng_booster_not_run =>
+      'Прискорювач ще не запускався на цьому шлюзі.';
+
+  @override
+  String get ng_booster_observe_note =>
+      'Лише спостереження: записує, що зробив би, і не змінює типову модель.';
+
+  @override
+  String get ng_booster_usage_stale =>
+      'Даних про використання немає або вони застарілі, тому нове прискорення не почнеться.';
+
+  @override
+  String ng_booster_error(String message) {
+    return 'Останній запуск повідомив про проблему: $message';
+  }
+
+  @override
+  String get ng_booster_watched => 'Відстежувані квоти';
+
+  @override
+  String get ng_booster_eligible => 'Готово';
+
+  @override
+  String ng_booster_left(String percent) {
+    return 'Залишилося $percent%';
+  }
+
+  @override
+  String ng_booster_resets(String time) {
+    return 'скидання $time';
+  }
+
+  @override
+  String get ng_booster_unknown => 'невідомо';
+
+  @override
+  String get ng_booster_recent => 'Останні зміни';
+
+  @override
+  String get ng_booster_event_start => 'Прискорено';
+
+  @override
+  String get ng_booster_event_switch => 'Перемкнуто';
+
+  @override
+  String get ng_booster_event_revert => 'Відновлено';
+
+  @override
+  String get ng_booster_event_abandon => 'Вашу зміну збережено';
+
+  @override
+  String get ng_booster_event_heal => 'Зусилля відновлено';
+
+  @override
+  String get ng_booster_event_would => 'Прискорив би';
+
+  @override
+  String get ng_booster_event_error => 'Проблема';
+
+  @override
+  String get ng_boosterhost_title => 'Прискорювач квот';
+
+  @override
+  String get ng_boosterhost_intro =>
+      'Встановлює прискорювач квот на сервер цього шлюзу через SSH — так само, як обслуговування сервера оновлює Core групового чату. Він запускається кожні 5 хвилин, починає в режимі спостереження і змінює типову модель лише після ввімкнення. Відстежувані квоти задаються в його файлі налаштувань на сервері.';
+
+  @override
+  String get ng_boosterhost_card_body =>
+      'Спершу витрачає квоти підписок, які скоро скинуться. Встановіть, оновіть або ввімкніть його через SSH.';
+
+  @override
+  String get ng_boosterhost_open => 'Налаштувати';
+
+  @override
+  String get ng_boosterhost_not_checked =>
+      'Ще не перевірено. «Перевірити сервер» підключається через SSH і нічого не змінює.';
+
+  @override
+  String get ng_boosterhost_check => 'Перевірити сервер';
+
+  @override
+  String get ng_boosterhost_install => 'Встановити';
+
+  @override
+  String get ng_boosterhost_update => 'Оновити';
+
+  @override
+  String get ng_boosterhost_activate => 'Увімкнути';
+
+  @override
+  String get ng_boosterhost_activate_title => 'Увімкнути прискорювач?';
+
+  @override
+  String get ng_boosterhost_activate_body =>
+      'Відтепер сервер сам змінює типову модель, коли квота скоро скинеться, а потім повертає попередню. Призупинити його можна на сторінці «Моделі».';
+
+  @override
+  String get ng_boosterhost_remove => 'Видалити';
+
+  @override
+  String get ng_boosterhost_remove_title => 'Видалити прискорювач квот?';
+
+  @override
+  String get ng_boosterhost_remove_body =>
+      'Спершу скасовується поточне прискорення, тож типова модель стає попередньою. Налаштування і журнал змін залишаються на сервері.';
+
+  @override
+  String ng_boosterhost_installed(String version) {
+    return 'Встановлено: $version';
+  }
+
+  @override
+  String get ng_boosterhost_not_installed => 'Не встановлено';
+
+  @override
+  String ng_boosterhost_update_available(String version) {
+    return 'Доступне оновлення ($version).';
+  }
+
+  @override
+  String get ng_boosterhost_unmanaged =>
+      'Тут є копія, встановлена не через Ares. Встановлення замінить її, а стару копію збереже на сервері.';
+
+  @override
+  String ng_boosterhost_schedule(String state) {
+    return 'Розклад: $state';
+  }
+
+  @override
+  String get ng_boosterhost_sched_loaded => 'запускається кожні 5 хвилин';
+
+  @override
+  String get ng_boosterhost_sched_stopped => 'встановлено, але не запущено';
+
+  @override
+  String get ng_boosterhost_sched_missing => 'не налаштовано';
+
+  @override
+  String get ng_boosterhost_sched_unsupported =>
+      'на цьому сервері немає ні launchd, ні systemd';
+
+  @override
+  String ng_boosterhost_mode(String mode) {
+    return 'Режим: $mode';
+  }
+
+  @override
+  String get ng_boosterhost_mode_active => 'Активний';
+
+  @override
+  String ng_boosterhost_rules(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Відстежується $count квоти',
+      many: 'Відстежується $count квот',
+      few: 'Відстежуються $count квоти',
+      one: 'Відстежується $count квота',
+      zero: 'Квоти не відстежуються',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ng_boosterhost_no_rules =>
+      'Додайте правила в ~/.hermes/plugin-data/model-booster/settings.json на сервері, щоб вибрати відстежувані квоти.';
+
+  @override
+  String ng_boosterhost_main_model(String model) {
+    return 'Типова модель: $model';
+  }
+
+  @override
+  String get ng_boosterhost_working => 'Виконується на сервері…';
+
+  @override
+  String get ng_boosterhost_done => 'Готово.';
+
+  @override
+  String get ng_boosterhost_err_connect =>
+      'Не вдалося підключитися через SSH. Перевірте хост, порт, ім’я користувача, пароль і відбиток.';
+
+  @override
+  String get ng_boosterhost_err_details =>
+      'Ці дані SSH недійсні. Перевірте хост, ім’я користувача і відбиток (SHA256:…).';
+
+  @override
+  String get ng_boosterhost_err_unreachable =>
+      'Сервер не відповів за цією адресою та портом.';
+
+  @override
+  String get ng_boosterhost_err_host_key =>
+      'Ключ хоста сервера не збігається. Нічого не надіслано.';
+
+  @override
+  String get ng_boosterhost_err_receipt =>
+      'Відповідь сервера не відповідає запиту, тому нічого не припускається. Перевірте сервер ще раз.';
+
+  @override
+  String get ng_boosterhost_err_hermes =>
+      'Hermes не знайдено в домашній папці цього облікового запису на сервері.';
+
+  @override
+  String get ng_boosterhost_err_busy =>
+      'На сервері вже триває інша зміна прискорювача. Спробуйте трохи згодом.';
+
+  @override
+  String get ng_boosterhost_err_enable =>
+      'Плагін скопійовано, але Hermes не зміг його ввімкнути.';
+
+  @override
+  String get ng_boosterhost_err_import =>
+      'Плагін не запустився з Python Hermes на цьому сервері. Нічого не змінено.';
+
+  @override
+  String get ng_boosterhost_err_not_installed =>
+      'Прискорювач не встановлено на цьому сервері.';
+
+  @override
+  String get ng_boosterhost_err_settings =>
+      'Налаштування прискорювача на сервері недійсні.';
+
+  @override
+  String ng_boosterhost_err_other(String code) {
+    return 'Сервер не зміг це завершити ($code).';
+  }
+
+  @override
+  String get whats_new_538_quota_booster =>
+      'Прискорювач квот: сервер може перемкнутися на модель підписки, квота якої скоро скинеться, використовувати її з високим зусиллям, доки квота не закінчиться або не скинеться, а потім повернутися назад. Налаштуйте його в розділі «Більше» › «Плагіни сервера», а стежте за ним або призупиняйте на сторінці «Моделі».';
+
+  @override
+  String get maint_queue_cta_run_when_idle => 'Запустити під час простою';
+
+  @override
+  String get maint_queue_cta_cancel => 'Скасувати заплановане оновлення';
+
+  @override
+  String get maint_queue_confirm_title =>
+      'Запустити оновлення під час простою?';
+
+  @override
+  String get maint_queue_confirm_body =>
+      'Ares перевірятиме сервер кожні 5 хвилин і встановить оновлення, щойно нічого не виконуватиметься (шлюз ненадовго перезапуститься). Якщо перевірка не пройде, оновлення автоматично відкотиться. Черга діє 7 днів і після завершення видаляє себе сама.';
+
+  @override
+  String get maint_queue_confirm_cancel_title =>
+      'Скасувати заплановане оновлення?';
+
+  @override
+  String get maint_queue_confirm_cancel_body =>
+      'Видалити заплановане завдання оновлення із сервера? Нічого не було зупинено чи змінено.';
+
+  @override
+  String get maint_queue_voice_checkbox =>
+      'Також призупинити службу Voice у простої під час оновлення й перезапустити її потім';
+
+  @override
+  String get maint_queue_badge_waiting => 'Очікування простою';
+
+  @override
+  String get maint_queue_badge_running => 'Оновлюється зараз';
+
+  @override
+  String get maint_queue_badge_failed => 'Помилка запланованого оновлення';
+
+  @override
+  String get maint_queue_badge_expired => 'Термін черги минув';
+
+  @override
+  String get maint_queue_badge_cancelled => 'Чергу скасовано';
+
+  @override
+  String get maint_queue_waiting_title => 'Очікування простою сервера';
+
+  @override
+  String get maint_queue_waiting_body =>
+      'Сервер перевіряє стан кожні 5 хвилин і автоматично встановить оновлення, щойно нічого не працюватиме, а потім видалить це завдання.';
+
+  @override
+  String get maint_queue_running_body =>
+      'Сервер вільний і зараз встановлює оновлення. Перевірте статус ще раз за мить.';
+
+  @override
+  String maint_queue_last_checked(String time) {
+    return 'Остання перевірка: $time';
+  }
+
+  @override
+  String maint_queue_waiting_reason(String reason) {
+    return 'Причина очікування: $reason';
+  }
+
+  @override
+  String maint_queue_expires(String time) {
+    return 'Діє до: $time';
+  }
+
+  @override
+  String get maint_queue_outcome_done =>
+      'Заплановане оновлення завершилося автоматично та видалило своє завдання.';
+
+  @override
+  String maint_queue_outcome_failed(String reason) {
+    return 'Заплановане оновлення зупинилося та видалило своє завдання. $reason';
+  }
+
+  @override
+  String get maint_queue_outcome_expired =>
+      'Термін запланованого оновлення минув через 7 днів без вікна простою, завдання видалено. Нічого не змінено.';
+
+  @override
+  String get maint_queue_outcome_cancelled =>
+      'Заплановане оновлення скасовано, а його завдання видалено. Нічого не змінено.';
+
+  @override
+  String get maint_queue_details_state => 'Стан черги';
+
+  @override
+  String get whats_new_539_run_when_idle =>
+      'Обслуговування сервера тепер може зачекати й автоматично встановити оновлення групових чатів, щойно на сервері нічого не виконуватиметься.';
+
+  @override
+  String get ng_sidebar_shortcuts_title => 'Ярлики бічної панелі';
+
+  @override
+  String get ng_sidebar_shortcuts_subtitle =>
+      'Виберіть чотири ярлики над пунктами «Ще» та «Налаштування». Також можна натиснути й утримувати ярлик на бічній панелі.';
+
+  @override
+  String get ng_sidebar_shortcuts_change => 'Змінити ярлик';
+
+  @override
+  String get ng_sidebar_shortcuts_fixed =>
+      '«Ще» та «Налаштування» завжди залишаються на бічній панелі.';
+
+  @override
+  String get ng_sidebar_shortcuts_reset => 'Скинути до типових';
+
+  @override
+  String ng_sidebar_shortcuts_slot(int number) {
+    return 'Ярлик $number';
+  }
+
+  @override
+  String get ng_bubbles_setting_title =>
+      'Окрема бульбашка для кожного повідомлення';
+
+  @override
+  String get ng_bubbles_setting_subtitle =>
+      'Показувати кожне повідомлення, яке асистент надсилає між викликами інструментів, в окремій бульбашці з власною кнопкою «Копіювати». «Копіювати все» лишається в меню ⋯ відповіді.';
+
+  @override
+  String get ng_bubbles_copy_all => 'Копіювати все';
+
+  @override
+  String get ng_bubbles_more_actions => 'Інші дії';
+
+  @override
+  String get ng_bubbles_react => 'Реакція';
+
+  @override
+  String get ng_bubbles_reaction_thumbs_up => 'Подобається';
+
+  @override
+  String get ng_bubbles_reaction_thumbs_down => 'Не подобається';
+
+  @override
+  String get ng_bubbles_reaction_done => 'Готово';
+
+  @override
+  String get ng_bubbles_reaction_looking => 'Переглядаю';
+
+  @override
+  String get ng_bubbles_reaction_question => 'Питання';
+
+  @override
+  String get whats_new_5310_sidebar_shortcuts =>
+      'Виберіть, що відкривають ярлики бічної панелі, наприклад Kanban чи Агенти: утримуйте ярлик або відкрийте Налаштування › Чати й сеанси.';
+
+  @override
+  String get whats_new_5310_run_when_idle_sign_in =>
+      '«Запустити під час простою» тепер з’являється й для серверів, панель яких вимагає входу.';
+
+  @override
+  String get whats_new_540_toolbar =>
+      'Панель чату: виберіть у Налаштування › Чат, які дії показувати значками. Доки ви не вибрали, усі вони в меню; там же можна знову ввімкнути попередній вигляд.';
+
+  @override
+  String get whats_new_540_push_previews =>
+      'Push-сповіщення сервера можуть показувати початок відповіді. Вимкнути попередній перегляд або дозволити його на екрані блокування можна в Налаштування › Сповіщення.';
+
+  @override
+  String get whats_new_540_scroll =>
+      'Відповіді більше не мерехтять під час потокової передачі, а нова відповідь зупиняється на першому рядку з кнопкою «Перейти до останнього» (Налаштування › Чат).';
+
+  @override
+  String get whats_new_540_bubbles =>
+      'Кожне повідомлення відповіді можна показувати в окремій бульбашці (Налаштування › Вигляд), а реакції емодзі тепер зібрано за однією кнопкою «Реакція».';
+
+  @override
+  String get whats_new_540_read_aloud =>
+      'Читання вголос починається швидше на довгих відповідях, його можна призупинити й відновити, воно виділяє речення, що читається, і повідомляє причину збою.';
+
+  @override
+  String get whats_new_540_questions =>
+      'Запитання від Hermes лишаються на екрані, доки ви не відповісте, а картки субагентів і активні субагенти більше не зависають.';
+
+  @override
+  String get whats_new_540_render =>
+      'Відповіді, що містять лише [SILENT], приховано. Нові перемикачі для набору формул і для посилань на сеанси в чаті (Налаштування › Чат).';
+
+  @override
+  String get whats_new_540_look =>
+      'Новий акцент «Як у системі», більші області дотику, можливість масштабувати значки разом із текстом і перейменування збережених шлюзів.';
+
+  @override
+  String get whats_new_540_tailnet =>
+      'Підключення через вбудований Tailscale тепер працюють для чату й голосу, а сповіщення про недоступність Kanban можна закрити або вимкнути.';
+
+  @override
+  String get whats_new_540_car =>
+      'Поки автомобіль підключено, відповіді надходять до нього й читаються вголос, навіть коли Ares відкрито на телефоні (Налаштування › Сповіщення).';
+
+  @override
+  String get whats_new_541_server_update_retry =>
+      'Оновлення сервера: якщо сервер стає зайнятим саме перед встановленням оновлення, Ares тепер чекає й повторює спробу, а не зупиняється з помилкою.';
+
+  @override
+  String get room_tasks_open => 'Завдання групи';
+
+  @override
+  String get room_tasks_title => 'Завдання цієї групи';
+
+  @override
+  String get room_tasks_section_open => 'У роботі';
+
+  @override
+  String get room_tasks_assign => 'Призначити';
+
+  @override
+  String get room_tasks_reassign => 'Перепризначити';
+
+  @override
+  String get room_tasks_reassign_running =>
+      'Це завдання виконується. Перепризначення зупинить роботу поточного агента над ним і передасть завдання новому агентові.';
+
+  @override
+  String get room_tasks_delete_running =>
+      'Це завдання виконується. Його видалення зупинить поточну роботу агента й остаточно видалить завдання.';
+
+  @override
+  String room_tasks_assigned_to(String name) {
+    return 'Виконавець: $name';
+  }
+
+  @override
+  String room_tasks_assigned_ok(String name) {
+    return 'Тепер виконавець: $name.';
+  }
+
+  @override
+  String get room_tasks_no_agents =>
+      'У цій групі немає інших агентів, які можуть узяти це завдання';
+
+  @override
+  String get room_tasks_block_reason => 'Чому заблоковано';
+
+  @override
+  String get room_tasks_no_reason => 'Причину не вказано.';
+
+  @override
+  String get room_tasks_note_hint => 'Ваше рішення або відповідь';
+
+  @override
+  String room_tasks_note_hint_for(String name) {
+    return 'Ваше рішення або відповідь для $name';
+  }
+
+  @override
+  String get room_tasks_note_explain =>
+      'Вашу відповідь буде додано до завдання. Призначений агент прочитає її, коли завдання відновиться.';
+
+  @override
+  String get room_tasks_blocked_unassigned =>
+      'Виконавця не призначено. Призначте агента, щоб ваша відповідь до когось дійшла.';
+
+  @override
+  String get room_tasks_send_only => 'Надіслати, залишити заблокованим';
+
+  @override
+  String get room_tasks_send_unblock => 'Надіслати й розблокувати';
+
+  @override
+  String get room_tasks_unblock => 'Розблокувати';
+
+  @override
+  String get room_tasks_unblocked => 'Розблоковано.';
+
+  @override
+  String room_tasks_sent_only(String name) {
+    return 'Надіслано: $name. Завдання досі заблоковане.';
+  }
+
+  @override
+  String get room_tasks_sent_only_unassigned =>
+      'Додано до завдання. Воно досі заблоковане.';
+
+  @override
+  String room_tasks_sent_unblocked(String name) {
+    return 'Надіслано: $name. Завдання розблоковано.';
+  }
+
+  @override
+  String get room_tasks_sent_unblocked_unassigned =>
+      'Додано до завдання, завдання розблоковано.';
+
+  @override
+  String get room_tasks_sent_not_unblocked =>
+      'Вашу відповідь збережено, але розблокувати завдання не вдалося. Натисніть ще раз, щоб повторити; відповідь не буде надіслано двічі.';
+
+  @override
+  String get room_tasks_no_longer_blocked =>
+      'Це завдання вже не заблоковане. Нічого не надіслано.';
+
+  @override
+  String get room_tasks_action_failed => 'Не вдалося. Нічого не змінено.';
+
+  @override
+  String get whats_new_550_group_tasks =>
+      'Завдання групи: натисніть кнопку завдань угорі групового чату, щоб побачити всі завдання та їхніх виконавців. Заблоковані завдання виділено червоним, на них можна відповісти й розблокувати їх просто там. Також можна призначати й перепризначати агентів.';
+
+  @override
+  String get whats_new_551_tailscale =>
+      'Вбудований Tailscale: якщо перша перевірка сервера не вдалася, Ares зберігає місце цього пристрою у вашій tailnet, тож для повторної спроби більше не потрібен новий ключ автентифікації. З’єднання також зберігається, поки Ares працює у фоні, а про відхилений ключ тепер повідомляється.';
+
+  @override
+  String get whats_new_558_task_refresh =>
+      'Оновлення завдань кімнати: дошки й списки завдань у кімнатах охайно відновлюються після перепідключення, наздоганяють пропущені оновлення завдань і показують точну кількість заблокованих завдань без застарілих старих знімків.';
+
+  @override
+  String get whats_new_557_polish_history =>
+      'Покращення чату й історії: дії відповіді Clarify залишаються видимими на невисоких екранах, лічильники токенів мають роздільники тисяч, копіювання тексту пропускає маркери списків, повзунок історії став компактнішим без банера ранішої історії, а групи інструментів і картки підсумків залишаються охайними.';
+
+  @override
+  String get whats_new_557_assistant_launch =>
+      'Ярлик цифрового помічника: ви можете обрати Ares стандартним додатком цифрового помічника на пристрої, щоб системний жест одразу відкривав Ares. Він лише відкриває додаток і не слухає автоматично та не читає ваш екран.';
+
+  @override
+  String get whats_new_556_groups_models =>
+      'Групові чати відкриваються без очікування необов’язкових даних, а прийняті повідомлення видно одразу. В обох варіантах вибору можна ввести власний ID моделі. Також є групування за проєктами, вкладення в черзі й резервна копія налаштувань.';
+
+  @override
+  String get whats_new_555_reliability =>
+      'Надсилайте повідомлення й одразу готуйте наступну чернетку; відновлення після відмови стало безпечнішим. Ненав’язливі звіти процесів, поступове відображення чату та менше повторних сповіщень; попередні функції збережено.';
+
+  @override
+  String get whats_new_554_commands =>
+      'Команди зі скісною рискою: /discard розв’язує кроки, втрачені під час перезапуску Hermes, без повторного надсилання, /queue використовує спільну чергу сервера, а додаткові скорочення редактора відкривають Clear, Retry, Compress, History, Export, Branch, Rewind і Checkpoints.';
+
+  @override
+  String get whats_new_552_first_run =>
+      'Перший запуск із підказками: виберіть, де працює Hermes, установіть його на комп’ютер через SSH, командою або QR-кодом, потім підключіть Nous Portal і налаштуйте першого агента.';
+
+  @override
+  String get whats_new_552_existing =>
+      'Безпечне налаштування: якщо Hermes уже встановлено, Ares залишає його без змін — без перевстановлення, зміни пароля чи перезапуску. Наявний SOUL агента також зберігається.';
+
+  @override
+  String get whats_new_552_nous =>
+      'Вхід до Nous оновлюється після повернення з браузера без перезапуску Ares. На комп’ютері налаштування використовує системний браузер і кнопку «Копіювати» замість меню поширення на телефоні.';
+
+  @override
+  String get whats_new_552_delete_tasks =>
+      'Завдання групи: видаляйте завдання через його меню з підтвердженням і попередженням, якщо воно ще виконується.';
+
+  @override
+  String get whats_new_550_asks_you =>
+      'Згадки: @імена агентів виділяються в чаті, а відповідь, у якій вас про щось запитують або чекають на ваше рішення, позначається «Запитання до вас». Позначку можна вимкнути в налаштуваннях.';
+
+  @override
+  String get whats_new_550_groups_profiles =>
+      'Групи: група, що належить іншому профілю на вашому сервері, наприклад створена в настільному застосунку Hermes, тепер відображається у списку груп.';
+
+  @override
+  String get whats_new_550_local_hermes =>
+      'Local Hermes (експериментально): тепер Hermes може працювати на цьому пристрої без налаштування сервера. Відкрийте Local Hermes у налаштуваннях, щоб запустити його.';
+
+  @override
+  String get ng_message_asks_you => 'Запитує вас';
+
+  @override
+  String get ng_asks_you_highlight =>
+      'Виділяти повідомлення, які запитують вас';
+
+  @override
+  String get ng_asks_you_highlight_summary =>
+      'Позначає відповідь, якій потрібне рішення або яка чекає на вас.';
+
+  @override
+  String get ng_fr_tagline =>
+      'Ваш агент Hermes — на цьому пристрої та всюди, де ви працюєте.';
+
+  @override
+  String get ng_fr_get_started => 'Почати';
+
+  @override
+  String get ng_fr_existing => 'У мене вже запущений Hermes';
+
+  @override
+  String get ng_fr_welcome_footnote =>
+      'Ares — незалежний застосунок для Hermes Agent від Nous Research.';
+
+  @override
+  String get ng_fr_where_title => 'Де запустити Hermes?';
+
+  @override
+  String get ng_fr_where_body =>
+      'Hermes — це агент, а Ares — спосіб спілкуватися з ним. Інші місця можна додати пізніше.';
+
+  @override
+  String get ng_fr_where_phone => 'На цьому телефоні';
+
+  @override
+  String get ng_fr_where_phone_body =>
+      'Приватно й працює офлайн. Додайте Nous Portal для інструментів і більших моделей.';
+
+  @override
+  String get ng_fr_where_computer => 'На моєму комп’ютері';
+
+  @override
+  String get ng_fr_where_computer_body =>
+      'Установіть Hermes на Mac, Linux або Windows. Ares може зробити це за вас через SSH.';
+
+  @override
+  String get ng_fr_where_server => 'Уже працює';
+
+  @override
+  String get ng_fr_where_server_body =>
+      'Підключіться до Hermes на сервері, через Tailscale або за HTTPS-адресою.';
+
+  @override
+  String get ng_fr_install_title => 'Установіть Hermes на комп’ютер';
+
+  @override
+  String get ng_fr_tab_ssh => 'Установити за мене';
+
+  @override
+  String get ng_fr_tab_command => 'Команда';
+
+  @override
+  String get ng_fr_tab_qr => 'QR-код';
+
+  @override
+  String get ng_fr_ssh_body =>
+      'Ares увійде на ваш Mac або Linux через SSH, запустить офіційний інсталятор Hermes і налаштує вхід для цього телефону. Це займе близько п’яти хвилин.';
+
+  @override
+  String get ng_fr_ssh_mac =>
+      'Mac: увімкніть «Віддалений вхід» у «Системні параметри» → «Загальні» → «Спільний доступ».';
+
+  @override
+  String get ng_fr_ssh_linux =>
+      'Linux: SSH-сервер має бути запущений. Windows: скористайтеся командою.';
+
+  @override
+  String get ng_fr_ssh_button => 'Установити через SSH';
+
+  @override
+  String get ng_fr_ssh_dialog_body =>
+      'Увійдіть з іменем користувача та паролем цього комп’ютера. Ares використовує пароль один раз і ніколи його не зберігає.';
+
+  @override
+  String get ng_fr_ssh_host_helper =>
+      'Назва або локальна адреса комп’ютера, як-от 192.168.1.20 чи my-mac.local.';
+
+  @override
+  String get ng_fr_step_connecting => 'Підключення через SSH';
+
+  @override
+  String get ng_fr_step_checking => 'Перевірка наявності Hermes';
+
+  @override
+  String get ng_fr_step_installing => 'Установлення Hermes (кілька хвилин)';
+
+  @override
+  String get ng_fr_step_sign_in => 'Налаштування входу для цього телефону';
+
+  @override
+  String get ng_fr_step_opening => 'Запуск Hermes у вашій мережі';
+
+  @override
+  String ng_fr_ssh_done(String host) {
+    return 'Hermes установлено й запущено на $host.';
+  }
+
+  @override
+  String get ng_fr_ssh_connect => 'Підключитися';
+
+  @override
+  String get ng_fr_ssh_log =>
+      'Деталі — у файлі ~/.hermes/logs/ares-install.log на цьому комп’ютері.';
+
+  @override
+  String get ng_fr_err_unsupported_os =>
+      'Ares може встановлювати через SSH на Mac або Linux. На Windows скористайтеся командою.';
+
+  @override
+  String get ng_fr_err_no_git =>
+      'Цьому комп’ютеру спочатку потрібен Git. На Mac виконайте xcode-select --install. На Linux установіть пакет git.';
+
+  @override
+  String get ng_fr_err_no_curl => 'Цьому комп’ютеру спочатку потрібен curl.';
+
+  @override
+  String get ng_fr_err_download =>
+      'Не вдалося завантажити інсталятор Hermes. Перевірте інтернет-з’єднання цього комп’ютера.';
+
+  @override
+  String get ng_fr_err_install => 'Інсталятор Hermes зупинився з помилкою.';
+
+  @override
+  String get ng_fr_err_listen =>
+      'Hermes установлено, але він ще не відповідає. Зачекайте хвилину й повторіть пошук у мережі.';
+
+  @override
+  String get ng_fr_err_generic =>
+      'На цьому комп’ютері щось пішло не так. Більше нічого не змінювалося.';
+
+  @override
+  String get ng_fr_cmd_posix => 'Mac або Linux';
+
+  @override
+  String get ng_fr_cmd_windows => 'Windows';
+
+  @override
+  String get ng_fr_cmd_step1_terminal => '1. Відкрийте Термінал і виконайте:';
+
+  @override
+  String get ng_fr_cmd_step1_powershell =>
+      '1. Відкрийте PowerShell і виконайте:';
+
+  @override
+  String get ng_fr_cmd_step2 => '2. Надайте доступ цьому телефону:';
+
+  @override
+  String get ng_fr_cmd_step3 =>
+      '3. Залиште цей екран відкритим. Ares шукає Hermes у вашому Wi-Fi.';
+
+  @override
+  String get ng_fr_cmd_share => 'Надіслати на комп’ютер';
+
+  @override
+  String ng_fr_share_text(String command, String expose, String url) {
+    return 'Установити Hermes Agent:\n$command\n\nПотім надати доступ телефону:\n$expose\n\nПосібник: $url';
+  }
+
+  @override
+  String get ng_fr_qr_body =>
+      'Відскануйте це комп’ютером або планшетом, який хочете налаштувати. Відкриється посібник з установлення Hermes.';
+
+  @override
+  String get ng_fr_searching => 'Пошук Hermes у вашій мережі…';
+
+  @override
+  String get ng_fr_found => 'Hermes знайдено';
+
+  @override
+  String get ng_fr_search_again => 'Шукати знову';
+
+  @override
+  String get ng_fr_not_found_hint =>
+      'Ще не знайдено? Перевірте, чи телефон і комп’ютер у тій самій мережі Wi-Fi.';
+
+  @override
+  String get ng_fr_nous_title => 'Увійдіть у Nous Portal';
+
+  @override
+  String get ng_fr_nous_body =>
+      'Один вхід дає цьому Hermes моделі й інструменти Nous Portal. Уперше в Nous? Створіть обліковий запис, а потім оберіть тариф або поповніть кредити на Порталі.';
+
+  @override
+  String get ng_fr_nous_sign_in => 'Увійти через Nous';
+
+  @override
+  String get ng_fr_nous_plans => 'Тарифи й кредити';
+
+  @override
+  String get ng_fr_nous_other => 'Інший провайдер';
+
+  @override
+  String get ng_fr_nous_done => 'Ви увійшли в Nous Portal';
+
+  @override
+  String get ng_fr_nous_checking => 'Перевірка вашого входу Nous…';
+
+  @override
+  String get ng_fr_agent_title => 'Налаштуйте першого агента';
+
+  @override
+  String get ng_fr_agent_name => 'Ім’я';
+
+  @override
+  String get ng_fr_agent_purpose => 'З чим агент має вам допомагати?';
+
+  @override
+  String get ng_fr_agent_hint =>
+      'Наприклад, дослідження, програмування або планування тижня.';
+
+  @override
+  String get ng_fr_agent_chip_research => 'Дослідження';
+
+  @override
+  String get ng_fr_agent_chip_coding => 'Програмування';
+
+  @override
+  String get ng_fr_agent_chip_planning => 'Планування тижня';
+
+  @override
+  String get ng_fr_agent_chip_writing => 'Тексти';
+
+  @override
+  String get ng_fr_agent_chip_home => 'Дім і сім’я';
+
+  @override
+  String get ng_fr_agent_save => 'Зберегти й продовжити';
+
+  @override
+  String get ng_fr_agent_failed =>
+      'Hermes не зберіг ці дані. Їх можна змінити пізніше в розділі «Агенти».';
+
+  @override
+  String get ng_fr_done_title => 'Усе готово';
+
+  @override
+  String ng_fr_done_body(String name) {
+    return 'Привітайтеся з $name. Комп’ютери, провайдерів і агентів можна додати будь-коли в розділі «Ще».';
+  }
+
+  @override
+  String get ng_fr_done_notifications => 'Дозволити сповіщення';
+
+  @override
+  String get ng_fr_done_notifications_body =>
+      'Дізнавайтеся, коли завдання завершено або агенту потрібна відповідь.';
+
+  @override
+  String get ng_fr_done_notifications_on => 'Сповіщення увімкнено';
+
+  @override
+  String get ng_fr_done_start => 'Почати чат';
+
+  @override
+  String get ng_fr_err_library =>
+      'На цьому комп’ютері бракує системної бібліотеки, потрібної Hermes. У журналі на комп’ютері вказано пакет, який треба встановити. Потім спробуйте ще раз.';
+
+  @override
+  String get ng_fr_nous_on_computer =>
+      'До цього комп’ютера ви підключаєтеся мережею без HTTPS, тому Ares не може виконати вхід у Nous звідси. Виконайте це на комп’ютері, а потім перевірте ще раз:';
+
+  @override
+  String get ng_fr_nous_check_again => 'Перевірити ще раз';
+
+  @override
+  String get ng_fr_highlight_chat =>
+      'Чат, голос і рутини просто з цього пристрою';
+
+  @override
+  String get ng_fr_highlight_places =>
+      'Hermes на цьому пристрої, комп’ютері або сервері';
+
+  @override
+  String get ng_fr_highlight_models =>
+      'Моделі Nous Portal або ваш власний провайдер';
+
+  @override
+  String ng_fr_ssh_existing(String host) {
+    return 'Hermes уже є на $host. Ares нічого не змінював: увійдіть з даними, які цей комп’ютер уже використовує.';
+  }
+
+  @override
+  String get ng_fr_err_existing_unreachable =>
+      'Hermes уже є на цьому комп’ютері, але телефон не може до нього підключитися. Ares не змінює наявний Hermes: виконайте на ньому hermes webapp --host 0.0.0.0 самі або відкрийте вкладку «Команда».';
+
+  @override
+  String get ng_no_project => 'Без проєкту';
+
+  @override
+  String get ng_custom_model => 'Власна модель';
+
+  @override
+  String get ng_custom_model_hint => 'Укажіть ID моделі, якої немає у списку.';
+
+  @override
+  String get ng_custom_model_provider => 'Провайдер';
+
+  @override
+  String get ng_custom_model_id => 'ID моделі';
+
+  @override
+  String get ng_custom_model_use => 'Використати модель';
 }

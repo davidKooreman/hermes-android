@@ -1,5 +1,12 @@
 // ignore_for_file: prefer_initializing_formals
 
+import 'package:hermes_android/core/render/latex_math_preference.dart';
+import 'package:hermes_android/nextgen/chat_toolbar_selection.dart';
+import 'package:hermes_android/nextgen/data/session_links.dart';
+import 'package:hermes_android/nextgen/data/sidebar_attention_first_setting.dart';
+import 'package:hermes_android/nextgen/data/sidebar_shortcuts.dart';
+import 'package:hermes_android/nextgen/icon_scale.dart';
+import 'package:hermes_android/nextgen/nextgen_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/service_strings.dart';
@@ -8,7 +15,9 @@ import 'client_certificate_service.dart';
 import 'config_backup.dart';
 import 'connection_manager.dart';
 import 'local_chat_pin_store.dart';
+import 'session_source_filter_preference.dart';
 import 'theme_preference.dart';
+import 'verbose_mode_preference.dart';
 
 /// How an imported backup is applied to the connections already on the device.
 enum ConfigImportMode {
@@ -79,6 +88,35 @@ class ConfigBackupService {
     'voice_locale',
     'app_text_size_preference',
     'chat_density',
+    // NextGen user settings. Device-local state (nextgen_current_connection,
+    // nextgen_last_session.*, ng_first_run_done, dismissed notices,
+    // nextgen_recent_models) stays out on purpose: a fresh device should
+    // still see first-run and remember its own open chat.
+    NextGenPreferences.themeModeKey,
+    NextGenPreferences.accentKey,
+    NextGenPreferences.pureBlackKey,
+    NextGenPreferences.glowKey,
+    NgIconScale.prefKey,
+    NextGenPreferences.asksYouHighlightKey,
+    NextGenPreferences.highlightRepliesKey,
+    NextGenPreferences.separateReplyBubblesKey,
+    NextGenPreferences.replyStartInViewKey,
+    LatexMathPreference.storageKey,
+    NextGenPreferences.historyLinePositionKey,
+    NextGenPreferences.chatToolbarActionsKey,
+    NextGenPreferences.chatToolbarCustomisableKey,
+    NextGenPreferences.chatToolbarShowTitleKey,
+    NextGenPreferences.wheelModelPickerKey,
+    NgSessionLinksPreference.storageKey,
+    NextGenPreferences.agentBrowserEnabledKey,
+    NextGenPreferences.hostBrowserInChatKey,
+    NextGenPreferences.reopenKey,
+    NextGenPreferences.starredModelsKey,
+    NextGenPreferences.sidebarAgentsKey,
+    NextGenPreferences.sidebarAgentsCollapsedKey,
+    NextGenPreferences.sidebarGroupsFirstKey,
+    ngSidebarAttentionFirstKey,
+    ngSidebarShortcutsKey,
   };
 
   /// Prefixes for per-connection and per-chat preferences, which are keyed by
@@ -89,6 +127,8 @@ class ConfigBackupService {
     'excluded_session_sources_',
     'chat_spaces_v1_',
     LocalChatPinStore.keyPrefix,
+    NextGenPreferences.sidebarCollapsedAgentsKeyPrefix,
+    NextGenPreferences.sidebarGroupsCollapsedKeyPrefix,
   ];
 
   final ConnectionManager _connectionManager;
@@ -109,12 +149,11 @@ class ConfigBackupService {
   }
 
   Future<ConfigBackup> export({required String appVersion}) async {
-    final allConnections = await _connectionManager.loadConnectionsWithSecrets();
+    final allConnections = await _connectionManager
+        .loadConnectionsWithSecrets();
     // Exclude native on-device Hermes accounts: their ephemeral loopback port
     // and session secret are strictly device-local and must never leave the device.
-    final connections = allConnections
-        .where((c) => !c.isLocalDevice)
-        .toList();
+    final connections = allConnections.where((c) => !c.isLocalDevice).toList();
 
     final certificates = <String, ClientCertificateBackup>{};
     for (final connection in connections) {
@@ -267,6 +306,16 @@ class ConfigBackupService {
     // written: the settings card and any open chat took their copy at build
     // time and would otherwise keep showing the pre-import value.
     ChatDensityStore(_preferences).read();
+    VerboseModePreferenceStore.read(_preferences);
+    sessionSourceFilterChanges.value++;
+    // NextGen keeps its whole look in memory; load() re-reads every backed-up
+    // key (unknown enum values fall back to their defaults, so a newer file
+    // never breaks the restore) and the theme rebuilds on the broadcast.
+    NextGenPreferences.load(_preferences);
+    NextGenLook.instance.notifyRestyled();
+    // The toolbar store is memoized per SharedPreferences instance, so it
+    // needs its own re-read after the bulk write.
+    NgChatToolbarSelection.reload(_preferences);
 
     return ConfigImportResult(
       connectionsAdded: added,

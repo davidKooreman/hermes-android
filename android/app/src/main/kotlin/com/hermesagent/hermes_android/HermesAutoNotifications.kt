@@ -36,18 +36,19 @@ internal object HermesAutoNotifications {
         val prefs = if (raw == null) JSONObject() else runCatching { JSONObject(raw) }.getOrNull() ?: return false
         return prefs.optBoolean("enabled", true) && (prefs.optJSONObject("kinds")?.optBoolean("turnDone", true) != false)
     }
-    private fun ensureCarChannel(c: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
-        val mgr = manager(c)
-        if (mgr.getNotificationChannel(CAR_CHANNEL) != null) return
-        mgr.createNotificationChannel(
-            NotificationChannel(CAR_CHANNEL, "Ares conversations", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Android Auto conversations and replies"
-                setShowBadge(true)
-            },
-        )
+    /** The user's "Android Auto message notifications" switch (default on).
+     * Play phone builds carry no car extensions and keep phone conversations. */
+    fun carEnabled(c: Context): Boolean = BuildConfig.PLAY_BUILD || runCatching {
+        c.getSharedPreferences("FlutterSharedPreferences", 0).getBoolean(ENABLED_KEY, true)
+    }.getOrDefault(true)
+    const val ENABLED_KEY = "flutter.ares_android_auto_notifications"
+    /** Created eagerly when the path is enabled, not only on the first post. */
+    fun ensureChannel(c: Context, label: String?): Boolean {
+        if (!carEnabled(c)) return false
+        if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(NotificationChannel(
+            CAR_CHANNEL, label?.takeIf { it.isNotBlank() } ?: "Ares conversations", NotificationManager.IMPORTANCE_HIGH))
+        return true
     }
-
     private fun records(state: JSONObject) = state.optJSONObject(RECORDS) ?: JSONObject().also { state.put(RECORDS, it) }
     private fun account(c: Context, row: JSONObject) =
         MobilePushBridge.autoAccountCurrent(c, row.optString("connectionId"), row.optJSONObject("metadata"))
@@ -76,7 +77,7 @@ internal object HermesAutoNotifications {
         val metadata = args["metadata"] as? Map<*, *> ?: return false
         val id = (args["id"] as? Number)?.toInt() ?: return false
         if (id !in 0x10000000..0x1fffffff || !session.matches(Regex("[A-Za-z0-9_.:@-]{1,200}")) ||
-            session == "__new__" || binding.isEmpty() || !policy(c) ||
+            session == "__new__" || binding.isEmpty() || !policy(c) || !carEnabled(c) ||
             !MobilePushBridge.autoAccountCurrent(c, connection, JSONObject(metadata))) return false
         val token = UUID.randomUUID().toString()
         val state = MobilePushStore.read(c)
@@ -108,8 +109,7 @@ internal object HermesAutoNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = (args["title"] as? String).orEmpty().take(256)
         val body = (args["body"] as? String).orEmpty().take(16000)
-        if (Build.VERSION.SDK_INT >= 26) manager(c).createNotificationChannel(NotificationChannel(
-            CHANNEL, (args["channelLabel"] as? String) ?: "Ares conversations", NotificationManager.IMPORTANCE_DEFAULT))
+        ensureChannel(c, args["channelLabel"] as? String)
         // Car head units truncate a single long message, so split on word
         // boundaries and post the answer as consecutive bubbles instead.
         val chunks = splitForCar(body)
@@ -123,7 +123,7 @@ internal object HermesAutoNotifications {
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
         val readAction = NotificationCompat.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, readLabel, read)
             .setShowsUserInterface(false).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).build()
-        val notification = NotificationCompat.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_mobile_push)
+        val notification = NotificationCompat.Builder(c, CAR_CHANNEL).setSmallIcon(R.drawable.ic_stat_mobile_push)
             .setContentTitle(title).setContentText(chunks.first()).setStyle(style).setContentIntent(open)
             .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).addAction(replyAction).addAction(readAction)

@@ -1,3 +1,182 @@
+## [5.5.8] - 2026-12-21
+
+Prepared as `5.5.8+6070` for every platform (remote splits `60701`/`60702`/`60703`, private full-runtime ARM64 `60704`, Play phone `60709`, Automotive `1000006070` build only, Apple build chosen later by release owner, Windows `5.5.8.0`). Supersedes published `v5.5.7+6069` (published on GitHub, Play and Apple in review; `v5.5.7` tag untouched) and private full ARM64 `60695`. All new official split, private full and Play codes exceed `60695`, `6069*`, `60684` (`6068*`) and `6066*`.
+
+- **Room task refresh and reconnect recovery:** room task boards, task lists (tasks popup) and room docks recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots, with reviewed fixes across sheet pane updates, dock cursor advancement, deferred recovery, singleflight request coordination and revocation guards. No server update or historical task repair ships automatically.
+- **GenUI board charts and sortable tables (`main`):** interactive pie, donut, bar and line charts in the structured board renderer plus header-tap sortable tables with adaptive numeric formatting and rich cells.
+- **Composer and terminal-origin fixes (`main`):** keeps the held reply line pinned while the keyboard closes, and allows private-network IPv4 origins with strict IPv4 parsing in `secureHostTerminalOrigin`.
+- **Toolchain and build hardening:** Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future fixes inside `try` blocks, Android `org.json:json` update, and Gradle generated-notice lint task ordering across all release lint consumers.
+- **Server compatibility caveats:** upgrading Ares does not update or restart a live Hermes server or automatically repair historical tasks; server changes remain separate operator actions. Pinned Core maintenance updater target stays `fae0a6cf...` and fresh-server installer stays published `ares-shared-context-v1.0.1` (`7311cc71...` / `f2ab372b...`). Full merged testing, platform builds and store publication remain separate release-owner gates.
+
+## [5.5.7] - 2026-12-20
+
+Prepared as `5.5.7+6069` for every platform (splits `60691`/`60692`/`60693`, full-runtime ARM64 `60694`, Play phone `60699`, Automotive `1000006069`, Apple build `6069`, Windows `5.5.7.0`). Supersedes the privately delivered `5.5.6` (`60684`) full-runtime ARM64 candidate and includes latest `main`. No public `v5.5.6` app was released; `v5.5.5` is the latest published stable release. All new official split/full/Play codes exceed `60684` (`6068*`) and `6066*`.
+
+- **Responsive group history and receipt-confirmed sends:** readable group history loads without waiting for optional roster, capability, migration or slow/failed room status reads (failed status keeps history visible and Send safely disabled). Matching positive group-send receipts appear immediately while history catches up and are replaced by exact event ID; unknown or refused sends never fabricate a bubble or resend automatically.
+- **Custom models, collapsed tool batches and cautious LCM summaries:** enter custom model IDs in both list and wheel pickers; normal chats collapse consecutive tool runs while preserving separate assistant bubbles and expansion state; complete internally generated LCM summaries and validated truncated previews collapse into Summary cards while human text, public projections and merged follow-ups keep precedence.
+- **Clarify viewport layout:** pending Clarify reply actions remain visible inside short phone viewports even beside an error notice (corrected layout only, not a claimed verified cure for the reported physical-phone notification process crash).
+- **Latest `main` polish:** grouped thousands separators in context token counts, transcript selection copy excluding Markdown list markers, smaller history scrubber padding and removal of the earlier-history banner, and stale embedded tailnet dialer refresh after resume.
+- **Android-only digital assistant launch shortcut (`ACTION_ASSIST`):** registers `MainActivity` for `android.intent.action.ASSIST` (`DEFAULT` category) with no new permissions or SDKs so users can optionally open Ares via the system assistant gesture (opens the app only; does not auto-listen, send prompts or read the screen).
+- **Retained since 5.5.5:** project-grouped chats with live sidebar fold reload, local `/steer` on busy sessions and queued attachments, and NextGen settings backup with live restoration.
+- **Server compatibility caveats:** upgrading Ares does not update or restart a live Hermes server; server changes are available through compatible server update/installation only. Pinned updater target stays `fae0a6cf...` and fresh-server installer stays published `ares-shared-context-v1.0.1` (`7311cc71...` / `f2ab372b...`), which can refuse modern PM launchers or current checkouts. Full merged testing, platform builds and publication remain separate release-owner gates.
+
+## [5.5.6] - 2026-12-20
+
+Prepared as `5.5.6+6068`; supersedes the privately delivered 60674 candidate. Unpublished and awaiting physical-device testing and distribution gates.
+
+- Room history no longer waits for room status; failed status keeps readable history visible and Send safely disabled.
+- Complete LCM summaries tolerate trailing blank lines; flagged truncated previews are validated against their exact full row before becoming collapsed Summary cards. Human text, public projections and merged follow-ups retain their identity.
+
+- **Responsive groups:** conversation history is displayed without waiting for optional roster, capability or migration details. Initial loads and periodic refreshes share one request flight, with one trailing refresh rather than superseding each other.
+- **Immediate sent-message feedback:** a matching positive group-send receipt displays the message immediately, even while history is slow or persistence is lagging. Canonical history replaces it by exact event ID; unknown or refused sends do not manufacture a delivered bubble or resend automatically.
+- **Custom models in both picker styles:** use the pencil control in the list search field or wheel header, select a configured provider and type the model ID. Blank entry and Cancel change nothing; selection uses the existing model-switch path.
+- **Collapsed tool batches:** normal chats show consecutive tool calls under one collapsed line in either bubble layout. Expand to inspect every call; streaming updates preserve your choice, and reopening starts collapsed again.
+- **Also since 5.5.5:** group the chat list by project folder, use local `/steer` on busy sessions and queue attachments, and back up NextGen settings with live restoration.
+
+## [5.5.5] - 2026-12-19
+
+Prepared for every platform as `5.5.5+6066`; pending CI, builds and store gates. Covers all changes since published 5.5.4 and retains its complete release ancestry and every prior feature.
+
+- **Composer handoff and recovery:** accepted sends hand off immediately while you can prepare the next draft; definite refusals restore only the draft they still own. Queue retries reuse the same submission ID.
+- **Quiet and Verbose chat:** runtime process batches are hidden with Verbose off and start collapsed with Verbose on. Reasoning, plain table cells and incremental artifact-history scans avoid repeated work without changing saved content.
+- **Photos, backups and models:** photo sanitising and backup encryption run in workers. Lost photo picks are recovered only into their stable draft; bubble avatars are bounded. Local model downloads are verified before atomic publication, and wake-word work is reduced.
+- **Connections and background work:** edited connections are checked over the tailnet without losing LAN results on timeout. Ongoing notifications are deduplicated, background context polling pauses, and notification bindings use a per-install HMAC. Open legacy dashboards are refused and credential checks cover more paths.
+- **Desktop and shared chats:** native tools end process trees, voice tools are bounded, cron edits are fenced and bad Windows resizes keep the shell open. Shared rosters are read once per refresh, mention bots are cached and Fleet SSH output is cleaned incrementally. Slavic plurals and booster token handling are corrected.
+- **Server update required for mobile push:** transaction and outcome-consent checks, sending outside the write lock, targeted wakes, safe pruning, parallel relay fan-out and failover require the compatible mobile-push plugin/server update. Upgrading Ares alone does not update an existing server or broaden notification consent.
+
+Pack-of-Pups is **not added**. The audit is **not all complete**. No benchmark speed-up is claimed. Full integrated tests, native/device checks, signed builds and store submission remain release-owner gates; these notes are not evidence that those gates passed.
+
+## 5.5.4 public release preparation — base 6064 (pending CI, builds and store gates)
+
+- **Slash commands work through Ares where an app route exists:** `/discard` resolves recovered unknown admissions through `prompt.resolve_unknown` with each admission's own execution generation, never replays the lost prompt, and works bare or with an admission ID. `/queue` uses the shared canonical queue; Clear, Retry, bare Compress, History, Export, Branch, Rewind and Checkpoints use existing app controls. Other commands retain their exact gateway dispatch and definite refusals never become prompts.
+- **Recovery is fenced against stale snapshots:** a delayed older empty session snapshot cannot erase a newer actionable lost admission. Command copy and the new What's New entry are translated in all 15 locales.
+- Prepared identity `5.5.4+6064` for every platform. Windows uses `5.5.4.0`. Android splits `60641`–`60643`, full ARM64 `60644`, Play `60649` and Automotive `1000006064` stay above published 5.5.3 and every earlier build.
+
+## 5.5.3 public release preparation — base 6063 (pending CI, builds and store gates)
+
+- **Complete guided setup and local use:** the unpublished 5.5.2 onboarding, Nous sign-in and task-deletion work is included, with local Hermes and on-device models on supported devices.
+- **Group fixes:** blocked reasons come from task events, exact room-owned member chats can be opened, and the compatible Core updater carries the server navigation fix.
+- Prepared identity `5.5.3+6063` for every platform. Windows uses `5.5.3.0`. Android splits `60631`–`60633`, full ARM64 `60634`, Play `60639` and Automotive `1000006063` stay above the 5.5.2 draft and published 5.5.1.
+
+## 5.5.2 public release preparation — base 6062 (pending CI, builds and store gates)
+
+- **Guided first run on every platform:** choose where Hermes runs, install it on a Mac or Linux computer over SSH, or use a command or QR code. Existing Hermes installations are never reinstalled, given a new password or restarted.
+- **Nous Portal and first agent:** sign in after connecting, then name the first agent and describe its purpose without replacing its existing SOUL.
+- **Sign-in return:** the provider catalogue refreshes after the browser closes, with one readback retry and a refresh even when the sign-in page is closed with Back. Desktop uses the system browser and Copy rather than a phone share sheet.
+- **Group task deletion:** delete a task from its menu, with confirmation and a warning when it is still running.
+- Prepared identity `5.5.2+6062` for every platform, descending from and retaining all published `5.5.1` work. Windows uses `5.5.2.0` (`ares.iss` `5.5.2`). Reserved codes `60621`–`60624`, `60629` and `1000006062` stay above `5.5.1` (`6061*`).
+
+## 5.5.1 public release preparation — base 6061 (pending CI, builds and store gates)
+
+- **Built-in Tailscale keeps the device's identity when setup fails:** a setup cancelled after the node registered (for example because the gateway probe over the tailnet failed) used to delete the node's state, leaving an orphaned node and a device that needed a new single-use auth key. The identity is now parked and adopted by the next setup for the same control server; Forget node erases it.
+- **Background:** the embedded node no longer stops when Ares is paused, so a reply streaming under the keep-alive service keeps its connection. On return Ares restarts the node only if it is no longer running.
+- **Defaults and errors:** new nodes are not ephemeral by default, and a refused auth key gets its own message in all 15 locales.
+- **Release test:** the R6 transcript-redaction timing budget is 3 s (the 5.5.0 Release run measured 1047 ms against 1 s).
+- Prepared identity `5.5.1+6061`. Android only: the App Store and Microsoft Store keep 5.5.0. Reserved codes `60611`–`60614`, `60619` and `1000006061` stay above `5.5.0` (`6060*`).
+
+## 5.5.0 public release preparation — base 6060 (pending CI, builds and store gates)
+
+- **Group tasks popup:** a tasks button in a group chat opens every linked task with its assignee. Blocked tasks are red and can be answered and unblocked in place (the answer is saved as a task note for the assigned agent). Tasks can be assigned and reassigned among the group's local agents. Every write re-validates the group, the member and the task link first.
+- **Mentions and "Asking you":** agent @names in a chat are highlighted, and a reply that asks the reader a question, waits on their decision or hands off to them gets an "Asking you" frame. A switch in Settings › Appearance turns the frame off.
+- **Groups owned by another profile:** the server keeps one group store per profile, and Ares asked only the launch profile, so a group made under another profile (as Hermes Desktop does) never appeared. The sidebar and the groups list now ask every profile on the server, later calls on such a group name its profile, and the launch profile's list is read to its last page instead of the first 50.
+- **iPhone and iPad: bundled Local Hermes (experimental).** The standard iOS build embeds the on-device Hermes runtime under a fixed application policy (bounded tool set, allow-listed HTTP and WebSocket surface, foreground only). Minimum iOS is 16.4. See `docs/local-runtime/bundled-ios.md`.
+- **Local Hermes on every platform:** an imported model file is verified by size and SHA-256, a model is not loaded when memory is too low, and a saved default pointing at a removed local model is cleared.
+- **Server maintenance:** a queued update (Run when idle) now waits while Hermes restarts on the server (draining, between processes, or back under a new process) instead of failing and removing its scheduled job. Ares says "Hermes is restarting" for it. Payload unchanged; runner rebuilt.
+- Prepared identity `5.5.0+6060` for every platform. Windows uses `5.5.0.0` (`ares.iss` `5.5.0`). Reserved codes `60601`–`60604`, `60609` and `1000006060` stay above `5.4.1` (`6059*`).
+
+## 5.4.1 public release preparation — base 6059 (pending CI, builds and store gates)
+
+- **Server maintenance:** a gateway stop refused because work started after the idle check no longer strands the update at `stopping`. Run when idle goes back to waiting and tries again; with Voice paused it restores Voice and ends cleanly. The refusal reads as "busy", not "not supported", and the CLI's refusal text is kept on the server. Payload unchanged; runner rebuilt.
+- Prepared identity `5.4.1+6059` for every platform. Windows uses `5.4.1.0` (`ares.iss` `5.4.1`). Reserved codes `60591`–`60594`, `60599` and `1000006059` stay above the never-submitted `5.4.0` (`6058*`) and `5.3.10` (`6057*`).
+
+## 5.4.0 public release preparation — base 6058 (pending CI, builds and store gates)
+
+- **Chat toolbar:** choose which actions show as icons (Settings › Chat); no optional icons until chosen, old layout switchable back on (PR #517).
+- **Server push previews:** a switch for message text in server push, on by default, plus a lock-screen switch, off by default (#260).
+- **Chats that need you first:** optional sidebar order that lists chats waiting for an approval or an answer first, with the reason; off by default (PR #478).
+- **Scrolling and rendering:** no flicker while streaming (#549), new replies stop at their first line with Jump to latest (#494), [SILENT] replies hidden (#540), typeset maths and session-link switches (#418, #498).
+- **Bubbles, read aloud, agents, appearance:** per-message bubbles and a React button (#530, #529), faster, pausable read aloud with sentence highlight (PRs #472, #548, #550), answerable questions and settled subagent cards (#531, #542), Match system accent (#544), rename saved gateways (#547), built-in Tailscale for chat and voice (#409), Android Auto replies while on screen (#252, partial).
+- Prepared identity `5.4.0+6058` for every platform. Windows uses `5.4.0.0` (`ares.iss` `5.4.0`). Reserved codes `60581`–`60584`, `60589` and `1000006058` stay above the never-submitted `5.3.10` (`6057*`) and `5.3.9` (`6056*`).
+
+## 5.3.10 public release preparation — base 6057 (pending CI, builds and store gates)
+
+- **Sidebar shortcuts:** choose what the four sidebar tiles above More and Settings open (long-press, or Settings › Chat & sessions).
+- **Run when idle on sign-in dashboards:** the gateway cross-check accepts the SSH-confirmed gateway when the dashboard hides `gateway_pid` behind sign-in.
+- Prepared identity `5.3.10+6057` for every platform. Windows uses `5.3.10.0` (`ares.iss` `5.3.10`). Reserved codes `60571`–`60574`, `60579` and `1000006057` stay above `5.3.9` (`6056*`) and `5.3.8` (`6055*`).
+
+## 5.3.9 public release preparation — base 6056 (pending CI, builds and store gates)
+
+- **Server maintenance › Run when idle:** queue the group-chat Core update so the server installs it by itself once no chats or tasks are running (5-minute checks, automatic rollback on a failed post-check, 7-day expiry, cancellable, self-removing scheduler job). Payload unchanged; runner rebuilt.
+- **README:** new *Server installs from Ares* guide.
+- Prepared identity `5.3.9+6056` for every platform. Windows uses `5.3.9.0` (`ares.iss` `5.3.9`). Reserved codes `60561`–`60564`, `60569` and `1000006056` stay above `5.3.8` (`6055*`) and `5.3.7` (`6054*`).
+
+## 5.3.8 public release preparation — base 6055 (pending CI, builds and store gates)
+
+- **Quota booster:** a Models-page section shows and pauses the gateway's optional `model-booster` plugin, and More › Server plugins installs, updates, switches on or removes it over SSH with a pinned runner, pinned host key and typed operations only (`server/model-booster/`).
+- Prepared identity `5.3.8+6055` for every platform. Windows uses `5.3.8.0` (`ares.iss` `5.3.8`). Reserved codes `60551`–`60554`, `60559` and `1000006055` stay above `5.3.7` (`6054*`) and `5.3.6` (`6053*`).
+
+## 5.3.7 public release preparation — base 6054 (pending CI, builds and store gates)
+
+- **Enter sends on computers, every time:** the composer now checks for text at the key press (`SendOnEnter.canSend`), so text typed into an empty message box sends on Enter; group chats gained Enter-to-send; Shift+Enter still adds a new line.
+- **Optional "Enter adds a new line"** in Settings → Keyboard shortcuts (Ctrl+Enter or Cmd+Enter then sends); off by default, device-local, 15 locales.
+- **Send and stop buttons keep a gap** from the message box outline under the compact density used on computers.
+- Prepared identity `5.3.7+6054` for macOS (`5.3.7` / `6054`) and Windows (`5.3.7.0`, `ares.iss` `5.3.7`). Android, iPhone and iPad stay on 5.3.6: nothing in 5.3.7 changes them. Reserved codes `60541`–`60544`, `60549` and `1000006054` stay above `5.3.6` (`6053*`).
+
+## 5.3.6 public release preparation — base 6053 (pending CI, builds and store gates)
+
+- **Context meter on by default again (5.3.5 regression):** `context-usage` is no longer in the hidden-by-default status set, so the meter shows after updating; + → Status → Context still hides it and the choice is kept. Cache, timers and throughput stay hidden until chosen.
+- **Status chips never cut off by the message box:** with the keyboard open, the folded status bar shows only whole rows (`ComposerWholeRows`); a row that does not fit drops out until there is room, instead of being cut in half by the composer field.
+- Prepared identity `5.3.6+6053`: official splits `60531`/`60532`/`60533`, full-runtime ARM64 `60534`, Play phone bundle `60539`, Play Automotive bundle `1000006053`, Apple `5.3.6` / `6053`, Windows `5.3.6.0` (`ares.iss` `5.3.6`), Linux `5.3.6` — all strictly above `5.3.5+6052` (`6052*`) and local test builds `60525`–`60528`. Replaces 5.3.5 in the Apple and Play queues.
+
+## 5.3.5 public release preparation — base 6052 (pending CI, builds and store gates)
+
+- **Gateway HTML file previews:** HTML files your agent creates on your Hermes server now open in Ares's sandboxed preview, instead of showing an error (`lib/core/preview/gateway_html_preview_controller.dart`, `lib/nextgen/ui/gateway_html_preview_pane.dart`).
+- **Hide context usage and collapse status bar (#519, PR #521):** turning off context usage in the status bar settings now hides the meter and its breakdown. With every status item turned off, the status bar takes no space. Thanks to contributor Mastadon85 for PR #521.
+- **Custom gateway headers on auth and fallback requests (#500):** custom request headers you add for your gateway (for example for an access proxy) are now also sent when Ares refreshes its sign-in token, on the fallback health check and on password sign-in.
+- **Server, CI and documentation:** the push relay server plugin rejects malformed input more strictly and its tests run in CI (#520, #526 moves the plugin pin); README documents the embedded Tailscale connection option (#523, issue #409).
+- Prepared identity `5.3.5+6052`: official splits `60521`/`60522`/`60523`, full-runtime ARM64 `60524`, Play phone bundle `60529`, Play Automotive bundle `1000006052`, Apple `5.3.5` / `6052`, Windows `5.3.5.0` (`ares.iss` `5.3.5`), Linux `5.3.5` — all strictly above `5.3.4+6051` (`6051*`).
+
+## 5.3.4 public release preparation — base 6051 (pending parent integration, fresh CI, builds and store gates)
+
+- Includes locked-handle host-key verification and request-owned resized-thumbnail decoder cleanup from `23524311`. Strict pinning, composer-file isolation and the existing localized 5.3.4 What's New entry remain intact. New build family `6051` replaces held `6050` artifacts; none of those older artifacts is relabelled. A late Discover fixture response is guarded without hiding serialization or unrelated protocol errors. Final-head full tests and store gates are still pending.
+
+- Standing patch rule after delivered immutable private `5.3.3` (`60474`): shipping production fixes (`f7baeeb1` and the parallel Windows video-preview ownership repair) requires patch version `5.3.4` (`5.3.4+6051`), not a different silent `5.3.3` APK. Because no `5.3.4` build was ever tagged, uploaded, published or privately delivered, marketing version `5.3.4` stays unchanged while new build codes (`6051*`) supersede held `5.3.4+6049` (`2e066e51`) without reusing any `6049*` artifact.
+- **Free-model background check budget expiration fix (`f7baeeb1`):** free-model background checks (`FreeModelsAssignmentInventory.boundedBotRead`) latch timeout expiration when the bot read time budget expires (or remaining time is non-positive), stopping cleanly without issuing extra bot requests (pre-deadline individual HTTP timeouts/errors remain unaffected). Portable screenshot temp output in `test/prompt_cache_screenshots_test.dart` is a CI test-portability fix, not a user-facing app feature.
+- **Safe temporary-file cleanup for video previews:** video previews clean up their temporary files safely (fixing a production `AttachmentVideoDirectoryOwner` locked open-marker `Error 32` deletion bug on Windows during close/sweep, integrated by parent from the parallel Windows repair worktree alongside portable test fixes; localized What's New bullet `whats_new_534_video_cleanup` added second after `whats_new_534_free_models_deadline` across all 15 locales).
+- Cumulatively carries all 5.3.3, 5.3.2, 5.3.1 and 5.3.0 features for users upgrading from public stable `5.2.4` (public stable remains `v5.2.4` until parent publishes; no public store tag/publication of `5.3.3` exists; `ares-shared-context-v1` is unrelated and immutable). Pinned Core maintenance target (`3495ad50f2a15193cc81de0ad2e77ff4ead62062`, payload `b6ecd3bf7daaa6e6be92c014b9f49b7be60a7b89e0d027e97ab76587ce8555f6`, runner `dbcff1279ed7e620c6b57ffb5549e64017d55e05db7e9f34279e0255f8d783e6`, 17 delta writes / 28 preimages, no auto-apply), live Core (`564`), and fresh managed `35c` installer are unchanged.
+- Prepared public identity `5.3.4+6051`: official splits `60511`/`60512`/`60513`, full-runtime ARM64 `60514` (pending parent build/signing; never relabel `60474` or reuse `60494`), Play phone bundle `60519` (never reuse `60499`), Play Automotive bundle `1000006051`, Apple `5.3.4` / `6051` (subject to parent unused-build check), Windows `5.3.4.0` (unchanged, unbuilt) — all strictly above delivered immutable private `60474`, non-published prepared `6048*`, and held baseline `6049*`. Gate log: `2e066e51` (`6049`) passed Linux Quality/Native/Release CI with parent-verified `60491`–`60493`/`60499` and codesign/marker-audited iOS `6049` (macOS `6049` archiving), ALL HELD with zero upload/tag/store/delivery, because Windows full suite ran 8,353P/19S/67F (including production `AttachmentVideoDirectoryOwner` locked open-marker Error 32). This commit is metadata-only preparation (`6051`); parent combines parallel Windows repair then runs fresh exact-head CI, Windows full suite and new `6051*` builds. Historical private `60474` proof remains scoped only to old `170b1822` source (8,417P/17S/1 old Settings failure -> `ff706096` 28P -> 8,418 verified / 17 skips). Trailer is one combined anime-first + 13 deduplicated features showcase (captures still from `60474`, disclosed; new singer/song asset not ready; no store/post claims).
+
+## 5.3.3 public release preparation — base 6048 (pending CI and store gates)
+
+- Guided read-only-first SSH server maintenance replaces raw low-level controls with real step status/progress, plain-language error explanations, careful pre-connect intent checks and safe unknown-outcome journal reopen while preserving explicit per-step approval. Pinned production Core maintenance target `3495ad50f2a15193cc81de0ad2e77ff4ead62062` (payload `b6ecd3bf7daaa6e6be92c014b9f49b7be60a7b89e0d027e97ab76587ce8555f6`, runner `dbcff1279ed7e620c6b57ffb5549e64017d55e05db7e9f34279e0255f8d783e6`) applies 17 delta runtime writes across 28 union preimages over unchanged checkout base `750c82d8`, file baseline `564bda68` and prior `46b6d44f`/`9133acad` overlay with no auto-apply (current live Core `564` unchanged; fresh separate managed `35c` installer unchanged; separate universal compatibility unproven; native OS 3-service full proof and hardware E2E not claimed).
+- Group chats use explicit server/cron author labels (such as cron `Hera`, never `"you"` or forged roster labels) and present group `MEDIA` and own-dashboard Kanban attachment cards via real SSH/authenticated same-origin HTTP (configured LAN origins allowed; peer local paths unavailable with no identity borrowing; code/directives inert). Streamed Save/Share remains up to 1 GiB separate from the 25 MiB preview/inline budget; new disk-streamed Kanban attachment uploads and completion file copies up to 256 MiB require the consented Server Update (`3495ad50`, tested for unbuffered ASGI, paused-client caps, full multipart completion and cancel cleanup; neither 1 GiB all-uploads nor 256 MiB all-previews claimed).
+- Cumulatively carries all 5.3.2, 5.3.1 and 5.3.0 features for users upgrading from public stable 5.2.4 (public stable remains `v5.2.4` until parent publishes; `ares-shared-context-v1` is unrelated and immutable). Mechanical public identity `5.3.3+6048`: official splits `60481`/`60482`/`60483`, full-runtime ARM64 `60484` (pending build), Play phone bundle `60489`, Play Automotive bundle `1000006048`, Apple `5.3.3` / `6048`, Windows `5.3.3.0` — all strictly above delivered immutable private 5.3.3 full ARM64 `60474` (source `170b1822`, production-identical to `ff706096` except one Settings button test expectation; historical `60464` and `60454` preserved). Private `60474` acceptance (`release-5.3.3-maintenance-ux/artifacts/60474-android-acceptance.json`: original 8,417P/17S/1 old Settings inventory failure -> `ff706096` 28/28P -> programmatic consolidated 8,418P/17S/0 unresolved, plus 29 isolated perf, 163 native, 119 updater, 74 Core, real `60464 -> 60474` upgrade `UID 10207` no crash, Apple DEBUG `5.3.3+6047`) stays scoped to `170b1822`; parent owns all new public `6048*` CI, signing, builds and store gates.
+
+## 5.3.2 patch release metadata — base 6046 (draft; publication held)
+
+- Persistent yellow active / red blocked group Kanban strip that expands with associated tasks and agents, opening verified Core-attested local worker chats on compatible gateways (server completion capability does not imply worker-link support).
+- Group activity expansion now lists all working agents, with improved mobile keyboard layout and hardened navigation fencing.
+- Cumulatively carries all 5.3.1 and 5.3.0 features for users upgrading from public stable 5.2.4. Source identity `5.3.2+6046`: official splits `60461`/`60462`/`60463`, full-runtime ARM64 `60464`, Play phone bundle `60469`, Play Automotive bundle `1000006046`, Apple `5.3.2` / `6046`, Windows `5.3.2.0` — all above delivered immutable private 5.3.1 full ARM64 `60454`. Publication remains held pending parallel Core final proof, native payload retargeting, full-suite acceptance and signed builds.
+
+## 5.3.1 final integrated candidate — base 6045
+
+- All four selected PRs: catalogue/cache cleanup (#506/#507), model-picker accessibility (#504) and Polish (#489), preserving original authorship.
+- Groups open in the normal chat pane, Latest floats above messages, all scoped agent activity is retained, idle/pass visibility and notification controls are explicit, image sends keep their frozen intent, and group/Agents surfaces can create and assign tasks.
+- Existing baseline-750 servers can install the completion-handoff fix from Settings through verified SSH with separate stage, stop/apply, restart and rollback approvals. Real isolated macOS manual/dual-launchd update, rollback and recovery passed; no live user installation was changed.
+- Rendered HTML previews with Source; browser trackpad and exact tap coordinates with the updated browser plugin.
+
+Source identity `5.3.1+6045`: official splits `60451`/`60452`/`60453`, Play bundle `60459`, full-profile ARM64 candidate `60447`, all above delivered `60445`. Windows remains `5.3.1.0`. Fresh separate-server and browser-plugin packages require independent publication/readback. Earlier source-only candidate notes below are historical, not current artifact receipts.
+
+## Historical private recut — base 6044
+
+- HTML file previews render inside Ares with a Source toggle and the existing isolated sandbox.
+- Lead-routed groups report delegated results and return to the coordinator within room limits on the updated server.
+- Remote browser control adds a trackpad and visible cursor; browser plugin 1.0.1 preserves exact tap coordinates instead of centring large elements.
+
+Optional separate Ares-managed shared-context server installation over pinned, verified SSH. Stage and authenticated loopback activation have separate consent. Existing origins, homes, providers, services and history are not migrated. No automatic connection or public listener. Server publication is separate from Android releases; parent owns publication and private signing.
+
+Source identity `5.3.1+6044`: full-private ARM64 `60444`, splits `60441`/`60442`/`60443`, above delivered `60434`. Windows remains `5.3.1.0`. Prior 6043/6042 notes below are retained.
+
 # Changelog
 
 All notable changes since v1.0.7 are documented here. This project adheres to
@@ -20,6 +199,529 @@ the credit to @simplaerai-sv is repeated.
 Publication correction: tag v4.0.6 has no published APK assets; its release
 workflow failed the identity gate because the tag preceded the version bump.
 The paging change it names (#284) first ships in the published 4.0.7 APKs.
+
+## [5.5.4] - 2026-12-19
+
+Prepared for release (`5.5.4+6064`, pending CI, builds and store gates) for every platform. This successor retains the complete 5.5.3, 5.5.2 and published 5.5.1 ancestry.
+
+### Fixed
+- **Slash command recovery and parity:** `/discard` resolves lost turns with the canonical admission/generation fence instead of returning the generic local-session refusal. It never replays the lost prompt. `/queue` uses the shared server queue, and Clear, Retry, bare Compress, History, Export, Branch, Rewind and Checkpoints use their Ares controls. Unsupported commands still keep the draft rather than becoming prompts.
+
+## [5.5.3] - 2026-12-18
+
+Prepared for release (`5.5.3+6063`, pending CI, builds and store gates) for every platform. This fresh immutable successor retains the complete 5.5.2 work and published 5.5.1 ancestry.
+
+### Added
+- **Guided first run and local Hermes:** onboarding, Nous sign-in return and group-task deletion from 5.5.2, plus local Hermes and on-device models on supported devices.
+
+### Fixed
+- **Group task reasons and member chats:** blocked reasons use recorded task events; exact room-owned sessions open read-only. The compatible managed Core update is bundled for Server plugins.
+
+## [5.5.2] - 2026-12-18
+
+Prepared for release (`5.5.2+6062`, pending CI, builds and store gates) for
+every platform. Windows uses `5.5.2.0` (`ares.iss` `5.5.2`). Reserved Android
+codes `60621`/`60622`/`60623`, `60624`, `60629` and `1000006062` strictly
+exceed `5.5.1` (`6061*`).
+
+### Added
+- **Guided first run on every platform.** Choose where Hermes runs, install
+  it on a Mac or Linux computer over SSH, or use a command or QR code. Nous
+  Portal sign-in and first-agent setup follow the connection.
+- **Existing Hermes is preserved.** Setup never reinstalls it, changes its
+  password or restarts it; Ares connects to what is already there.
+- **Fifteen locales** cover the new flow with device-neutral wording.
+- **Delete group tasks** from the task menu, with confirmation and a warning
+  when the task is still running.
+
+### Fixed
+- **Group member chats open from the room.** Server maintenance installs an exact room-owned session read (source `3a0d5eb2fa38d55e7b341db5ced5bc5515151a7e`) over the existing maintenance baseline. It is started from Server plugins, and it does not replace a newer checkout that is not on that baseline.
+- **Nous sign-in now refreshes after the browser closes.** A transient account
+  readback is retried, and closing the sign-in page with Back still refreshes
+  provider status instead of requiring an app restart.
+- **Desktop setup uses the system browser** and copies install instructions
+  rather than trying to open a phone share sheet.
+
+## [5.5.1] - 2026-12-17
+
+Prepared for release (`5.5.1+6061`, pending CI, builds and store gates) for
+Android only; the App Store and Microsoft Store keep 5.5.0. Reserved Android
+codes `60611`/`60612`/`60613`, `60614`, `60619` and `1000006061` strictly
+exceed `5.5.0` (`6060*`).
+
+### Fixed
+- **Built-in Tailscale keeps the device's identity when setup fails.** A setup
+  cancelled after the node registered no longer deletes its state; the next
+  setup for the same control server reuses it, so a used single-use auth key
+  is not needed again and no orphaned device is left in the tailnet.
+- **The Tailscale connection stays up in the background**, so a reply still
+  streaming when you switch apps keeps it. On return Ares restarts the node
+  only if the system stopped it.
+
+### Changed
+- New built-in Tailscale nodes are not ephemeral by default.
+- A refused auth key gets its own message.
+
+## [5.5.0] - 2026-12-16
+
+Prepared for release (`5.5.0+6060`, pending CI, builds and store gates) for
+every platform. Windows uses `5.5.0.0` (`ares.iss` `5.5.0`). Reserved Android
+codes `60601`/`60602`/`60603`, `60604`, `60609` and `1000006060` strictly
+exceed `5.4.1` (`6059*`).
+
+### Added
+- **Group tasks popup.** A tasks button in a group chat shows every task the
+  group is linked to and who is assigned. The button shows a red count while
+  any task is blocked.
+- **Resolve blocked tasks in place.** Blocked tasks are highlighted in red
+  with the agent's reason; type a resolution or decision and send it to the
+  assigned agent, with or without unblocking.
+- **Assign and reassign** tasks among the group's agents from the same popup.
+
+### Changed
+- The create-task and assign-task menu in a group moved from the header into
+  the tasks popup.
+
+## [5.4.1] - 2026-12-16
+
+Prepared for release (`5.4.1+6059`, pending CI, builds and store gates) for
+every platform. Windows uses `5.4.1.0` (`ares.iss` `5.4.1`). Reserved Android
+codes `60591`/`60592`/`60593`, `60594`, `60599` and `1000006059` strictly
+exceed `5.4.0` (`6058*`, prepared but never tagged or submitted) and `5.3.10`
+(`6057*`).
+
+### Fixed
+- **Server update no longer gets stuck when the server turns busy as the
+  install starts.** Run when idle waits and tries again; a manual Install can
+  be repeated; an attempt stranded by an earlier version is released.
+- The message for this case says the server is busy instead of "not supported
+  for automatic updates".
+
+## [5.4.0] - 2026-12-16
+
+Prepared for release (`5.4.0+6058`, pending CI, builds and store gates) for
+every platform. Windows uses `5.4.0.0` (`ares.iss` `5.4.0`). Reserved Android
+codes `60581`/`60582`/`60583`, `60584`, `60589` and `1000006058` strictly
+exceed `5.3.10` (`6057*`, prepared but never tagged or submitted), `5.3.9`
+(`6056*`, tagged but not submitted) and `5.3.8` (`6055*`).
+
+### Added
+- **Customisable chat toolbar and title** (PR #517, @fedosis / Shtorm):
+  **Customisable chat toolbar** (on) and **Show chat title in the toolbar** (on).
+- **Rename saved gateways** (#547); **Scale icons with text size** (off) with
+  48 dp hit areas and tooltips (#541).
+- **Keep the start of new replies in view** (on) with **Jump to latest** (#494).
+- **Typeset maths (LaTeX)** (on) (#418); **Open session links in chat** (on),
+  session links open on this profile only (#498).
+- **Separate bubble for each message** (off) (#530); emoji reactions behind
+  one **React** button, kept on this device (#529, PR #532).
+- Read aloud: **Start speaking sooner** (on) (PR #548, @venus-fire), pause and
+  resume and **Highlight the sentence being read** (on) (PR #550, @venus-fire).
+- **Warn when Kanban is unavailable** (on); the notice can be dismissed (#546).
+- **Match system** accent (#544; new dependency `dynamic_color` 2.1.0,
+  Apache-2.0); Background work guidance (#543, PR #560).
+- **Server push message previews** (#260): **Show message previews in
+  notifications** (on) and **Show previews on the lock screen** (off).
+- **Show chats that need you first** (off): the sidebar lists chats waiting
+  for an approval or an answer first and says why (PR #478, @Thaeland).
+  API-only push is documented, not built.
+- **Android Auto message notifications** (on): replies reach the car while
+  Ares is on screen (#252, partial).
+
+### Changed
+- **Default change:** the chat toolbar shows no optional icons until you
+  choose them; the previous layout can be switched back on.
+- **Behaviour change:** connector push no longer shows message text by
+  default.
+- Dependency updates (#509, #510, #511, #513, #516, #527, #534, #535, #536,
+  #537, #538, #539, part of #525); `compileSdk` 37. Not included:
+  `flutter_webrtc` 1.7.0 (#441), `qr` (#438), `build_runner` (#512), `xml` (#514).
+
+### Fixed
+- Rename dialog crash (#551, PR #552, @Worldstone).
+- Transcript anchored during layout: no flicker while streaming, scrubber no
+  longer bounces (#549).
+- [SILENT] replies hidden in chat, notifications, read aloud and unread
+  (#540, PR #545); display-maths fixes (#418).
+- Read aloud names the cause of a failure (PR #472, @mycotrip).
+- Subagent cards settle from the transcript (#542, PR #559); pending clarify
+  prompts stay answerable (#531, PR #558); Live workers on real hosts (#451).
+- Audit fixes (PR #478, @Thaeland): rewind keeps the draft, chat-swap intake
+  fence, refused clarify answer returns, queue edit lock, OAuth poll restart,
+  completion notification outcome.
+- Embedded Tailscale used by NextGen sockets, probes and audio (#409).
+- Linux icon install (PR #456, @mycotrip).
+
+## [5.3.10] - 2026-12-15
+
+Prepared for release (`5.3.10+6057`, pending CI, builds and store gates) for
+every platform. Windows uses `5.3.10.0` (`ares.iss` `5.3.10`). Reserved Android
+codes `60571`/`60572`/`60573`, `60574`, `60579` and `1000006057` strictly
+exceed `5.3.9` (`6056*`) and `5.3.8` (`6055*`).
+
+### Added
+- **Sidebar shortcuts:** choose what the four sidebar shortcut tiles open,
+  including Kanban and Agents. More and Settings stay fixed.
+
+### Fixed
+- **Run when idle** now appears for servers whose dashboard requires sign-in.
+
+## [5.3.9] - 2026-12-15
+
+Prepared for release (`5.3.9+6056`, pending CI, builds and store gates) for
+every platform. Windows uses `5.3.9.0` (`ares.iss` `5.3.9`). Reserved Android
+codes `60561`/`60562`/`60563`, `60564`, `60569` and `1000006056` strictly
+exceed `5.3.8` (`6055*`) and `5.3.7` (`6054*`).
+
+### Added
+- **Run when idle** in Server maintenance: a one-time server job installs the
+  group-chat Core update once the server is idle, then removes itself.
+- **Server installs from Ares** guide in the README.
+
+## [5.3.8] - 2026-12-15
+
+Prepared for release (`5.3.8+6055`, pending CI, builds and store gates) for
+every platform. Windows uses `5.3.8.0` (`ares.iss` `5.3.8`). Reserved Android
+codes `60551`/`60552`/`60553`, `60554`, `60559` and `1000006055` strictly
+exceed `5.3.7` (`6054*`) and `5.3.6` (`6053*`).
+
+### Added
+- **Quota booster monitor** on the Models page, with Pause and Resume.
+- **Quota booster installer** under More › Server plugins (SSH, pinned runner
+  and host key, typed operations).
+
+## [5.3.7] - 2026-12-15
+
+Prepared for release (`5.3.7+6054`, pending CI, builds and store gates) for
+macOS and Windows. Windows uses `5.3.7.0` (`ares.iss` `5.3.7`); macOS uses
+marketing version `5.3.7` and build `6054`. Android, iPhone and iPad stay on
+5.3.6, which behaves the same there. Reserved Android codes
+`60541`/`60542`/`60543`, `60544`, `60549` and `1000006054` strictly exceed
+`5.3.6` (`6053*`).
+
+### Fixed
+- **Enter sends what you have just typed (computers):** text typed into an
+  empty message box now sends on Enter instead of gaining a new line.
+- **Enter sends in group chats (computers).**
+- **Send button no longer touches the message box outline (computers).**
+
+### Added
+- **"Enter adds a new line" setting (computers):** Settings → Keyboard
+  shortcuts; with it on, Ctrl+Enter or Cmd+Enter sends.
+
+## [5.3.6] - 2026-12-15
+
+Prepared for public release (`5.3.6+6053`, pending CI, builds and store gates)
+across Android, iOS, iPadOS, macOS and Windows, with Linux source support
+retained. Windows uses `5.3.6.0` (`ares.iss` `5.3.6`); Apple inherits marketing
+version `5.3.6` and base build `6053`. Android splits `60531`/`60532`/`60533`,
+full-runtime ARM64 `60534`, Play phone bundle `60539` and Play Automotive bundle
+`1000006053` strictly upgrade `5.3.5` (`6052*`), local test builds
+`60525`–`60528` and all earlier builds. Replaces 5.3.5 in the Apple and Play
+review queues.
+
+### Fixed
+- **Context meter on by default again (5.3.5 regression):** the meter shows
+  after updating, with its breakdown folded as in 5.3.4; + → Status still hides
+  it and the choice is kept.
+- **Status chips no longer cut off by the message box:** with the keyboard
+  open, a row of chips that does not fit hides whole until there is room.
+- **Server update says "busy", not "not supported", while Hermes is working:**
+  running chats or tasks now show as a wait-and-check-again state.
+
+### Changed
+- **Server update without an SSH fingerprint:** Ares confirms the server's SSH
+  host key with the signed-in gateway (its public `/etc/ssh/ssh_host_*.pub`
+  keys), or asks once on first connection and remembers the answer. A key
+  that does not match the gateway, or that changed since it was approved,
+  still stops the update before signing in. A typed fingerprint is still
+  accepted.
+- **Clearer server update screen:** plain-language description of what the
+  update does and how it works, a description for the current step, and
+  progress shown with the context meter's bar instead of a loading line.
+
+Full details: [docs/releases/5.3.6.md](docs/releases/5.3.6.md).
+
+## [5.3.5] - 2026-12-14
+
+Prepared for public release (`5.3.5+6052`, pending CI, builds and store gates)
+across Android, iOS, iPadOS, macOS and Windows, with Linux source support
+retained. Windows uses `5.3.5.0` (`ares.iss` `5.3.5`); Apple inherits marketing
+version `5.3.5` and base build `6052`. Android splits `60521`/`60522`/`60523`,
+full-runtime ARM64 `60524`, Play phone bundle `60529` and Play Automotive bundle
+`1000006052` strictly upgrade `5.3.4` (`6051*`) and all earlier builds.
+
+### Added
+- **Gateway HTML file previews:** HTML files your agent creates on your Hermes
+  server now open in Ares's sandboxed preview, instead of showing an error
+  (`lib/core/preview/gateway_html_preview_controller.dart`,
+  `lib/nextgen/ui/gateway_html_preview_pane.dart`).
+
+### Fixed
+- **Status bar context usage toggle (#519, PR #521):** turning off context usage
+  in the status bar settings now hides the meter and its breakdown. With every
+  status item turned off, the status bar takes no space. Thanks to Mastadon85.
+- **Custom gateway headers on auth and fallback requests (#500):** custom
+  request headers you add for your gateway (for example for an access proxy) are
+  now also sent when Ares refreshes its sign-in token, on the fallback health
+  check and on password sign-in.
+
+### Server, CI and documentation
+- **Push relay hardening and CI tests (#520, #526):** the push relay server
+  plugin rejects malformed input more strictly and its tests run in CI; #526
+  updates the shipped plugin pin.
+- **Embedded Tailscale documentation (#523, issue #409):** README documents the
+  embedded Tailscale connection option.
+
+Full details: [docs/releases/5.3.5.md](docs/releases/5.3.5.md).
+
+## [5.3.4] - 2026-12-14
+
+Prepared for public release (`5.3.4+6051`, pending parent integration of parallel
+Windows repair, fresh CI, builds and store gates) across Android, iOS, iPadOS,
+macOS and Windows, with Linux source support retained. Per the standing release
+rule after delivered immutable private `5.3.3` (`60474`), shipping production
+fixes (`f7baeeb1` and the parallel Windows video-preview ownership repair)
+requires patch version `5.3.4` (`5.3.4+6051`) rather than a different silent
+`5.3.3` APK. Marketing version `5.3.4` remains unchanged because no `5.3.4`
+build was ever tagged, uploaded, published or privately delivered; new `6051*`
+build codes supersede held `5.3.4+6049` (`2e066e51`) without reusing any
+`6049*` artifact. Windows uses `5.3.4.0` unchanged/unbuilt (`ares.iss` `5.3.4`);
+Apple inherits marketing version `5.3.4` and base build `6051` (subject to fresh
+App Store Connect unused-build check by parent; prior `6049` iOS archive built
+and codesign/marker-audited and macOS `6049` archiving were held with zero
+upload/store submission). Android splits `60511`/`60512`/`60513`, full-runtime
+ARM64 `60514` (pending build/signing; never relabel `60474` or reuse `60494`),
+Play phone bundle `60519` (never reuse `60499`) and Play Automotive bundle
+`1000006051` all strictly upgrade delivered immutable private `60474`,
+non-published prepared `6048*` and held baseline `6049*` (historical minimum
+`2127` and all prior `6049*`/`6048*`/`6047*`/`6046*`/`6045*` notes and artifacts
+remain untouched). No public store tag or publication of `5.3.3` exists; latest
+public stable GitHub and store release remains `v5.2.4` until parent publishes;
+`ares-shared-context-v1.0.0` is unrelated and immutable.
+
+### Fixed
+- **Free-model background check budget expiration (`f7baeeb1`):**
+  `FreeModelsAssignmentInventory.boundedBotRead` now latches expiration when the
+  overall bot read budget times out (or remaining time is non-positive), so
+  free-model background checks stop cleanly at time-budget expiry without
+  issuing extra bot requests (pre-deadline individual HTTP timeouts and errors
+  remain unaffected).
+- **Safe temporary-file cleanup for video previews:** video previews clean up
+  their temporary files safely (fixing a production
+  `AttachmentVideoDirectoryOwner` locked open-marker `Error 32` cleanup failure
+  on Windows during close/sweep; integrated by parent from the parallel Windows
+  repair worktree alongside test-portability fixes).
+
+### Cumulative since public stable 5.2.4
+- Retains all **5.3.3**, **5.3.2**, **5.3.1** and **5.3.0** user-facing features
+  unchanged: guided read-only-first SSH server maintenance with pinned Core
+  target `3495ad50f2a15193cc81de0ad2e77ff4ead62062` (payload
+  `b6ecd3bf7daaa6e6be92c014b9f49b7be60a7b89e0d027e97ab76587ce8555f6`, runner
+  `dbcff1279ed7e620c6b57ffb5549e64017d55e05db7e9f34279e0255f8d783e6`, 17 delta
+  writes / 28 union preimages, no auto-apply; no real backend server mutations
+  rolled out; live Core `564` and fresh separate managed `35c` installer
+  unchanged); group author labels, attachment cards and strictly distinct file
+  limits (**25 MiB** preview/inline budget, **1 GiB** streamed Save/Share,
+  **256 MiB** disk-streamed Kanban uploads and completion artifact copies
+  requiring the consented Server Update — neither 1 GiB all-uploads nor 256 MiB
+  all-previews claimed); persistent active/blocked Kanban task dock with
+  verified worker links on compatible gateways (`kanban_completion_handoff_v1`
+  does not imply worker-link support) and all-agent activity; inline tagged bots
+  (own models; explicit legacy local-only vs opt-in shared mode requiring
+  compatible server and consent); group workspace, `@` mentions, model wheel,
+  Pantheon avatars, Host and Agent/Ares browsers (precision trackpad, local
+  zoom, annotations/pins), prompt-cache visibility (app cache warm/read stats
+  only, not a chat write counter or savings guarantee), Discover responsiveness
+  and install feedback, rendered HTML previews with Source toggle, Polish (`pl`,
+  15 languages) and community PRs #489/#504/#506/#507 (original authorship
+  ancestry preserved) within existing platform/store limits (no all-platform
+  Tailnet/local-runtime, all-traffic encryption, Core auto-upgrade or native
+  3-service E2E claims).
+
+Gate log and pending verification: historical `5.3.4+6049` baseline
+(`2e066e51`) passed Linux Quality, Native and Release workflows with
+parent-verified signed Android splits `60491`/`60492`/`60493`, Play AAB
+`60499` and codesign/marker-audited iOS `6049` (macOS `6049` archiving), ALL
+HELD with zero upload, tag, store submission or private `60494` delivery,
+because the Windows full suite ran 8,353P / 19S / 67F (root causes: `TMPDIR`
+null, `dart.bat`, path separators, CRLF test fixtures, loopback interleavings,
+and production `AttachmentVideoDirectoryOwner` deleting its own locked open
+marker file on Windows with `Error 32`). Earlier `5.3.3+6048` (`22b88199`) CI
+failed on 3 portable screenshot paths and 1 deadline test (fixed in `f7baeeb1`,
+22/22 targeted + 10×30 deadline runs passing). Historical private `60474` proof
+remains scoped only to old `170b1822` source (8,417P / 17S / 1 old Settings
+failure -> `ff706096` 28P -> 8,418 verified / 17 skips, not a fresh clean full
+run). This child commit qualifies `5.3.4+6051` metadata only (NOT Windows-fix
+proof or fresh full CI proof; `2e066e51` CI green is baseline only); parent
+combines the parallel Windows repair commit, runs fresh exact-head CI and
+Windows full suite, and builds/signs new `6051*` packages and `60514` private
+APK before any tag or publication. Trailer is one combined anime-first + 13
+deduplicated features showcase (captures still from `60474`, disclosed; new
+singer/song asset not ready; no store/post claims). Full details:
+[docs/releases/5.3.4.md](docs/releases/5.3.4.md).
+
+## [5.3.3] - 2026-12-14
+
+Prepared for public release (`5.3.3+6048`, pending CI and store gates) across
+Android, iOS, iPadOS, macOS and Windows, with Linux source support retained.
+Windows stays `5.3.3.0`; Apple inherits marketing version `5.3.3` and base
+build `6048` (fresh App Store Connect unused build check and per-platform build
+numbers owned by parent). Android splits `60481`/`60482`/`60483`, full-runtime
+ARM64 `60484` (pending build/signing), Play phone bundle `60489` and Play
+Automotive bundle `1000006048` all strictly upgrade the highest delivered
+immutable private 5.3.3 full ARM64 APK `60474` (source `170b1822`,
+production-identical to `ff706096` except one Settings button test expectation;
+earlier delivered private `60464` and `60454` remain preserved). Public stable
+GitHub and store release remains `v5.2.4` until parent publishes; existing
+public server release `ares-shared-context-v1.0.0` is unrelated and immutable.
+This is prepared public release metadata on the same `5.3.3` app code, not a
+claim that public `6048*` binaries are built, signed or store-live.
+
+### Added and improved
+- **Guided read-only-first SSH server maintenance (`3495ad50`):** opt-in SSH
+  server maintenance replaces raw controls with a read-only-first guided flow
+  showing real step status/progress, plain-language error explanations, safe
+  next actions, careful pre-connect intent/admission checks and safe unknown-outcome
+  journal reopen while preserving explicit per-step approval. Pinned production
+  Core target `3495ad50f2a15193cc81de0ad2e77ff4ead62062` (payload
+  `b6ecd3bf7daaa6e6be92c014b9f49b7be60a7b89e0d027e97ab76587ce8555f6`, runner
+  `dbcff1279ed7e620c6b57ffb5549e64017d55e05db7e9f34279e0255f8d783e6`) applies 17
+  delta runtime writes against 28 union preimages over unchanged checkout base
+  `750c82d8`, file baseline `564bda68` and prior `46b6d44f`/`9133acad` overlay
+  with no auto-apply. Current live Core (`564`) is unchanged; fresh separate
+  managed `35c` source installer is unchanged; separate universal compatibility
+  is unproven; native OS 3-service full proof and hardware E2E are not claimed.
+- **Group author labels, attachment cards and streamed 256 MiB Kanban uploads:**
+  group author labels use explicit server/cron attribution (e.g. cron `Hera`),
+  not `"you"` or forged roster attribution. Group `MEDIA` and own-dashboard
+  Kanban attachment cards use real SSH/authenticated same-origin HTTP
+  (configured LAN origins allowed; peer local paths unavailable with no identity
+  borrowing; code blocks and directives inert). Streamed Save/Share for
+  delivered files stays up to 1 GiB separate from the 25 MiB preview/inline
+  budget; new disk-streamed Kanban attachment uploads and completion file copies
+  up to 256 MiB require the consented Server Update (`3495ad50`, backed by
+  unbuffered ASGI, paused-client caps, full multipart completion and cancel
+  cleanup tests). Neither 1 GiB all-uploads nor 256 MiB all-previews is claimed.
+- **Cumulative 5.3.2, 5.3.1 and 5.3.0 baseline (since public 5.2.4):** retains
+  persistent red blocked / yellow active group Kanban dock with Core-attested
+  worker links on compatible gateways (completion capability does not imply
+  worker-link support), all-working-agent expansion and fenced navigation;
+  inline tagged bots (own models; explicit legacy local-only vs opt-in shared
+  mode requiring compatible published Core and consent), separate loopback-only
+  managed-server installer (`35c`, does not upgrade existing servers), group
+  workspace/unified composer/rich text/floating Latest/task assignment, Discover
+  performance and install progress, rendered HTML previews with Source toggle,
+  precision browser trackpad, Polish (15 languages) and community PRs
+  #489/#504/#506/#507 (preserving authorship); and 5.3.0 live rooms, Pantheon
+  avatars, `@` filtered mentions, model wheel, free-model background monitoring,
+  Agent/Host browsers and streaming voice within their existing platform limits.
+
+Private `60474` acceptance (`release-5.3.3-maintenance-ux/artifacts/60474-android-acceptance.json`:
+original 8,417 passed / 17 skipped / 1 old Settings button inventory failure on
+`170b1822` reconciled by `ff706096` 28/28 focused pass to programmatic
+consolidated 8,418 passed / 17 skipped / 0 unresolved — not a single clean full
+run — plus 29 isolated perf, 163 native, 119 updater, 74 Core, real
+`60464 -> 60474` upgrade `UID 10207` no crash and Apple DEBUG `5.3.3+6047`;
+existing Darwin Linux-only Core failures from `7ea0a011` base documented)
+remains valid for exact source `170b1822`. Public `5.3.3+6048` CI, signed builds
+and store submissions remain parent-owned pending gates. Full details:
+[docs/releases/5.3.3.md](docs/releases/5.3.3.md).
+
+## [5.3.2] - 2026-12-13
+
+Draft release metadata prepared for `5.3.2+6046` across Android, iOS, iPadOS,
+macOS and Windows, with Linux source support retained. Windows uses `5.3.2.0`;
+Apple inherits marketing version `5.3.2` and base build `6046` (per-platform
+App Store Connect build numbers selected separately). Android splits
+`60461`/`60462`/`60463`, full-runtime ARM64 `60464`, Play phone bundle `60469`
+and Play Automotive bundle `1000006046` all upgrade the already delivered
+immutable private 5.3.1 full ARM64 build `60454`. Public stable GitHub remains
+`v5.2.4` (`5.3.1` was never publicly app- or store-tagged); existing public
+server release `ares-shared-context-v1.0.0` is unrelated and immutable. This is
+unpublished draft source preparation, not a store release, hardware acceptance
+claim or final build receipt.
+
+### Added and improved
+- **Persistent group Kanban bar and verified worker links:** group chats display
+  a persistent yellow active or red blocked Kanban strip (red precedence when
+  blocked) that expands with tasks and agents and opens Core-attested direct
+  local worker chats when supported by a compatible gateway. Server completion
+  capability does not imply worker-link support; older or unadvertised gateways
+  do not receive guessed links.
+- **All-agent group activity and navigation fencing:** group activity expansion
+  lists all working agents, with improved keyboard layout and hardened
+  navigation fencing across owner, route and generation changes.
+- **Cumulative 5.3.1 and 5.3.0 baseline:** retains inline tagged bots (local-only
+  and opt-in shared mode with compatible server support and consent), opt-in SSH
+  Core maintenance with manual in-app consent (separate from the fresh
+  side-by-side managed-server installer, which does not upgrade existing
+  servers), group workspace/floating Latest/task assignment, Discover
+  responsiveness, HTML previews with Source toggle, browser trackpad, Polish (15
+  languages), accessible model picker and all 5.3.0 capabilities with their
+  existing platform limits.
+
+Publication remains held pending parallel Core final worker proof, native
+maintenance payload retargeting, full-suite verification, signed native builds
+and store/privacy review. Full details: [docs/releases/5.3.2.md](docs/releases/5.3.2.md).
+
+## [5.3.1] - 2026-12-12
+
+Prepared `5.3.1+6043` for Android, iPhone/iPad, macOS and Windows, with Linux
+source support retained. Windows stays `5.3.1.0`; Apple inherits `5.3.1 / 6043`.
+Android splits `60431`/`60432`/`60433` and full-private ARM64 `60434` upgrade the
+already delivered private `60424`. Historical 6042 notes/receipts remain unchanged.
+This is unpublished source preparation, not a store release or final build receipt.
+
+### Fixed and added
+- **Tagged bots:** separate replies use each bot's own model and normal usage;
+  the selected main model still responds. Real replies, avatars, activity and
+  approval/question controls remain inline. Results do not feed back automatically.
+- **Two explicit modes:** legacy local-only turns receive no earlier history or
+  attachments and keep device-local links outside source-server history/exports.
+  Opt-in shared mode can share public history, images and UTF-8 text/Markdown/CSV/JSON
+  with selected bots and sync authoritative links across devices. It requires a
+  compatible published server, consent/target allowlist and extra model usage.
+  PDF, Office, audio, video and unverifiable older media are refused.
+- **Setup and recovery:** guided Host operations maintenance plus consent is not
+  a standalone plugin or a promise to install unpublished core. Unknown outcomes
+  do not auto-resend; shared errors never silently become local paid turns.
+- **Groups:** dedicated sidebar sections, safe rich text, a unified composer and
+  current-agent feedback; exact session/task links require compatible capabilities.
+  Settled means no more runnable discussion turns, not project completion.
+- **Discover:** responsive catalogue processing/scoped reuse and visible action
+  progress, inventory verification, setup/restart needs, failures and unknown
+  outcomes. No invented percentage, duplicate mutation replay or automatic restart.
+
+Cumulatively retains 5.3.0's rooms, browser, Discover/MCP, workspace, model and
+streaming-voice features with existing platform limits. Shared-mode public privacy
+copy/data flows still require review before submission; compatible core publication,
+the pending core ingress/non-sharing boundary fix, final full-suite/build/signing
+and store gates remain parent-owned. Full details:
+[docs/releases/5.3.1.md](docs/releases/5.3.1.md).
+
+## [5.3.0] - 2026-12-12
+
+Prepared release `5.3.0+6041` for Android, iOS, iPadOS, macOS and Windows;
+Linux source support is retained, not a new store publication. Android split
+codes `60411`–`60413` upgrade the delivered parity test code `60407`.
+Details and platform limits: [docs/releases/5.3.0.md](docs/releases/5.3.0.md).
+
+### Added and improved
+- **Room conversations:** live agent replies and public activity, a pinned composer,
+  incremental older history and a cursor-aware room-agent @ picker; safer Send recovery.
+- **Browser tools:** in-app Agent Browser annotations and chat pins, host-browser
+  live view and local zoom, with capability and privacy checks.
+- **Discover and administration:** skills/plugins catalogues, update checks,
+  MCP management, messaging and Cloud controls where the host supports them.
+- **Workspace:** searchable More/settings, grouped agents, transcript timeline and
+  references, session housekeeping, prompt-cache status and streaming voice.
+- **Retained capabilities:** model wheel, free/on-device models, embedded Tailscale
+  setup and phone-use features retain their platform, build and permission limits.
+  Keyboard, maths, clarification attachments and recovery also improve.
+
+These notes cover the cumulative feature source since 5.2.4, including all
+5.3.0 testing candidates. Preparation does not mean submitted, approved or live.
 
 ## [5.2.4] - 2026-12-10
 

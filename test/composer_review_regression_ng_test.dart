@@ -16,9 +16,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_android/core/composer/context_status.dart';
 import 'package:hermes_android/core/composer/os_intake.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
 import 'package:hermes_android/core/services/ws_client.dart';
+import 'package:hermes_android/core/widgets/composer_context_status.dart';
 import 'package:hermes_android/l10n/app_localizations.dart';
 import 'package:hermes_android/nextgen/data/chat_controller.dart';
 import 'package:hermes_android/nextgen/data/nextgen_gateway.dart';
@@ -232,6 +234,7 @@ void main() {
     String? runtimeId,
     bool running = false,
     double textScale = 1.0,
+    _Handler? breakdown,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final historyReads = <Uri>[];
@@ -252,6 +255,10 @@ void main() {
       ..runtimeId = runtimeId
       ..running = running;
     final h = _Harness(gateway, chat, historyReads);
+    // Installed before the chat mounts: it reads the breakdown on open.
+    if (breakdown != null) {
+      gateway.handlers['session.context_breakdown'] = breakdown;
+    }
     addTearDown(() {
       chat.dispose();
       gateway.dispose();
@@ -541,29 +548,34 @@ void main() {
         storedId: 'stored-1',
         runtimeId: 'rt-1',
         textScale: 2.0,
+        breakdown: (p) => {
+          'categories': [
+            for (var i = 0; i < 8; i++)
+              {
+                'id': 'c$i',
+                'label': 'Category $i',
+                'tokens': 1000 * (i + 1),
+                'color': '#888888',
+              },
+          ],
+          'context_max': 200000,
+          'context_used': 36000,
+          'context_percent': 18,
+          'estimated_total': 36000,
+          'context_estimated': false,
+          'context_source': 'provider_usage',
+          'model': 'm',
+        },
       );
-      h.gateway.handlers['session.context_breakdown'] = (p) => {
-        'categories': [
-          for (var i = 0; i < 8; i++)
-            {
-              'id': 'c$i',
-              'label': 'Category $i',
-              'tokens': 1000 * (i + 1),
-              'color': '#888888',
-            },
-        ],
-        'context_max': 200000,
-        'context_used': 36000,
-        'context_percent': 18,
-        'estimated_total': 36000,
-        'context_estimated': false,
-        'context_source': 'provider_usage',
-        'model': 'm',
-      };
       // A narrow pane keeps no always-visible Status control: it lives in
       // the composer menu.
       expect(find.byKey(const ValueKey('composer-status-menu')), findsNothing);
-      if (breakdownOn) {
+      // The meter is on by default; the "off" probe hides it via + -> Status.
+      expect(
+        find.byKey(const ValueKey('composer-context-meter')),
+        findsOneWidget,
+      );
+      if (!breakdownOn) {
         await tester.tap(find.byTooltip('Attach'));
         await _settle(tester);
         final status = find.byKey(const ValueKey('ng-composer-status'));
@@ -580,6 +592,12 @@ void main() {
         await _settle(tester);
         await tester.tapAt(const Offset(5, 5));
         await _settle(tester);
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsNothing,
+        );
+      }
+      if (breakdownOn) {
         expect(h.gateway.of('session.context_breakdown'), isNotEmpty);
         // Folded by default here; opening it must still fit.
         await tester.tap(
@@ -626,8 +644,7 @@ void main() {
       'context_max': 1000,
       'context_used': 10,
     };
-    // The context meter is always visible; other status items stay in the
-    // composer menu. The session timer is not reported by this gateway.
+    // The meter is on by default (5.3.6).
     expect(
       find.byKey(const ValueKey('composer-context-meter')),
       findsOneWidget,
@@ -642,13 +659,28 @@ void main() {
       find.byKey(const ValueKey('composer-status-session-timer')),
       findsNothing,
     );
+    // Switch it off, then back on, in the same sheet.
+    await tester.tap(
+      find.byKey(const ValueKey('composer-status-context-usage')),
+    );
+    await _settle(tester);
+    final prefsOff = await SharedPreferences.getInstance();
+    expect(
+      prefsOff.getStringList('composer_status_hidden_v1'),
+      contains('context-usage'),
+    );
     await tester.tap(
       find.byKey(const ValueKey('composer-status-context-usage')),
     );
     await _settle(tester);
     await tester.tapAt(const Offset(5, 5));
     await _settle(tester);
-    // A wide pane shows the breakdown open.
+    // Switching context-usage on brings the meter back…
+    expect(
+      find.byKey(const ValueKey('composer-context-meter')),
+      findsOneWidget,
+    );
+    // …and a wide pane shows the breakdown open.
     expect(
       find.byKey(const ValueKey('composer-context-breakdown')),
       findsOneWidget,
@@ -669,6 +701,253 @@ void main() {
       greaterThan(reads),
     );
   });
+
+  for (final narrow in [true, false]) {
+    testWidgets(
+      'issue #519 (${narrow ? 'narrow' : 'wide'}): meter on by default, '
+      'zero-height outer composer when hidden, + -> Status toggle/re-enable/'
+      'reset, independent throughput chip, and persistence across remount',
+      (tester) async {
+        tester.view.physicalSize = narrow
+            ? const Size(360, 700)
+            : const Size(1000, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final h = await pump(
+          tester,
+          storedId: 'stored-519',
+          runtimeId: 'rt-519',
+        );
+        h.gateway.handlers['session.context_breakdown'] = (p) => {
+          'categories': [
+            {'id': 'sys', 'label': 'System prompt', 'tokens': 1234},
+          ],
+          'context_max': 10000,
+          'context_used': 2500,
+          'context_percent': 25,
+        };
+        h.gateway.debugEmit(
+          StreamEvent(
+            type: 'session.usage',
+            sessionId: 'rt-519',
+            data: {
+              'usage': {
+                'context_used': 2500,
+                'context_max': 10000,
+                'avg_tps': 42.0,
+              },
+            },
+          ),
+        );
+        await _settle(tester);
+
+        // The context meter is on by default (5.3.6); every other item is
+        // hidden until chosen.
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSize(find.byType(ComposerContextStatus)).height,
+          greaterThan(0),
+        );
+        expect(find.text('Output tokens/sec 42 t/s'), findsNothing);
+
+        Future<void> openStatusSheet() async {
+          expect(find.byTooltip('Attach').hitTestable(), findsOneWidget);
+          await tester.tap(find.byTooltip('Attach'));
+          await _settle(tester);
+          await tester.pump(const Duration(milliseconds: 300));
+          final statusEntry = find.byKey(const ValueKey('ng-composer-status'));
+          await tester.ensureVisible(statusEntry);
+          await _settle(tester);
+          await tester.tap(statusEntry);
+          await _settle(tester);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        Future<void> tapSheetItem(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await _settle(tester);
+          await tester.tap(finder);
+          await _settle(tester);
+        }
+
+        Future<void> closeSheet() async {
+          await tester.tapAt(const Offset(5, 5));
+          await _settle(tester);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        Future<void> expectCollapsed() async {
+          expect(
+            find.byKey(const ValueKey('composer-context-meter')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('composer-context-breakdown')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('composer-context-status')),
+            findsNothing,
+          );
+          expect(
+            tester.getSize(find.byType(ComposerContextStatus)).height,
+            0.0,
+          );
+          expect(
+            tester
+                .getSize(find.byKey(const ValueKey('ng-composer-extras')))
+                .height,
+            0.0,
+          );
+        }
+
+        // Hiding the meter (the only visible item) collapses the status bar
+        // and the outer composer extras slot to exact zero height.
+        await openStatusSheet();
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-context-usage')),
+        );
+        await closeSheet();
+        await expectCollapsed();
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getStringList('composer_status_hidden_v1'),
+          contains('context-usage'),
+        );
+
+        // Re-enable context-usage and enable tokens-per-second via + -> Status.
+        await openStatusSheet();
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-context-usage')),
+        );
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-tokens-per-second')),
+        );
+        await closeSheet();
+
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSize(find.byType(ComposerContextStatus)).height,
+          greaterThan(0),
+        );
+        expect(find.text('Output tokens/sec 42 t/s'), findsOneWidget);
+
+        // On narrow panes, manually expand the breakdown before hiding; on wide
+        // panes it opens automatically.
+        if (narrow) {
+          expect(
+            find.byKey(const ValueKey('composer-context-breakdown')),
+            findsNothing,
+          );
+          await tester.tap(
+            find.byKey(const ValueKey('composer-context-breakdown-toggle')),
+          );
+          await _settle(tester);
+        }
+        expect(
+          find.byKey(const ValueKey('composer-context-breakdown')),
+          findsOneWidget,
+        );
+
+        // Hide context-usage while leaving tokens-per-second enabled: meter and
+        // breakdown (including manual expansion) must disappear while the
+        // independent throughput chip remains visible.
+        await openStatusSheet();
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-context-usage')),
+        );
+        await closeSheet();
+
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('composer-context-breakdown')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('composer-generation-speed')),
+          findsNothing,
+        );
+        expect(find.text('Output tokens/sec 42 t/s'), findsOneWidget);
+
+        // Reset restores the defaults: the meter is back, the throughput chip
+        // is hidden again, and the saved layout is exactly the default.
+        await openStatusSheet();
+        await tapSheetItem(find.text('Reset status bar'));
+        await closeSheet();
+
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsOneWidget,
+        );
+        expect(find.text('Output tokens/sec 42 t/s'), findsNothing);
+        expect(
+          prefs.getStringList('composer_status_hidden_v1')?.toSet(),
+          equals(kStatusHiddenByDefault),
+        );
+
+        Future<void> remount() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _settle(tester);
+          await tester.pumpWidget(_app(h, ConnectionManager(prefs)));
+          await _settle(tester);
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await _settle(tester);
+        }
+
+        // Turning the meter off is kept across a fresh NgChatView mount.
+        await openStatusSheet();
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-context-usage')),
+        );
+        await closeSheet();
+        await expectCollapsed();
+        await remount();
+        await expectCollapsed();
+
+        // Even at zero height, + -> Status remains reachable to re-enable, and
+        // the re-enabled choice persists across a fresh NgChatView mount.
+        await openStatusSheet();
+        await tapSheetItem(
+          find.byKey(const ValueKey('composer-status-context-usage')),
+        );
+        await closeSheet();
+
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsOneWidget,
+        );
+        expect(
+          prefs.getStringList('composer_status_hidden_v1'),
+          isNot(contains('context-usage')),
+        );
+
+        await remount();
+
+        // After a restart the meter is back with its breakdown folded on any
+        // pane (opened only on request, as in 5.3.4).
+        expect(
+          find.byKey(const ValueKey('composer-context-meter')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('composer-context-breakdown')),
+          findsNothing,
+        );
+      },
+    );
+  }
 
   group('drop and paste intake', () {
     late Directory root;

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -110,9 +111,13 @@ class ConfigBackup {
       );
     }
     final version = json['version'];
-    if (version is! int || version < 1 || version > currentVersion) {
+    // A newer version number alone must not refuse the restore: unknown
+    // entries are skipped during parsing, so an older build restores
+    // everything it understands from a newer file. A missing or non-positive
+    // marker is damage, not a newer build, so it reads as an unreadable file.
+    if (version is! int || version < 1) {
       throw ConfigBackupException(
-        serviceStrings.rel_svc_backup_newer_version_cannot_import,
+        serviceStrings.rel_svc_backup_damaged_unreadable,
       );
     }
 
@@ -152,10 +157,7 @@ class ConfigBackup {
         appVersion: (json['app_version'] as String?) ?? 'unknown',
         connections: connections,
         clientCertificates: certificates,
-        preferences: rawPreferences.map(
-          (key, value) =>
-              MapEntry(key, _preferenceFromJson(value as Map<String, dynamic>)),
-        ),
+        preferences: _preferencesFromJson(rawPreferences),
       );
     } on ConfigBackupException {
       rethrow;
@@ -255,7 +257,20 @@ class ConfigBackup {
     );
   }
 
-  static Object _preferenceFromJson(Map<String, dynamic> entry) {
+  /// Parses preferences one by one: an entry with an unknown type tag or a
+  /// mismatched value is dropped rather than fatal, so a backup written by a
+  /// newer build still restores everything this one understands.
+  static Map<String, Object> _preferencesFromJson(Map<String, dynamic> raw) {
+    final parsed = <String, Object>{};
+    raw.forEach((key, value) {
+      if (value is! Map) return;
+      final entry = _preferenceFromJson(Map<String, dynamic>.from(value));
+      if (entry != null) parsed[key] = entry;
+    });
+    return parsed;
+  }
+
+  static Object? _preferenceFromJson(Map<String, dynamic> entry) {
     final type = entry['type'];
     final value = entry['value'];
     switch (type) {
@@ -272,14 +287,12 @@ class ConfigBackup {
         if (value is String) return value;
         break;
       case 'string_list':
-        if (value is List) {
-          return value.map((item) => item as String).toList();
+        if (value is List && value.every((item) => item is String)) {
+          return value.cast<String>();
         }
         break;
     }
-    throw ConfigBackupException(
-      serviceStrings.rel_svc_backup_damaged_unreadable,
-    );
+    return null;
   }
 }
 
@@ -317,17 +330,16 @@ class ConfigBackupCodec {
 
     final salt = _randomBytes(_saltLength);
     final nonce = _randomBytes(_nonceLength);
-    final secretKey = await _deriveKey(passphrase, salt, iterations);
     final plaintext = utf8.encode(jsonEncode(backup.toJson()));
 
-    final SecretBox box;
-    try {
-      box = await AesGcm.with256bits().encrypt(
-        plaintext,
-        secretKey: secretKey,
-        nonce: nonce,
-      );
-    } catch (_) {
+    final SecretBox? box = await _sealInWorker(
+      passphrase,
+      salt,
+      nonce,
+      plaintext,
+      iterations,
+    );
+    if (box == null) {
       throw ConfigBackupException(
         serviceStrings.rel_svc_backup_could_not_protect_safely,
       );
@@ -410,15 +422,15 @@ class ConfigBackupCodec {
       );
     }
 
-    final secretKey = await _deriveKey(passphrase, salt, iterations);
-
-    final List<int> plaintext;
-    try {
-      plaintext = await AesGcm.with256bits().decrypt(
-        SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
-        secretKey: secretKey,
-      );
-    } catch (_) {
+    final plaintext = await _openInWorker(
+      passphrase,
+      salt,
+      nonce,
+      ciphertext,
+      mac,
+      iterations,
+    );
+    if (plaintext == null) {
       // Wrong passphrase and tampered ciphertext are indistinguishable here by
       // design — both fail the GCM authentication tag.
       throw ConfigBackupException(
@@ -438,6 +450,49 @@ class ConfigBackupCodec {
       );
     }
   }
+
+  /// Derives the key and encrypts in a worker isolate: 210,000 PBKDF2
+  /// rounds froze the UI for a noticeable time, and an imported file may ask
+  /// for up to [_maxIterations]. Null when encryption failed.
+  static Future<SecretBox?> _sealInWorker(
+    String passphrase,
+    List<int> salt,
+    List<int> nonce,
+    List<int> plaintext,
+    int iterations,
+  ) => Isolate.run(() async {
+    try {
+      final key = await _deriveKey(passphrase, salt, iterations);
+      return await AesGcm.with256bits().encrypt(
+        plaintext,
+        secretKey: key,
+        nonce: nonce,
+      );
+    } catch (_) {
+      return null;
+    }
+  });
+
+  /// Derives the key and decrypts in a worker isolate. Null when the GCM
+  /// tag does not verify (wrong passphrase or altered file).
+  static Future<List<int>?> _openInWorker(
+    String passphrase,
+    List<int> salt,
+    List<int> nonce,
+    List<int> ciphertext,
+    List<int> mac,
+    int iterations,
+  ) => Isolate.run(() async {
+    final key = await _deriveKey(passphrase, salt, iterations);
+    try {
+      return await AesGcm.with256bits().decrypt(
+        SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+        secretKey: key,
+      );
+    } catch (_) {
+      return null;
+    }
+  });
 
   static Future<SecretKey> _deriveKey(
     String passphrase,

@@ -6,6 +6,20 @@ import 'package:flutter/material.dart';
 import '../../core/theme/hermes_theme.dart';
 import '../nextgen_preferences.dart';
 
+/// Stable identity colours for unknown-provider badges, not app surfaces.
+/// Keep their contrast-paired ink in the design-system root with the palette.
+const ngProviderBadgeSwatches = [
+  Color(0xFF0F766E),
+  Color(0xFF4338CA),
+  Color(0xFF047857),
+  Color(0xFFB45309),
+  Color(0xFFBE123C),
+  Color(0xFF6D28D9),
+  Color(0xFF1D4ED8),
+  Color(0xFF9D174D),
+];
+const ngProviderBadgeInk = Color(0xFFFFFFFF);
+
 class _AccentColors {
   final Color accent;
   final Color onAccent;
@@ -17,8 +31,28 @@ class _AccentColors {
 const _darkText = Color(0xFF0A0A0C);
 const _heraldBlue = Color(0xFF2F6BF5);
 
-_AccentColors _accentColors(NgAccent accent, Brightness brightness) {
+_AccentColors _accentColors(
+  NgAccent accent,
+  Brightness brightness, [
+  Color? systemSeed,
+]) {
   final dark = brightness == Brightness.dark;
+  if (systemSeed != null) {
+    // "Match system" (#544): the platform colour goes through the same
+    // medium-contrast tonal pipeline as the Hermes palettes, so its fill,
+    // ink and wash meet the same contrast as the built-in accents.
+    final s = ColorScheme.fromSeed(
+      seedColor: systemSeed,
+      brightness: brightness,
+      contrastLevel: 0.5,
+    );
+    return _AccentColors(
+      s.primary,
+      s.onPrimary,
+      s.primary,
+      s.primary.withValues(alpha: dark ? 0.14 : 0.10),
+    );
+  }
   if (accent == NgAccent.blue) {
     return dark
         ? _AccentColors(
@@ -82,6 +116,17 @@ _AccentColors _accentColors(NgAccent accent, Brightness brightness) {
 /// The swatch shown for an accent in Settings.
 Color ngAccentSwatch(NgAccent accent, Brightness brightness) =>
     _accentColors(accent, brightness).accent;
+
+/// A platform-reported ARGB value as the "Match system" seed.
+Color ngSystemSeedFromArgb(int argb) => Color(argb);
+
+/// The "Match system" swatch for a platform [seed].
+Color ngSystemAccentSwatch(Color seed, Brightness brightness) =>
+    _accentColors(NgAccent.blue, brightness, seed).accent;
+
+/// Readable ink on [ngSystemAccentSwatch].
+Color ngSystemAccentInk(Color seed, Brightness brightness) =>
+    _accentColors(NgAccent.blue, brightness, seed).onAccent;
 
 /// NextGen colour roles. Widgets read these, never raw literals.
 @immutable
@@ -158,9 +203,10 @@ class NgColors extends ThemeExtension<NgColors> {
     Brightness brightness,
     NgAccent accent,
     bool pureBlack,
-    bool glow,
-  ) {
-    final a = _accentColors(accent, brightness);
+    bool glow, {
+    Color? systemSeed,
+  }) {
+    final a = _accentColors(accent, brightness, systemSeed);
     // Every ink clears 4.5:1 where it is drawn, for every accent: secondary
     // and muted text (hints, times, details) on every surface and on the
     // accent and status washes that tint rows; status inks on their own
@@ -383,7 +429,13 @@ ThemeData nextGenTheme(
   final hermesThemeStatus = base.extension<HermesTokens>()!;
   final s = profileScheme;
   final fromLook = s == null
-      ? NgColors.build(brightness, look.accent, look.pureBlack, look.glow)
+      ? NgColors.build(
+          brightness,
+          look.accent,
+          look.pureBlack,
+          look.glow,
+          systemSeed: look.matchSystem ? look.systemSeed : null,
+        )
       : NgColors(
           background: s.surface,
           surface: s.surfaceContainerLow,

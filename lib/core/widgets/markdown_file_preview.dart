@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../l10n/l10n.dart';
+import '../render/latex_math.dart';
 import '../render/rich_transcript.dart';
 import 'markdown_code_block.dart';
 import 'markdown_link_handler.dart';
@@ -127,18 +128,27 @@ class _MarkdownFilePreviewState extends State<MarkdownFilePreview> {
                             ...richProseWidgets(
                               text: block as String,
                               tablesOnly: true,
-                              markdown: (text) => MarkdownBody(
-                                data: text,
-                                fitContent: false,
-                                sizedImageBuilder: (image) =>
-                                    image.alt?.isNotEmpty == true
-                                    ? Text(image.alt!)
-                                    : const Icon(
-                                        Icons.image_not_supported_outlined,
-                                      ),
-                                onTapLink: (_, href, _) =>
-                                    openMarkdownWebLink(context, href),
-                                styleSheet: MarkdownStyleSheet.fromTheme(theme),
+                              markdown: (text) => ValueListenableBuilder<bool>(
+                                valueListenable: latexMathTypesetting,
+                                builder: (context, typeset, _) => MarkdownBody(
+                                  key: ValueKey(typeset),
+                                  data: text,
+                                  fitContent: false,
+                                  blockSyntaxes: latexMarkdownBlockSyntaxes(),
+                                  inlineSyntaxes: latexMarkdownInlineSyntaxes(),
+                                  builders: latexMarkdownBuilders(),
+                                  sizedImageBuilder: (image) =>
+                                      image.alt?.isNotEmpty == true
+                                      ? Text(image.alt!)
+                                      : const Icon(
+                                          Icons.image_not_supported_outlined,
+                                        ),
+                                  onTapLink: (_, href, _) =>
+                                      openMarkdownWebLink(context, href),
+                                  styleSheet: MarkdownStyleSheet.fromTheme(
+                                    theme,
+                                  ),
+                                ),
                               ),
                             ),
                       ],

@@ -6,6 +6,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import '../controllers/delegated_task_controller.dart';
 import '../services/delegated_task_history.dart';
 import '../l10n/l10n.dart';
+import '../render/latex_math.dart';
 import '../render/rich_transcript.dart';
 import 'markdown_code_block.dart';
 import 'background_report_card.dart';
@@ -318,13 +319,20 @@ class _TranscriptRow extends StatelessWidget {
               if (!splitMarkdownCodeBlocks(
                 row.text,
               ).whereType<String>().any(richProseContainsTable))
-                MarkdownBody(
-                  data: row.text,
-                  selectable: true,
-                  onTapLink: (_, href, _) =>
-                      unawaited(openMarkdownWebLink(context, href)),
-                  sizedImageBuilder: (config) =>
-                      Text(config.alt ?? context.l10n.task_image_placeholder),
+                ValueListenableBuilder<bool>(
+                  valueListenable: latexMathTypesetting,
+                  builder: (context, typeset, _) => MarkdownBody(
+                    key: ValueKey(typeset),
+                    data: row.text,
+                    selectable: true,
+                    blockSyntaxes: latexMarkdownBlockSyntaxes(),
+                    inlineSyntaxes: latexMarkdownInlineSyntaxes(),
+                    builders: latexMarkdownBuilders(),
+                    onTapLink: (_, href, _) =>
+                        unawaited(openMarkdownWebLink(context, href)),
+                    sizedImageBuilder: (config) =>
+                        Text(config.alt ?? context.l10n.task_image_placeholder),
+                  ),
                 )
               else
                 SelectionArea(
@@ -341,14 +349,22 @@ class _TranscriptRow extends StatelessWidget {
                           ...richProseWidgets(
                             text: block as String,
                             tablesOnly: true,
-                            markdown: (text) => MarkdownBody(
-                              data: text,
-                              selectable: false,
-                              onTapLink: (_, href, _) =>
-                                  unawaited(openMarkdownWebLink(context, href)),
-                              sizedImageBuilder: (config) => Text(
-                                config.alt ??
-                                    context.l10n.task_image_placeholder,
+                            markdown: (text) => ValueListenableBuilder<bool>(
+                              valueListenable: latexMathTypesetting,
+                              builder: (context, typeset, _) => MarkdownBody(
+                                key: ValueKey(typeset),
+                                data: text,
+                                selectable: false,
+                                blockSyntaxes: latexMarkdownBlockSyntaxes(),
+                                inlineSyntaxes: latexMarkdownInlineSyntaxes(),
+                                builders: latexMarkdownBuilders(),
+                                onTapLink: (_, href, _) => unawaited(
+                                  openMarkdownWebLink(context, href),
+                                ),
+                                sizedImageBuilder: (config) => Text(
+                                  config.alt ??
+                                      context.l10n.task_image_placeholder,
+                                ),
                               ),
                             ),
                           ),

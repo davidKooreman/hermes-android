@@ -36,7 +36,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'ng_first_run_done': true,
+    });
     PackageInfo.setMockInitialValues(
       appName: 'Hermes',
       packageName: 'com.nous.hermes',
@@ -92,6 +94,34 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpRoot(tester, prefs, GlobalKey<HermesAppState>());
       expect(find.text('Ласкаво просимо до Ares'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Polish runtime choice survives relaunch with current Core copy',
+    (tester) async {
+      tester.binding.platformDispatcher.localesTestValue = const [Locale('en')];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+      final prefs = await SharedPreferences.getInstance();
+      final key = GlobalKey<HermesAppState>();
+      await _pumpRoot(tester, prefs, key);
+      await key.currentState!.setLocale(const Locale('pl'));
+      await tester.pumpAndSettle();
+      expect(LocalePreference.read(prefs), const Locale('pl'));
+      expect(LocalePreference.name(const Locale('pl')), 'Polski');
+      final localizedContext = tester.element(find.byType(Navigator).first);
+      expect(Localizations.localeOf(localizedContext), const Locale('pl'));
+      expect(
+        localizedContext.l10n.ng_core_handoff_title,
+        'Kończenie zadań grupowych',
+      );
+      expect(localizedContext.l10n.ng_core_handoff_update, contains('Core'));
+      expect(localizedContext.l10n.ng_wheel_list_view, 'Widok listy');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpRoot(tester, prefs, GlobalKey<HermesAppState>());
+      final relaunchedContext = tester.element(find.byType(Navigator).first);
+      expect(Localizations.localeOf(relaunchedContext), const Locale('pl'));
+      expect(relaunchedContext.l10n.ng_wheel_next, 'Następny');
     },
   );
 

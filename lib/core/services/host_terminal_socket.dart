@@ -74,9 +74,15 @@ extension HostTerminalSocket on DashboardClient {
   }
 }
 
-/// A workspace or host-terminal origin must be HTTPS, or plain HTTP only on
-/// loopback, with no credentials, query or fragment. Plain-HTTP LAN gateways
-/// cannot carry a host shell.
+/// A workspace or host-terminal origin must be HTTPS, or plain HTTP on
+/// loopback or on a private-network IPv4 literal, with no credentials, query
+/// or fragment. Named plain-HTTP hosts may resolve anywhere, so they stay
+/// excluded; strict IPv4 literals inside the owner's own network (RFC1918 or
+/// the CGNAT 100.64.0.0/10 space Tailscale uses) match what the app's own
+/// docs recommend for LAN and tailnet connections. The trust model here is
+/// "the owner's network is trusted" — unlike loopback these addresses cross
+/// shared media, and 100.64/10 is shared space rather than the owner's LAN
+/// per se.
 bool secureHostTerminalOrigin(String baseUrl) {
   final base = Uri.tryParse(baseUrl);
   if (base == null ||
@@ -85,9 +91,27 @@ bool secureHostTerminalOrigin(String baseUrl) {
       base.hasFragment) {
     return false;
   }
+  if (base.scheme == 'https') return true;
+  if (base.scheme != 'http') return false;
   const loopback = {'127.0.0.1', '::1', 'localhost'};
-  return base.scheme == 'https' ||
-      (base.scheme == 'http' && loopback.contains(base.host));
+  return loopback.contains(base.host) || _privateIPv4Literal(base.host);
+}
+
+/// True for a strict IPv4 literal inside 10/8, 172.16/12, 192.168/16 or
+/// 100.64/10. [InternetAddress.tryParse] is the point: it rejects the
+/// leading-zero and out-of-range shapes whose text looks private but whose
+/// resolution is not (`010.8.8.8` becomes octal 8.8.8.8 at dial time,
+/// `10.0.0.256` and a trailing dot simply fail to parse). Hostnames, IPv6
+/// literals and anything else return false.
+bool _privateIPv4Literal(String host) {
+  final addr = InternetAddress.tryParse(host);
+  if (addr == null || addr.type != InternetAddressType.IPv4) return false;
+  final o = addr.rawAddress;
+  if (o[0] == 10) return true;
+  if (o[0] == 172 && o[1] >= 16 && o[1] <= 31) return true;
+  if (o[0] == 192 && o[1] == 168) return true;
+  if (o[0] == 100 && o[1] >= 64 && o[1] <= 127) return true;
+  return false;
 }
 
 bool validHostTerminalId(String id) =>

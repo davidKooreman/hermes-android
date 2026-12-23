@@ -1,5 +1,5 @@
 name: mobile-push
-version: 0.1.0
+version: 0.2.0
 description: "Opt-in encrypted UnifiedPush hints; authenticated reconciliation, no remote approval."
 python_dependencies:
   - "fastapi>=0.115,<1"
@@ -7,6 +7,7 @@ python_dependencies:
   - "cryptography>=44,<51"
   - "dnspython>=2.6,<3"
 provides_hooks:
+  - post_llm_call
   - on_session_end
   - on_human_input_request
   - on_human_input_resolved
