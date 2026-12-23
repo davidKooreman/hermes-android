@@ -144,7 +144,7 @@ internal object HermesAutoNotifications {
     fun showNewChatEntry(c: Context, args: Map<*, *>): Boolean {
         if (!policy(c)) return false
         val connectionJson = (args["connectionJson"] as? String).orEmpty()
-        ensureCarChannel(c)
+        ensureChannel(c, null)
         val tapIntent = PendingIntent.getActivity(c, 3,
             Intent(c, MainActivity::class.java)
                 .setAction("com.hermesagent.hermes_android.action.NEW_CHAT")
@@ -200,7 +200,7 @@ internal object HermesAutoNotifications {
         val readLabel = (args["readLabel"] as? String) ?: "Mark as read"
         val userLabel = (args["userLabel"] as? String) ?: "You"
         val connectionJson = args["connectionJson"] as? String
-        ensureCarChannel(c)
+        ensureChannel(c, null)
         val remote = RemoteInput.Builder("reply").setLabel(replyLabel).build()
         val replyIntent = Intent(c, MainActivity::class.java)
             .setAction("com.hermesagent.hermes_android.action.VOICE_REPLY")
