@@ -20,6 +20,7 @@ import '../services/text_size_preference.dart';
 import '../services/turn_notification_service.dart' show notificationStrings;
 import '../widgets/desktop_shortcuts.dart';
 import 'desktop_os.dart';
+import 'desktop_panel.dart';
 import 'global_hotkey.dart';
 import 'power_events.dart';
 import 'quick_entry.dart';
@@ -79,10 +80,11 @@ class DesktopIntegration {
       spawn: quickEntrySpawn,
     );
     power = PowerEventsListener(channel: powerChannel);
+    panel = DesktopPanelController(prefs: prefs, channel: shell.channel);
     hotkey = GlobalHotkeyController(
       prefs: prefs,
       shortcuts: ShortcutsStore(preferences),
-      onPressed: () => unawaited(quickEntry.toggle()),
+      onPressed: () => unawaited(_toggleEntry()),
       channel: hotkeyChannel,
       platform: platform,
     );
@@ -91,8 +93,11 @@ class DesktopIntegration {
       labels: _trayLabels,
       onAction: handleTrayAction,
       notificationsPaused: () => !_notifications.value.enabled,
-      quickEntryAvailable: () => true,
-      refreshOn: _notifications,
+      // The message box is quick entry's place in menu bar mode.
+      quickEntryAvailable: () => !panel.isOn,
+      openLast: () => panel.isOn,
+      onOtherCall: panel.handleCall,
+      refreshOn: Listenable.merge([_notifications, _panelMode]),
       channel: shell.channel,
     );
   }
@@ -119,6 +124,10 @@ class DesktopIntegration {
   final void Function(SavedConnection connection)? _openOwner;
 
   late final TrayController tray;
+
+  /// Menu bar mode: the window as a message box beside the icon.
+  late final DesktopPanelController panel;
+  final ValueNotifier<bool> _panelMode = ValueNotifier(false);
   late final QuickEntryLauncher quickEntry;
   late final GlobalHotkeyController hotkey;
 
@@ -132,10 +141,22 @@ class DesktopIntegration {
   void start() {
     if (_disposed) return;
     current = this;
+    _panelMode.value = panel.isOn;
+    panel.addListener(_onPanel);
+    tray.status.addListener(_onTrayStatus);
     tray.start();
+    panel.start();
     hotkey.start();
     power.start();
   }
+
+  void _onPanel() => _panelMode.value = panel.isOn;
+
+  void _onTrayStatus() =>
+      panel.onTray(shown: tray.status.value == TrayStatus.shown);
+
+  Future<void> _toggleEntry() async =>
+      panel.isOn ? await panel.toggle() : await quickEntry.toggle();
 
   AppLocalizations strings() {
     final custom = _strings;
@@ -151,7 +172,7 @@ class DesktopIntegration {
     final l = strings();
     return TrayLabels(
       tooltip: 'Ares',
-      open: l.desktop_tray_open,
+      open: panel.isOn ? l.desktop_panel_open_window : l.desktop_tray_open,
       newChat: l.desktop_tray_new_chat,
       quickEntry: l.desktop_tray_quick_entry,
       pauseNotifications: l.desktop_tray_pause_notifications,
@@ -160,8 +181,12 @@ class DesktopIntegration {
   }
 
   /// Opens quick entry (command palette); false when it could not open.
-  Future<bool> openQuickEntry() =>
-      _disposed ? Future.value(false) : quickEntry.show();
+  Future<bool> openQuickEntry() async {
+    if (_disposed) return false;
+    if (!panel.isOn) return quickEntry.show();
+    await panel.show();
+    return true;
+  }
 
   /// The hand-back from the quick-entry window: show the main window and
   /// route a prefill-only link through the validated deep-link router, to
@@ -203,12 +228,13 @@ class DesktopIntegration {
     if (_disposed) return;
     switch (action) {
       case TrayAction.open:
-        unawaited(_shell.showWindow());
+        unawaited(panel.isPanel ? panel.openWindow() : _shell.showWindow());
       case TrayAction.newChat:
-        unawaited(_shell.showWindow());
         _onNewChat();
+        // The box in menu bar mode, the full window otherwise.
+        unawaited(_shell.showWindow());
       case TrayAction.quickEntry:
-        unawaited(quickEntry.toggle());
+        unawaited(_toggleEntry());
       case TrayAction.pauseNotifications:
         unawaited(_setNotificationsEnabled(!_notifications.value.enabled));
       case TrayAction.quit:
@@ -228,6 +254,9 @@ class DesktopIntegration {
     _disposed = true;
     if (identical(current, this)) current = null;
     quickEntry.dispose();
+    tray.status.removeListener(_onTrayStatus);
+    panel.removeListener(_onPanel);
+    panel.dispose();
     power.dispose();
     await hotkey.dispose();
     await tray.dispose();

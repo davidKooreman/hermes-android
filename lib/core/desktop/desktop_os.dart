@@ -54,6 +54,7 @@ class DesktopOsPrefs {
   DesktopOsPrefs(this._prefs);
 
   static const trayKey = 'desktop_tray_enabled_v1';
+  static const menuBarModeKey = 'desktop_menu_bar_mode_v1';
   static const closeToTrayKey = 'desktop_close_to_tray_v1';
   static const hotkeyEnabledKey = 'desktop_quick_entry_hotkey_enabled_v1';
   static const hotkeyChordKey = 'desktop_quick_entry_hotkey_v1';
@@ -62,7 +63,14 @@ class DesktopOsPrefs {
 
   SharedPreferences get preferences => _prefs;
 
-  bool get trayEnabled => _prefs.getBool(trayKey) ?? false;
+  /// The window is a small message box beside the icon
+  /// (`desktop_panel.dart`).
+  bool get menuBarMode => _prefs.getBool(menuBarModeKey) ?? false;
+
+  /// Menu bar mode always has the icon: it is the way in.
+  bool get trayEnabled => menuBarMode || traySetting;
+
+  bool get traySetting => _prefs.getBool(trayKey) ?? false;
 
   /// Closing the main window hides it to the tray. Only applies while the
   /// tray icon is on, so the window can always be brought back.
@@ -76,6 +84,8 @@ class DesktopOsPrefs {
   /// The saved quick-entry chord in `shortcuts_store` notation, or null for
   /// the platform default.
   String? get hotkeyChord => _prefs.getString(hotkeyChordKey);
+
+  Future<void> setMenuBarMode(bool value) => _setBool(menuBarModeKey, value);
 
   Future<void> setTrayEnabled(bool value) => _setBool(trayKey, value);
 

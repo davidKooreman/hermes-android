@@ -5,6 +5,7 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/bots/bot_face_builder.dart';
 import '../../core/free_models/free_models_entry.dart';
@@ -66,6 +67,7 @@ import '../../core/settings/settings_browser.dart';
 import 'slash_suggestions.dart';
 import '../nextgen_l10n.dart';
 import '../../core/desktop/desktop_integration.dart';
+import '../../core/desktop/desktop_panel.dart';
 import '../../core/desktop/quick_entry.dart';
 import '../theme/system_accent.dart';
 
@@ -203,12 +205,85 @@ class _NgMainPageState extends State<_NgMainContent>
   final LinkedHashMap<String, NgChatController> _cache = LinkedHashMap();
   static const _maxCached = 3;
 
+  // ── Menu bar mode ───────────────────────────────────────────────────
+
+  /// How long a finished chat stays in the closed message box before the
+  /// box opens empty again.
+  static const _panelKeepsChat = Duration(minutes: 10);
+
+  late final DesktopPanelController? _panel = DesktopIntegration.current?.panel;
+  late DesktopPanelMode _panelMode = _panel?.mode ?? DesktopPanelMode.off;
+  late bool _panelHidden = _panel?.hidden ?? false;
+  DateTime? _panelClosedAt;
+  Timer? _panelReset;
+
+  /// A reply landed while the box was closed: it is what opens next.
+  bool _panelUnseenReply = false;
+  AppLifecycleState? _lifecycle;
+
+  /// One key per open chat, so folding into the box or opening the full
+  /// window moves its view, with the attachments picked so far, instead of
+  /// building another.
+  final _chatViewKeys = Expando<GlobalKey>();
+
+  void _onPanelChanged() {
+    final panel = _panel;
+    if (panel == null || !mounted) return;
+    final from = _panelMode;
+    _panelMode = panel.mode;
+    if (from != _panelMode) {
+      if (panel.isPanel) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        // Turned on: show what it is, an empty box. Folding the full window
+        // away keeps its chat for as long as closing the box does.
+        if (from == DesktopPanelMode.off || _landing || _roomTarget != null) {
+          _newChat();
+        }
+      }
+      setState(() {});
+    }
+    if (_panelHidden == panel.hidden) return;
+    _panelHidden = panel.hidden;
+    _panelReset?.cancel();
+    if (_panelHidden) {
+      _panelClosedAt = DateTime.now();
+      _panelReset = Timer(_panelKeepsChat, _startFreshInPanel);
+    } else {
+      // A timer does not run while the computer sleeps.
+      final closed = _panelClosedAt;
+      if (panel.isPanel &&
+          closed != null &&
+          DateTime.now().difference(closed) >= _panelKeepsChat) {
+        _startFreshInPanel();
+      }
+      _panelClosedAt = null;
+      _panelUnseenReply = false;
+    }
+    // Closed is out of sight: replies and questions then notify.
+    didChangeAppLifecycleState(_lifecycle ?? AppLifecycleState.resumed);
+  }
+
+  void _startFreshInPanel() {
+    final chat = _chat;
+    final panel = _panel;
+    if (!mounted || panel == null || !panel.isPanel) return;
+    if (chat != null &&
+        (chat.running || chat.request != null || _panelUnseenReply)) {
+      return;
+    }
+    _newChat();
+    panel.expectCompose();
+    drawWhileHidden();
+  }
+
   @override
   void initState() {
     super.initState();
     widget.shareIntents?.pendingShare.addListener(_onExternalAction);
     widget.launchIntents?.pendingQuickChat.addListener(_onExternalAction);
     WidgetsBinding.instance.addObserver(this);
+    _foreground = !_panelHidden;
+    _panel?.addListener(_onPanelChanged);
     _desktopShortcutSub = desktopShortcutBus.stream.listen(_onDesktopShortcut);
     _quickEntryTargets = QuickEntryTargets.register(
       _quickEntryChats,
@@ -242,6 +317,11 @@ class _NgMainPageState extends State<_NgMainContent>
   void dispose() {
     widget.shareIntents?.pendingShare.removeListener(_onExternalAction);
     widget.launchIntents?.pendingQuickChat.removeListener(_onExternalAction);
+    _panelReset?.cancel();
+    if (_panel case final panel?) {
+      panel.removeListener(_onPanelChanged);
+      scheduleMicrotask(() => panel.setCovered(this, false));
+    }
     _desktopShortcutSub?.cancel();
     _quickEntryTargets?.call();
     final deepLinkListener = _deepLinkListener;
@@ -356,6 +436,7 @@ class _NgMainPageState extends State<_NgMainContent>
     final id = _takeOpenRequest(scope);
     if (id == null) return;
     _scaffold.currentState?.closeDrawer();
+    if (_panel?.isPanel ?? false) unawaited(_panel!.show());
     if (id == _chat?.storedId) {
       _showPlainChat();
       return;
@@ -426,6 +507,12 @@ class _NgMainPageState extends State<_NgMainContent>
     super.didChangeDependencies();
     final scope = NgScope.of(context);
     _mainRouteCurrent = ModalRoute.isCurrentOf(context) != false;
+    if (_panel case final panel?) {
+      final covered = !_mainRouteCurrent;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) panel.setCovered(this, covered);
+      });
+    }
     _onTurnActivityChanged = scope.onTurnActivityChanged;
     if (!identical(_notificationGateway, scope.gateway)) {
       _notificationGateway = scope.gateway;
@@ -475,7 +562,12 @@ class _NgMainPageState extends State<_NgMainContent>
           !external &&
           !answering &&
           parkedActive == null) {
-        _landing = true;
+        // The message box opens ready to type, never on the launch page.
+        if (_panel?.isPanel ?? false) {
+          _openId(null, '', initial: true);
+        } else {
+          _landing = true;
+        }
       } else if (requested == null &&
           !action &&
           !external &&
@@ -537,11 +629,14 @@ class _NgMainPageState extends State<_NgMainContent>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
     final wasForeground = _foreground;
     // In sight while resumed or only covered (the notification shade).
+    // The message box is out of sight once closed, whatever the state says.
     _foreground =
-        state == AppLifecycleState.resumed ||
-        (!isWindowsPlatform && state == AppLifecycleState.inactive);
+        !(_panel?.hidden ?? false) &&
+        (state == AppLifecycleState.resumed ||
+            (!isWindowsPlatform && state == AppLifecycleState.inactive));
     final chat = _chat;
     if (!_foreground && wasForeground) {
       // Only the chat that was actually visible has just been seen. A room
@@ -970,6 +1065,9 @@ class _NgMainPageState extends State<_NgMainContent>
       return;
     }
     unawaited(_sessions?.refresh());
+    if (identical(chat, _chat) && (_panel?.hidden ?? false)) {
+      _panelUnseenReply = !ngTurnEndedSilently(chat);
+    }
     final label = chat.title.isEmpty ? ngL.ng_hermes_replied : chat.title;
     final onScreen = _foreground && _plainChatVisible && identical(chat, _chat);
     if (!onScreen && ngTurnEndedSilently(chat)) {
@@ -1799,7 +1897,8 @@ class _NgMainPageState extends State<_NgMainContent>
     // Wide windows dock the sessions sidebar beside the chat; compact and
     // medium windows keep the modal drawer. The same sidebar State (search,
     // filter, scroll) is reused across the breakpoint via [_sidebarKey].
-    final docked = expanded && !_dockedSidebarCollapsed;
+    final docked =
+        expanded && !_dockedSidebarCollapsed && !(_panel?.isPanel ?? false);
     _sessions?.drawerOpen = docked;
 
     final sidebar = NgSessionsSidebar(
@@ -1825,6 +1924,7 @@ class _NgMainPageState extends State<_NgMainContent>
       }
     }
 
+    final inPanel = _panel?.isPanel ?? false;
     final roomTarget = _roomTarget;
     final view = roomTarget != null
         ? BotRoomScreen(
@@ -1857,6 +1957,7 @@ class _NgMainPageState extends State<_NgMainContent>
         ? const SizedBox.shrink()
         : NgChatView(
             key: ObjectKey(chat),
+            panel: inPanel ? _panel : null,
             chat: chat,
             initialSharedPayload: _sharedPayload,
             onOpenSidebar: toggleSidebar,
@@ -1871,7 +1972,26 @@ class _NgMainPageState extends State<_NgMainContent>
             onOpenCommandPalette: _openCommandPalette,
           );
 
-    final chatView = view;
+    // Phones keep the plain tree; only a desktop window folds and unfolds.
+    final chatView = _panel == null || view is! NgChatView
+        ? view
+        : KeyedSubtree(key: _chatViewKeys[chat!] ??= GlobalKey(), child: view);
+
+    if (inPanel) {
+      return CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              unawaited(_panel!.hide()),
+        },
+        // Focus stays in here when nothing has it, or Escape would go unheard
+        // after a click into the conversation.
+        child: FocusScope(
+          child: KeyboardInsetGuard(
+            child: Scaffold(key: _scaffold, body: chatView),
+          ),
+        ),
+      );
+    }
 
     final systemLeftBackGesture =
         Theme.of(context).platform == TargetPlatform.android &&

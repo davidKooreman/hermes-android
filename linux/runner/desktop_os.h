@@ -18,5 +18,6 @@ typedef struct _AresDesktopOs AresDesktopOs;
 // Attaches the integration to the primary window. It frees itself when the
 // window is destroyed.
 void ares_desktop_os_attach(FlView* view, GtkWindow* window);
+void ares_desktop_os_present(GtkWindow* window, bool first_frame);
 
 #endif  // RUNNER_DESKTOP_OS_H_

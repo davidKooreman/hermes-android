@@ -24,6 +24,38 @@ Dart: `lib/core/desktop/`. Settings: **Desktop integration** card in Classic Set
 - macOS: `NSStatusItem` with a template SF Symbol.
 - Linux: a **StatusNotifierItem** (`org.kde.StatusNotifierItem` with a `com.canonical.dbusmenu` menu, `linux/runner/status_notifier.cc`), implemented over GDBus with no new library. It works on X11 and Wayland wherever the shell hosts one: KDE Plasma, GNOME with the AppIndicator/KStatusNotifierItem extension, Xfce, MATE, Cinnamon, Budgie, LXQt and wlroots bars (waybar). The item owns `org.kde.StatusNotifierItem-<pid>-<n>`, registers with `org.kde.StatusNotifierWatcher` whenever one appears (a shell restart re-registers it), shows the bundle icon as `IconPixmap` (22, 32 and 48 px), and keeps each menu item's dbusmenu id for the process lifetime, so a click on a menu the host built earlier still names the action it showed. Only on X11, and only while no watcher hosts the item, the fallback is the XEmbed `GtkStatusIcon` (a `_NET_SYSTEM_TRAY_S<n>` tray host); a StatusNotifierItem that comes up later removes the XEmbed icon, so there are never two. `isTraySupported` is true when a watcher reports a host or an XEmbed host runs. Showing is asynchronous, so `setTray` answers `true` only once the icon is shown (it waits at most 2.5 s, then answers `false`); a later change is reported with `onTrayStatus`. Without either (plain GNOME on Wayland, for example) Settings shows one disabled row. `tool/native_tests/linux_sni_check.sh` runs the item against a fake watcher and host on a private D-Bus.
 
+## Menu bar mode (panel)
+
+An opt-in mode (**Desktop integration → Use Ares from the menu bar / system tray**, off by default) that turns the primary window into a small message box anchored to the tray icon. It is the same process, gateway connection and composer as the full window, so it sends for real. Quick entry is unchanged and stays available when the mode is off.
+
+Dart (`lib/core/desktop/desktop_panel.dart`) owns the mode and the wanted height; the runner owns placement, window chrome, visibility and the icon click. All calls are on `com.hermesagent.ares/shell`, primary window only.
+
+| Direction | Method | Arguments | Result |
+| --- | --- | --- | --- |
+| Dart → runner | `isPanelSupported` | — | `bool` |
+| Dart → runner | `setPanel` | `{mode: "off" / "panel" / "window", width, height, pinned}` (logical pixels, doubles) | `bool` applied |
+| Dart → runner | `showPanel`, `hidePanel`, `togglePanel` | — | — |
+| runner → Dart | `onPanelVisible` | `bool` | — (the panel was shown or hidden, whoever asked) |
+| runner → Dart | `onPanelCollapse` | — | — (the full window was closed in `window` mode) |
+
+Modes:
+
+- `off`: the ordinary window, as without this feature. Leaving another mode restores the normal chrome, the last normal frame and the taskbar/Dock entry. It does not show a hidden window; Dart calls `showWindow` next.
+- `panel`: borderless-looking box, always on top, no taskbar or Dock entry, not resizable by the user, `width` x `height` clamped to the work area. Switching to `panel` from another mode saves the normal frame and hides the window; Dart then calls `showPanel` when it should appear. While already in `panel`, `setPanel` only updates size and `pinned`, in one step without animation, keeping the edge nearest the icon fixed. It never shows or hides. A closed panel is resized straight away, not at its next opening, because Flutter on macOS holds the app until a frame of the new size arrives (Dart draws it). For an open panel Dart first waits until the display clock is running (`settleDisplayClock`), or that hold lasts a full second.
+- `window`: the mode is on, but the full window is open. The runner restores the normal chrome and frame, shows and focuses it. Closing it hides it and sends `onPanelCollapse`; Dart answers with `setPanel` `panel`. It never quits the app.
+
+Rules every runner follows:
+
+- **Placement:** beside the tray icon, on the icon's monitor, inside the work area with an 8 px gap: below a top bar, above a bottom one. The hotkey uses the same place. When the icon's position is unknown (Linux hosts that give none, Wayland), use the top right of the active monitor's work area where the window system allows placement.
+- **Icon click:** in `panel` mode a primary click toggles the panel and a secondary click opens the menu (macOS: also Control-click). In `window` mode a primary click shows and focuses the full window. In `off` mode nothing changes.
+- **Hide on click away:** the panel hides when the app loses focus to another app, unless `pinned`. Ares' own dialogs (file picker, menus) do not count. A click on the icon that caused the focus loss must hide the panel, not hide it and show it again: a toggle within 300 ms of a focus-loss hide does nothing.
+- **Closing** the panel (Escape, handled by Dart; Alt+F4 or another window-manager close) hides it and gives the keyboard back to the app underneath, not to the taskbar or tray overflow the icon click went through.
+- `showWindow` (deep links, a second launch, a Dock click) shows the panel in `panel` mode and the full window otherwise. `quit` works in every mode.
+- `onPanelVisible` is sent only on a change.
+- **Start hidden:** the runner remembers, in its own store, whether the last `setPanel` mode was `off`. When it was not, the next launch does not show the window (or a Dock or taskbar entry) at the first frame. Dart then calls `setPanel`, or `showWindow` when something needs the full window. If neither arrives within 20 seconds, the runner shows the normal window, so a failed start can never leave Ares running with no way in.
+
+Dart falls back to the ordinary window for the session when the tray icon stays unavailable, and opens the full window when there is no usable connection (signed out, sign-in needed). After ten minutes hidden the panel starts a new chat, unless the open one is still working, waits for an answer or has a reply that was not seen.
+
 ## Quick entry (HUD)
 
 A small always-on-top window for typing a prompt into a chosen chat or a new one. Opened from the tray, the global hotkey, or **Quick entry** in the command palette (Classic and NextGen).

@@ -91,8 +91,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
         SendMessageTimeoutW(existing, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data),
                             SMTO_ABORTIFHUNG, 2000, &received);
       } else if (args.empty()) {
-        ::ShowWindow(existing, IsIconic(existing) ? SW_RESTORE : SW_SHOW);
-        ::SetForegroundWindow(existing);
+        DWORD pid = 0;
+        if (::GetWindowThreadProcessId(existing, &pid) && pid != 0) {
+          ::AllowSetForegroundWindow(pid);
+          ::PostMessageW(existing, DesktopOs::kShowMain, 0, 0);
+        }
       }
     }
     if (single_instance) ::CloseHandle(single_instance);

@@ -540,6 +540,12 @@
     "target": "device.keep-awake"
   },
   {
+    "id": "desktop.menu-bar-mode",
+    "category": "device",
+    "scope": "shared",
+    "target": "desktop"
+  },
+  {
     "id": "desktop.tray",
     "category": "device",
     "scope": "shared",

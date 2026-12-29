@@ -7566,6 +7566,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktop_hotkey_reset => '既定値を使用';
 
   @override
+  String get desktop_panel_setting_mac => 'メニューバーからAresを使う';
+
+  @override
+  String get desktop_panel_setting_pc => 'システムトレイからAresを使う';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Aresが小さなメッセージ欄になります。アイコンをクリックして入力し、必要なときだけ全体のウィンドウを開きます。';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'どこでも$shortcutを押すとメッセージ欄が開きます。';
+  }
+
+  @override
+  String get desktop_panel_open_window => '全体のウィンドウを開く';
+
+  @override
+  String get desktop_panel_keep_open => '開いたままにする';
+
+  @override
   String get capture_screen_action => '画面をキャプチャ';
 
   @override
@@ -22410,6 +22431,14 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       '組み込み Tailscale: サーバーの最初の確認に失敗しても、Ares はこのデバイスの tailnet 上の登録を保持するため、再試行に新しい認証キーは不要になりました。Ares がバックグラウンドにあるときも接続は維持され、認証キーが拒否された場合はその旨が表示されます。';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'メニューバーやシステムトレイから入力：「設定」→「デスクトップ統合」でオンにし、Aresのアイコンをクリックして入力します。小さな欄は返信に合わせて広がり、ボタンひとつで全体のウィンドウを開けます。';
+
+  @override
+  String get whats_new_559_connections =>
+      '接続の更新：SSH接続とライブ音声で使うコンポーネントを、より新しいバージョンに更新しました。';
 
   @override
   String get whats_new_558_task_refresh =>

@@ -2,6 +2,19 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+  /// Menu bar mode: the launch must not put the window on screen. The nib
+  /// orders it in once, which also starts the engine, so it is taken out
+  /// again in the same turn, before anything is drawn.
+  var startsHidden = AresPanel.startsHidden {
+    didSet { if !startsHidden { alphaValue = 1 } }
+  }
+
+  override func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
+    if startsHidden { alphaValue = 0 }
+    super.order(place, relativeTo: otherWin)
+    if startsHidden, place != .out { super.order(.out, relativeTo: 0) }
+  }
+
   override func awakeFromNib() {
     let arguments = Array(CommandLine.arguments.dropFirst())
     let flutterViewController: FlutterViewController
@@ -81,6 +94,8 @@ class MainFlutterWindow: NSWindow {
         }
       }
     } else {
+      // Menu bar mode: no Dock icon, not even for the launch.
+      if startsHidden { NSApp.setActivationPolicy(.accessory) }
       flutterViewController = FlutterViewController()
     }
     let windowFrame = self.frame

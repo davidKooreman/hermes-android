@@ -1,6 +1,7 @@
 // Device settings, appearance, connection information and app info.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -384,6 +385,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             id: 'desktop',
             category: SettingsCategory.device,
             title: (l) => l.desktop_integration_title,
+            terms: (l) =>
+                '${desktopMenuBarModeTitle(l, defaultTargetPlatform)} ${l.desktop_tray_setting} ${l.desktop_hotkey_setting}',
             builder: (_) => DesktopIntegrationCard(preferences: prefs),
           ),
         if (desktopShortcutsAvailable())

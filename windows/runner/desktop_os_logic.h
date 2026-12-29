@@ -6,6 +6,8 @@
 // clang++ -std=c++17 -Wall -Wextra -Werror on any host
 // (tool/native_tests/run.sh).
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -14,6 +16,74 @@
 #include <vector>
 
 namespace ares::desktop {
+
+enum class PanelMode { kOff, kPanel, kWindow };
+
+inline std::optional<PanelMode> ParsePanelMode(std::string_view mode) {
+  if (mode == "off") return PanelMode::kOff;
+  if (mode == "panel") return PanelMode::kPanel;
+  if (mode == "window") return PanelMode::kWindow;
+  return std::nullopt;
+}
+
+enum class CloseAction { kExit, kHide, kCollapse };
+
+inline CloseAction PanelClose(PanelMode mode, bool quitting, bool tray_hide) {
+  if (quitting) return CloseAction::kExit;
+  if (mode == PanelMode::kWindow) return CloseAction::kCollapse;
+  return mode == PanelMode::kPanel || tray_hide ? CloseAction::kHide
+                                               : CloseAction::kExit;
+}
+
+inline bool SuppressToggle(std::optional<uint64_t> blur_ms, uint64_t now_ms) {
+  return blur_ms && now_ms - *blur_ms < 300;
+}
+
+inline bool HideOnBlur(PanelMode mode, bool visible, bool pinned, bool ours) {
+  return mode == PanelMode::kPanel && visible && !pinned && !ours;
+}
+
+// Whether a window is an app someone was working in, so that it gets the
+// keyboard back when the panel goes away. The taskbar, the tray overflow and
+// overlays are tool windows or refuse activation.
+inline bool TakesFocusBack(bool visible, bool minimized, bool cloaked,
+                           bool tool_window, bool no_activate) {
+  return visible && !minimized && !cloaked && !tool_window && !no_activate;
+}
+
+struct PanelRect {
+  int x, y, width, height;
+};
+
+inline int PanelExtent(double logical, double scale, int available) {
+  if (!(logical > 0)) return 1;
+  const double pixels = std::min(logical * scale, static_cast<double>(available));
+  return std::max(1, static_cast<int>(std::round(pixels)));
+}
+
+inline PanelRect PlacePanel(PanelRect work, std::optional<PanelRect> icon,
+                            double width, double height, double scale = 1) {
+  const int gap = static_cast<int>(std::round(8 * scale));
+  const int dx = std::min(gap, std::max(0, (work.width - 1) / 2));
+  const int dy = std::min(gap, std::max(0, (work.height - 1) / 2));
+  const int w = PanelExtent(width, scale, work.width - 2 * dx);
+  const int h = PanelExtent(height, scale, work.height - 2 * dy);
+  const int left = work.x + dx, top = work.y + dy;
+  const int right = work.x + work.width - dx - w;
+  const int bottom = work.y + work.height - dy - h;
+  if (!icon) return {right, bottom, w, h};
+
+  // An overflow flyout can be inside the work area. Use its nearest edge,
+  // preferring a horizontal bar at a corner.
+  const int cx = icon->x + icon->width / 2;
+  const int cy = icon->y + icon->height / 2;
+  const int l = cx - work.x, r = work.width - l;
+  const int t = cy - work.y, b = work.height - t;
+  if (std::min(l, r) < std::min(t, b)) {
+    return {l < r ? left : right, std::clamp(cy - h / 2, top, bottom), w, h};
+  }
+  return {std::clamp(cx - w / 2, left, right), t < b ? top : bottom, w, h};
+}
 
 // ---- Text -----------------------------------------------------------------
 

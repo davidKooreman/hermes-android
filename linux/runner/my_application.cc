@@ -20,9 +20,9 @@ struct _MyApplication {
   FlMethodChannel* deep_links;
   gchar* pending_link;
   gboolean links_ready;
-  // Set once Flutter rendered the primary's first frame (which shows it).
-  // Before that, an activation or a link leaves showing to first_frame_cb.
+  // Rendering can finish while a panel launch remains hidden.
   gboolean first_frame_shown;
+  gboolean present_pending;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -59,10 +59,12 @@ static void deep_link_call_cb(FlMethodChannel* channel, FlMethodCall* call,
 // Brings the primary window back: shown even when it was closed to the tray
 // (hidden), restored when minimised, and raised.
 static void present_primary(MyApplication* self) {
-  if (self->primary == nullptr || !self->first_frame_shown) return;
-  gtk_widget_show(GTK_WIDGET(self->primary));
-  gtk_window_deiconify(self->primary);
-  gtk_window_present(self->primary);
+  if (self->primary == nullptr) return;
+  if (!self->first_frame_shown) {
+    self->present_pending = TRUE;
+    return;
+  }
+  ares_desktop_os_present(self->primary, false);
 }
 
 // Shows the primary window and hands |link| to Dart's validated router, or
@@ -81,8 +83,13 @@ static void deliver_link(MyApplication* self, const gchar* link) {
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
-  gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
   self->first_frame_shown = TRUE;
+  if (self->primary != nullptr) {
+    ares_desktop_os_present(self->primary, !self->present_pending);
+    self->present_pending = FALSE;
+  } else {
+    gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+  }
 }
 
 // Implements GApplication::activate.

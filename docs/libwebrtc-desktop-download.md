@@ -1,6 +1,6 @@
 # libwebrtc download for Windows and Linux builds
 
-GPT-Live voice uses `flutter_webrtc` 1.6.3. On Windows and Linux, its CMake
+GPT-Live voice uses `flutter_webrtc` 1.8.0. On Windows and Linux, its CMake
 does not build WebRTC: it downloads a prebuilt `libwebrtc` at configure time
 and links the app against it. This page records what it downloads, how Ares
 checks it, and what is still trusted.
@@ -11,15 +11,17 @@ checks it, and what is still trusted.
 `third_party/libwebrtc_version.ini`:
 
 ```ini
-binary_version = libwebrtc.m150.7871.07
-download_url   = https://github.com/webrtc-sdk/libwebrtc/releases/download
+binary_version = m150.7871.10
+download_url   = https://github.com/webrtc-sdk/webrtc-build/releases/download
 ```
 
 and fetches `<download_url>/<binary_version>/libwebrtc-<os>-<arch>-release.zip`
 into its own `third_party/downloads/` (inside the pub cache), then extracts it
 to `third_party/libwebrtc/`. `<os>` is `win` or `linux`; `<arch>` is `x64` or
 `arm64` (from `CMAKE_GENERATOR_PLATFORM` on Windows, `FLUTTER_TARGET_PLATFORM`
-on Linux). GitHub redirects the URL to `webrtc-sdk/libwebrtc-wrapper`.
+on Linux). Since flutter_webrtc 1.8.0 the ini points at the canonical
+`webrtc-sdk/webrtc-build` releases (earlier plugin versions used the
+`webrtc-sdk/libwebrtc` redirects).
 
 The plugin's `file(DOWNLOAD)` has **no checksum**, and the plugin skips the
 download whenever the archive is already in `third_party/downloads/`. Its
@@ -27,13 +29,13 @@ CMake takes no URL or hash override.
 
 | Archive | SHA-256 | Size |
 |---|---|---|
-| `libwebrtc-win-x64-release.zip` | `0cf141cd803af8f860080d94861d2d591ab9081a28f5cdead1b7c775ad5d3bf8` | 8,809,098 |
-| `libwebrtc-win-arm64-release.zip` | `2546c8cc20a4326d6b40e06a250a642733e80e03a1ba36a0b115a491d65d3f85` | 7,625,855 |
-| `libwebrtc-linux-x64-release.zip` | `ef380526cf9616848bc0b97b24990cbf2ad851c209d5dce93cc3ebb9d3789fbc` | 9,244,559 |
-| `libwebrtc-linux-arm64-release.zip` | `887de0a1da6c9b8807da9fe2fc237e03ac5fcc3df4142a5f8889d66baa24bf08` | 8,326,710 |
+| `libwebrtc-win-x64-release.zip` | `07bbc368878aa79b4e1dc30f94f6184f34ce6d9b7bec48452b0850221be98120` | 8,563,190 |
+| `libwebrtc-win-arm64-release.zip` | `f1bd5513f09f1420d72aa49c730ac84a0b4cac2c3277c67fbc8825c4c07ef155` | 7,252,797 |
+| `libwebrtc-linux-x64-release.zip` | `74472289b318d4302ac70ab6d1a55ae051b6914dac13935fd7a63954c3f407ab` | 9,246,746 |
+| `libwebrtc-linux-arm64-release.zip` | `f5e55c772548796797212fa3bfdb456ef7858f676ae8d0771b39e805216e9bda` | 8,330,966 |
 
-Each hash was computed locally from the downloaded archive and equals both
-the release's own `.shasum` file and GitHub's asset digest (2026-11-26).
+Each hash equals the release's own `.shasum` file (2026-12-21); the
+linux-x64 archive was additionally downloaded and hashed locally.
 
 ## How Ares checks it
 
@@ -62,7 +64,7 @@ When flutter_webrtc moves to another libwebrtc release, the configure stops
 with "flutter_webrtc now downloads …". Then:
 
 1. read the new release's assets
-   (`gh api repos/webrtc-sdk/libwebrtc/releases/tags/<version>`), download the
+   (`gh api repos/webrtc-sdk/webrtc-build/releases/tags/<version>`), download the
    four archives, compute their SHA-256 and compare with the release's
    `.shasum` files and asset digests;
 2. update the version and hashes in `libwebrtc_pin.cmake`, this page and

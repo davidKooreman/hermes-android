@@ -1,5 +1,7 @@
 #include "desktop_os.h"
 
+#include <dwmapi.h>
+#include <flutter_windows.h>
 #include <shellapi.h>
 #include <windowsx.h>
 #include <wtsapi32.h>
@@ -18,6 +20,13 @@ namespace {
 using flutter::EncodableList;
 using flutter::EncodableMap;
 using flutter::EncodableValue;
+using ares::desktop::PanelMode;
+
+constexpr UINT kCheckBlur = WM_APP + 0x45;
+constexpr UINT_PTR kStartupTimer = 0xA7E7;
+constexpr wchar_t kSettings[] = L"Software\\Ares";
+// DWMWA_WINDOW_CORNER_PREFERENCE on SDKs predating Windows 11.
+constexpr DWORD kCornerPreference = 33;
 
 constexpr UINT kTrayCallback = WM_APP + 0x41;
 constexpr UINT kCapturePicked = WM_APP + 0x42;
@@ -33,6 +42,16 @@ bool BoolField(const EncodableMap& map, const char* key) {
   const auto* value = Field(map, key);
   const auto* flag = value ? std::get_if<bool>(value) : nullptr;
   return flag && *flag;
+}
+
+double Dimension(const EncodableMap& map, const char* key) {
+  const auto* value = Field(map, key);
+  if (value) {
+    if (auto n = std::get_if<double>(value)) return *n;
+    if (auto n = std::get_if<int32_t>(value)) return *n;
+    if (auto n = std::get_if<int64_t>(value)) return static_cast<double>(*n);
+  }
+  return 0;
 }
 
 std::string StringField(const EncodableMap& map, const char* key) {
@@ -59,9 +78,18 @@ std::wstring WideFromUtf8(const std::string& text) {
 
 }  // namespace
 
-DesktopOs::DesktopOs(HWND window, flutter::FlutterEngine* engine)
+DesktopOs::DesktopOs(HWND window, HWND view, flutter::FlutterEngine* engine)
     : window_(window),
+      view_(view),
       taskbar_created_(::RegisterWindowMessageW(L"TaskbarCreated")) {
+  DWORD start = 0;
+  DWORD size = sizeof(start);
+  if (::RegGetValueW(HKEY_CURRENT_USER, kSettings, L"StartInPanel",
+                     RRF_RT_REG_DWORD, nullptr, &start, &size) == ERROR_SUCCESS &&
+      start != 0) {
+    startup_pending_ = ::SetTimer(window_, kStartupTimer, 20000, nullptr) != 0;
+    skip_first_show_ = startup_pending_;
+  }
   shell_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
       engine->messenger(), "com.hermesagent.ares/shell",
       &flutter::StandardMethodCodec::GetInstance());
@@ -94,6 +122,7 @@ DesktopOs::DesktopOs(HWND window, flutter::FlutterEngine* engine)
 }
 
 DesktopOs::~DesktopOs() {
+  CancelStartup();
   // Exit releases the hotkey even if Dart never got to unregister it.
   UnregisterHotkey();
   tray_wanted_ = false;
@@ -112,12 +141,33 @@ DesktopOs::~DesktopOs() {
 void DesktopOs::HandleShell(
     const flutter::MethodCall<EncodableValue>& call, Result result) {
   const std::string& method = call.method_name();
+  if (method == "isPanelSupported") {
+    result->Success(EncodableValue(true));
+    return;
+  }
+  if (method == "setPanel") {
+    const auto* args = std::get_if<EncodableMap>(call.arguments());
+    result->Success(EncodableValue(args && SetPanel(*args)));
+    return;
+  }
+  if (method == "showPanel" || method == "hidePanel" ||
+      method == "togglePanel") {
+    if (mode_ == PanelMode::kPanel) {
+      if (method == "showPanel") ShowMain();
+      if (method == "hidePanel") DismissPanel();
+      if (method == "togglePanel") TogglePanel();
+    }
+    result->Success();
+    return;
+  }
   if (method == "showWindow") {
     ShowMain();
     result->Success();
     return;
   }
   if (method == "quit") {
+    quitting_ = true;
+    CancelStartup();
     // Closing from inside a channel callback would destroy the engine that
     // is dispatching it; post the close instead. Close-to-tray is off now.
     close_to_tray_ = false;
@@ -422,10 +472,182 @@ void DesktopOs::RemoveTray() {
   tray_installed_ = false;
 }
 
+void DesktopOs::CancelStartup() {
+  if (startup_pending_) ::KillTimer(window_, kStartupTimer);
+  startup_pending_ = false;
+}
+
+bool DesktopOs::SetPanel(const EncodableMap& args) {
+  const auto next = ares::desktop::ParsePanelMode(StringField(args, "mode"));
+  if (!next) return false;
+  const bool entering = *next == PanelMode::kPanel && mode_ != *next;
+  if (entering && !restore_pending_) {
+    normal_.length = sizeof(normal_);
+    if (!::GetWindowPlacement(window_, &normal_)) return false;
+    style_ = ::GetWindowLongPtrW(window_, GWL_STYLE);
+    ex_style_ = ::GetWindowLongPtrW(window_, GWL_EXSTYLE);
+  }
+  CancelStartup();
+  const DWORD start = *next == PanelMode::kOff ? 0u : 1u;
+  ::RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, L"StartInPanel", REG_DWORD,
+                    &start, sizeof(start));
+  pinned_ = BoolField(args, "pinned");
+  width_ = Dimension(args, "width");
+  height_ = Dimension(args, "height");
+  const bool leaving = mode_ == PanelMode::kPanel && mode_ != *next;
+  if (leaving) HidePanel();
+  mode_ = *next;
+  if (entering || leaving) {
+    blur_ms_.reset();
+    ::ShowWindow(window_, SW_HIDE);
+    // WS_VISIBLE must follow Dart's explicit show, not the saved frame.
+    const LONG_PTR frame = entering ? static_cast<LONG_PTR>(WS_POPUP) |
+                                         WS_CLIPCHILDREN | WS_CLIPSIBLINGS
+                                   : style_ & ~static_cast<LONG_PTR>(WS_VISIBLE);
+    const LONG_PTR extended = entering
+        ? (ex_style_ & ~static_cast<LONG_PTR>(WS_EX_APPWINDOW)) | WS_EX_TOOLWINDOW
+        : ex_style_;
+    ::SetWindowLongPtrW(window_, GWL_STYLE, frame);
+    ::SetWindowLongPtrW(window_, GWL_EXSTYLE, extended);
+    const DWORD corners = entering ? 2u : 0u;
+    ::DwmSetWindowAttribute(window_, kCornerPreference, &corners, sizeof(corners));
+    const bool above = entering || (ex_style_ & WS_EX_TOPMOST) != 0;
+    // The frame and the size change together: a title bar put around the
+    // message box first would squeeze Flutter into what is left for a frame.
+    const RECT& normal = normal_.rcNormalPosition;
+    ::SetWindowPos(window_, above ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0,
+                   normal.right - normal.left, normal.bottom - normal.top,
+                   SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOACTIVATE |
+                       (leaving ? 0u : SWP_NOSIZE));
+    if (leaving) {
+      restore_pending_ = true;
+      WINDOWPLACEMENT hidden = normal_;
+      hidden.showCmd = SW_HIDE;
+      ::SetWindowPlacement(window_, &hidden);
+    }
+  }
+  if (mode_ == PanelMode::kPanel) {
+    skip_first_show_ = true;
+    PlacePanel(0, !entering);
+  } else if (mode_ == PanelMode::kWindow) {
+    ShowMain();
+  }
+  return true;
+}
+
+void DesktopOs::PlacePanel(UINT dpi, bool resize_only) {
+  if (placing_) return;  // SetWindowPos can synchronously change DPI.
+  NOTIFYICONIDENTIFIER id{};
+  id.cbSize = sizeof(id);
+  id.hWnd = window_;
+  id.uID = kTrayIconId;
+  RECT icon{};
+  HMONITOR monitor = nullptr;
+  // The overflow flyout may have closed between showing and growing.
+  if (!resize_only) {
+    anchor_.reset();
+    if (tray_installed_ && SUCCEEDED(::Shell_NotifyIconGetRect(&id, &icon)) &&
+        !::IsRectEmpty(&icon)) {
+      anchor_ = ares::desktop::PanelRect{
+          static_cast<int>(icon.left), static_cast<int>(icon.top),
+          static_cast<int>(icon.right - icon.left),
+          static_cast<int>(icon.bottom - icon.top)};
+    }
+  }
+  if (anchor_) {
+    const POINT centre{anchor_->x + anchor_->width / 2,
+                       anchor_->y + anchor_->height / 2};
+    monitor = ::MonitorFromPoint(centre, MONITOR_DEFAULTTONULL);
+    if (!monitor) anchor_.reset();
+  }
+  if (!monitor) monitor = ::MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY);
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (!::GetMonitorInfoW(monitor, &info)) return;
+  const RECT& work = info.rcWork;
+  if (!dpi) dpi = FlutterDesktopGetDpiForMonitor(monitor);
+  const auto rect = ares::desktop::PlacePanel(
+      {static_cast<int>(work.left), static_cast<int>(work.top),
+       static_cast<int>(work.right - work.left),
+       static_cast<int>(work.bottom - work.top)},
+      anchor_, width_, height_, dpi / 96.0);
+  placing_ = true;
+  ::SetWindowPos(window_, HWND_TOPMOST, rect.x, rect.y, rect.width, rect.height,
+                 SWP_NOACTIVATE);
+  placing_ = false;
+}
+
+void DesktopOs::PanelVisible(bool visible) {
+  if (panel_visible_ == visible) return;
+  panel_visible_ = visible;
+  shell_->InvokeMethod("onPanelVisible", std::make_unique<EncodableValue>(visible));
+}
+
+void DesktopOs::HidePanel() {
+  PanelVisible(false);
+  ::ShowWindow(window_, SW_HIDE);
+}
+
+// Closed by hand rather than by a click elsewhere.
+void DesktopOs::DismissPanel() {
+  PanelVisible(false);
+  ReturnFocus();
+  HidePanel();
+}
+
+// The icon click made the taskbar or the tray overflow the previous window,
+// and hiding would leave the keyboard there: give it to the app beneath.
+void DesktopOs::ReturnFocus() {
+  if (::GetForegroundWindow() != window_) return;
+  for (HWND next = ::GetWindow(window_, GW_HWNDFIRST); next;
+       next = ::GetWindow(next, GW_HWNDNEXT)) {
+    if (next == window_) continue;
+    DWORD cloaked = 0;
+    ::DwmGetWindowAttribute(next, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    const LONG_PTR style = ::GetWindowLongPtrW(next, GWL_EXSTYLE);
+    if (ares::desktop::TakesFocusBack(
+            ::IsWindowVisible(next) != FALSE, ::IsIconic(next) != FALSE,
+            cloaked != 0, (style & WS_EX_TOOLWINDOW) != 0,
+            (style & WS_EX_NOACTIVATE) != 0)) {
+      ::SetForegroundWindow(next);
+      return;
+    }
+  }
+}
+
+void DesktopOs::TogglePanel() {
+  if (ares::desktop::SuppressToggle(blur_ms_, ::GetTickCount64())) return;
+  if (panel_visible_) DismissPanel();
+  else ShowMain();
+}
+
+void DesktopOs::CheckBlur(HWND next) {
+  DWORD pid = 0;
+  if (!next || !::GetWindowThreadProcessId(next, &pid)) return;
+  if (ares::desktop::HideOnBlur(mode_, panel_visible_, pinned_,
+                                menu_open_ || pid == ::GetCurrentProcessId())) {
+    blur_ms_ = ::GetTickCount64();
+    HidePanel();
+  }
+}
+
 void DesktopOs::ShowMain() {
+  CancelStartup();
+  skip_first_show_ = true;
+  const bool panel = mode_ == PanelMode::kPanel;
+  if (panel) PlacePanel();
+  if (!panel && restore_pending_) {
+    restore_pending_ = false;
+    ::SetWindowPlacement(window_, &normal_);
+  }
   if (!::IsWindowVisible(window_)) ::ShowWindow(window_, SW_SHOW);
   if (::IsIconic(window_)) ::ShowWindow(window_, SW_RESTORE);
   ::SetForegroundWindow(window_);
+  if (panel) {
+    blur_ms_.reset();
+    PanelVisible(::IsWindowVisible(window_) != FALSE);
+    ::SetFocus(view_);
+  }
 }
 
 void DesktopOs::ShowMenu(int x, int y) {
@@ -447,8 +669,8 @@ void DesktopOs::ShowMenu(int x, int y) {
                   label.c_str());
   }
   // The menu closes on an outside click only if the owner is foreground.
-  ::SetForegroundWindow(window_);
   menu_open_ = true;
+  ::SetForegroundWindow(window_);
   const UINT align = ::GetSystemMetrics(SM_MENUDROPALIGNMENT)
                          ? TPM_RIGHTALIGN
                          : TPM_LEFTALIGN;
@@ -470,11 +692,38 @@ void DesktopOs::ShowMenu(int x, int y) {
 
 std::optional<LRESULT> DesktopOs::HandleMessage(HWND, UINT message,
                                                 WPARAM wparam, LPARAM lparam) {
+  if (message == kShowMain) {
+    ShowMain();
+    return 0;
+  }
+  if (message == WM_TIMER && wparam == kStartupTimer) {
+    if (startup_pending_) ShowMain();
+    return 0;
+  }
+  if (message == kCheckBlur) {
+    CheckBlur(::GetForegroundWindow());
+    return 0;
+  }
+  if (mode_ == PanelMode::kPanel) {
+    if (message == WM_SHOWWINDOW) PanelVisible(wparam != 0);
+    if (message == WM_DPICHANGED) {
+      PlacePanel(LOWORD(wparam));
+      return 0;
+    }
+    if (message == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE) {
+      if (lparam) CheckBlur(reinterpret_cast<HWND>(lparam));
+      else ::PostMessageW(window_, kCheckBlur, 0, 0);
+      return 0;
+    }
+    // A hidden tray menu owner must not focus its Flutter child.
+    if (message == WM_ACTIVATE && !::IsWindowVisible(window_)) return 0;
+  }
   if (message == kTrayCallback) {
     switch (LOWORD(lparam)) {
       case NIN_SELECT:
       case NIN_KEYSELECT:
-        ShowMain();
+        if (mode_ == PanelMode::kPanel) TogglePanel();
+        else ShowMain();
         break;
       case WM_CONTEXTMENU:
         ShowMenu(GET_X_LPARAM(wparam), GET_Y_LPARAM(wparam));
@@ -539,8 +788,14 @@ std::optional<LRESULT> DesktopOs::HandleMessage(HWND, UINT message,
     }
     return 0;
   }
-  if (message == WM_CLOSE && close_to_tray_ && tray_installed_) {
-    ::ShowWindow(window_, SW_HIDE);
+  if (message == WM_CLOSE) {
+    const auto action = ares::desktop::PanelClose(
+        mode_, quitting_, close_to_tray_ && tray_installed_);
+    if (action == ares::desktop::CloseAction::kExit) return std::nullopt;
+    DismissPanel();
+    if (action == ares::desktop::CloseAction::kCollapse) {
+      shell_->InvokeMethod("onPanelCollapse", nullptr);
+    }
     return 0;
   }
   return std::nullopt;

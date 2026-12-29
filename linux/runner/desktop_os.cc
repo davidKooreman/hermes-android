@@ -1,6 +1,7 @@
 #include "desktop_os.h"
 
 #include <unistd.h>
+#include <glib/gstdio.h>
 
 #include <algorithm>
 #include <cstring>
@@ -16,6 +17,9 @@
 #include "status_notifier.h"
 
 namespace {
+
+using ares::desktop::PanelMode;
+using ares::desktop::PanelRect;
 
 FlValue* MapValue(FlValue* map, const char* key) {
   if (map == nullptr || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
@@ -67,8 +71,28 @@ void Respond(FlMethodCall* call, FlMethodResponse* response) {
 
 }  // namespace
 
+struct NormalFrame {
+  int x = 0, y = 0, width = 0, height = 0;
+  int request_width = -1, request_height = -1;
+  bool decorated = true, header = false, resizable = true;
+  bool skip_taskbar = false, skip_pager = false;
+  bool above = false, maximised = false, fullscreen = false;
+};
+
 struct _AresDesktopOs {
   GtkWindow* window = nullptr;
+  GtkWidget* view = nullptr;
+  NormalFrame normal;
+  PanelMode mode = PanelMode::kOff;
+  bool pinned = false;
+  bool panel_visible = false;
+  bool skip_first_show = false;
+  bool quitting = false;
+  double width = 0, height = 0;
+  std::optional<PanelRect> anchor;
+  std::optional<uint64_t> blur_ms;
+  guint startup_timer = 0;
+  guint blur_idle = 0;
   FlMethodChannel* shell = nullptr;
   // Tray: a StatusNotifierItem (status_notifier.h) wherever a desktop shell
   // hosts one (KDE, GNOME with the AppIndicator extension, Xfce, MATE,
@@ -232,11 +256,194 @@ void RemoveTray(AresDesktopOs* self) {
   self->sni = nullptr;
 }
 
+void CancelStartup(AresDesktopOs* self) {
+  if (self->startup_timer) g_source_remove(self->startup_timer);
+  self->startup_timer = 0;
+}
+
+gchar* StartupPath() {
+  return g_build_filename(g_get_user_config_dir(), "ares", "start-in-panel",
+                          nullptr);
+}
+
+void RememberStartup(bool enabled) {
+  g_autofree gchar* path = StartupPath();
+  if (!enabled) {
+    g_unlink(path);
+  } else if (!g_file_test(path, G_FILE_TEST_EXISTS)) {
+    g_autofree gchar* dir = g_path_get_dirname(path);
+    if (g_mkdir_with_parents(dir, 0700) == 0) {
+      g_file_set_contents(path, "", 0, nullptr);
+    }
+  }
+}
+
+double Dimension(FlValue* args, const char* key) {
+  FlValue* value = MapValue(args, key);
+  if (!value) return 0;
+  if (fl_value_get_type(value) == FL_VALUE_TYPE_FLOAT) {
+    return fl_value_get_float(value);
+  }
+  return fl_value_get_type(value) == FL_VALUE_TYPE_INT
+             ? static_cast<double>(fl_value_get_int(value))
+             : 0;
+}
+
+void PlacePanel(AresDesktopOs* self) {
+  GtkWindow* window = self->window;
+  GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
+  auto anchor = self->anchor;
+  if (TrayEmbedded(self)) {
+    GdkRectangle icon{};
+    if (gtk_status_icon_get_geometry(self->tray, nullptr, &icon, nullptr)) {
+      anchor = PanelRect{icon.x, icon.y, icon.width, icon.height};
+    }
+  }
+  GdkMonitor* monitor = nullptr;
+  if (anchor) {
+    monitor = gdk_display_get_monitor_at_point(display, anchor->x, anchor->y);
+  } else if (IsX11() && !self->panel_visible) {
+    GdkSeat* seat = gdk_display_get_default_seat(display);
+    GdkDevice* pointer = seat ? gdk_seat_get_pointer(seat) : nullptr;
+    if (pointer) {
+      int x, y;
+      gdk_device_get_position(pointer, nullptr, &x, &y);
+      monitor = gdk_display_get_monitor_at_point(display, x, y);
+    }
+  }
+  if (!monitor) {
+    monitor = gdk_display_get_monitor_at_window(
+        display, gtk_widget_get_window(GTK_WIDGET(window)));
+  }
+  if (!monitor) return;
+  GdkRectangle area{};
+  gdk_monitor_get_workarea(monitor, &area);
+  const auto rect = ares::desktop::PlacePanel(
+      {area.x, area.y, area.width, area.height}, anchor, self->width, self->height);
+  // Non-resizable GTK windows follow the child's natural size.
+  gtk_widget_set_size_request(self->view, rect.width, rect.height);
+  gtk_window_resize(window, rect.width, rect.height);
+  if (IsX11()) gtk_window_move(window, rect.x, rect.y);
+}
+
+void PanelVisible(AresDesktopOs* self, bool visible) {
+  if (self->panel_visible == visible) return;
+  self->panel_visible = visible;
+  g_autoptr(FlValue) value = fl_value_new_bool(visible);
+  fl_method_channel_invoke_method(self->shell, "onPanelVisible", value,
+                                  nullptr, nullptr, nullptr);
+}
+
+void HidePanel(AresDesktopOs* self) {
+  if (self->blur_idle) {
+    g_source_remove(self->blur_idle);
+    self->blur_idle = 0;
+  }
+  PanelVisible(self, false);
+  gtk_widget_hide(GTK_WIDGET(self->window));
+}
+
+void VisibleChanged(GObject* widget, GParamSpec*, gpointer data) {
+  auto* self = static_cast<AresDesktopOs*>(data);
+  if (self->mode == PanelMode::kPanel) {
+    PanelVisible(self, gtk_widget_get_visible(GTK_WIDGET(widget)));
+  }
+}
+
 void ShowMain(AresDesktopOs* self) {
+  CancelStartup(self);
+  self->skip_first_show = true;
+  if (self->mode == PanelMode::kPanel) PlacePanel(self);
   GtkWidget* widget = GTK_WIDGET(self->window);
   gtk_widget_show(widget);
   gtk_window_deiconify(self->window);
   gtk_window_present(self->window);
+  if (self->mode == PanelMode::kPanel) {
+    self->blur_ms.reset();
+    gtk_widget_grab_focus(self->view);
+    PanelVisible(self, gtk_widget_get_visible(widget));
+  }
+}
+
+gboolean StartupTimeout(gpointer data) {
+  auto* self = static_cast<AresDesktopOs*>(data);
+  self->startup_timer = 0;
+  ShowMain(self);
+  return G_SOURCE_REMOVE;
+}
+
+void TogglePanel(AresDesktopOs* self) {
+  if (ares::desktop::SuppressToggle(self->blur_ms, g_get_monotonic_time() / 1000))
+    return;
+  if (self->panel_visible) HidePanel(self);
+  else ShowMain(self);
+}
+
+void ActivateTray(AresDesktopOs* self) {
+  if (self->mode == PanelMode::kPanel) TogglePanel(self);
+  else ShowMain(self);
+}
+
+void SetPanelChrome(AresDesktopOs* self, bool panel) {
+  GtkWindow* window = self->window;
+  GtkWidget* header = gtk_window_get_titlebar(window);
+  NormalFrame& saved = self->normal;
+  if (panel) {
+    const auto state =
+        gdk_window_get_state(gtk_widget_get_window(GTK_WIDGET(window)));
+    saved.maximised = gtk_window_is_maximized(window);
+    saved.fullscreen = (state & GDK_WINDOW_STATE_FULLSCREEN) != 0;
+    saved.above = (state & GDK_WINDOW_STATE_ABOVE) != 0;
+    saved.decorated = gtk_window_get_decorated(window);
+    saved.header = header && gtk_widget_get_visible(header);
+    saved.resizable = gtk_window_get_resizable(window);
+    saved.skip_taskbar = gtk_window_get_skip_taskbar_hint(window);
+    saved.skip_pager = gtk_window_get_skip_pager_hint(window);
+    gtk_widget_get_size_request(self->view, &saved.request_width,
+                                &saved.request_height);
+    if (IsX11()) gtk_window_get_position(window, &saved.x, &saved.y);
+    gtk_window_get_size(window, &saved.width, &saved.height);
+    if (saved.fullscreen) gtk_window_unfullscreen(window);
+    if (saved.maximised) gtk_window_unmaximize(window);
+  }
+  HidePanel(self);
+  gtk_window_set_decorated(window, !panel && saved.decorated);
+  if (header) gtk_widget_set_visible(header, !panel && saved.header);
+  gtk_window_set_keep_above(window, panel || saved.above);
+  gtk_window_set_skip_taskbar_hint(window, panel || saved.skip_taskbar);
+  gtk_window_set_skip_pager_hint(window, panel || saved.skip_pager);
+  gtk_window_set_resizable(window, !panel && saved.resizable);
+  if (!panel) {
+    gtk_widget_set_size_request(self->view, saved.request_width,
+                                saved.request_height);
+    gtk_window_resize(window, saved.width, saved.height);
+    if (IsX11()) gtk_window_move(window, saved.x, saved.y);
+    if (saved.maximised) gtk_window_maximize(window);
+    if (saved.fullscreen) gtk_window_fullscreen(window);
+  }
+}
+
+bool SetPanel(AresDesktopOs* self, FlValue* args) {
+  const auto next = ares::desktop::ParsePanelMode(StringArg(args, "mode"));
+  if (!next) return false;
+  CancelStartup(self);
+  RememberStartup(*next != PanelMode::kOff);
+  self->pinned = BoolArg(args, "pinned");
+  self->width = Dimension(args, "width");
+  self->height = Dimension(args, "height");
+  const bool panel = *next == PanelMode::kPanel;
+  if (panel != (self->mode == PanelMode::kPanel)) {
+    self->blur_ms.reset();
+    SetPanelChrome(self, panel);
+  }
+  self->mode = *next;
+  if (panel) {
+    self->skip_first_show = true;
+    PlacePanel(self);
+  } else if (*next == PanelMode::kWindow) {
+    ShowMain(self);
+  }
+  return true;
 }
 
 void InvokeTrayAction(AresDesktopOs* self, const std::string& id) {
@@ -247,7 +454,9 @@ void InvokeTrayAction(AresDesktopOs* self, const std::string& id) {
 }
 
 void TrayActivateCb(GtkStatusIcon*, gpointer user_data) {
-  ShowMain(static_cast<AresDesktopOs*>(user_data));
+  auto* self = static_cast<AresDesktopOs*>(user_data);
+  self->anchor.reset();
+  ActivateTray(self);
 }
 
 void TrayPopupCb(GtkStatusIcon*, guint, guint, gpointer user_data) {
@@ -382,7 +591,10 @@ void ShowSniTray(AresDesktopOs* self) {
   if (self->session_bus == nullptr) return;
   if (self->sni == nullptr) {
     ares::tray::StatusNotifier::Callbacks callbacks;
-    callbacks.activate = [self] { ShowMain(self); };
+    callbacks.activate = [self](int x, int y) {
+      self->anchor = ares::desktop::ClickAnchor(x, y);
+      ActivateTray(self);
+    };
     callbacks.menu = [self](const std::string& id) {
       InvokeTrayAction(self, id);
     };
@@ -452,7 +664,58 @@ void QueryTraySupport(AresDesktopOs* self, FlMethodCall* call) {
       });
 }
 
+bool OwnsFocus(AresDesktopOs* self) {
+  if (gtk_grab_get_current() ||
+      (self->menu && gtk_widget_get_mapped(self->menu))) return true;
+  g_autoptr(GList) windows = gtk_window_list_toplevels();
+  for (GList* item = windows; item; item = item->next) {
+    GtkWindow* window = GTK_WINDOW(item->data);
+    if (gtk_window_is_active(window) ||
+        (gtk_widget_get_mapped(GTK_WIDGET(window)) &&
+         gtk_window_get_transient_for(window) == self->window)) return true;
+  }
+#ifdef GDK_WINDOWING_X11
+  // A portal chooser may belong to another process but name our XID.
+  if (IsX11()) {
+    GtkWidget* widget = GTK_WIDGET(self->window);
+    GdkDisplay* display = gtk_widget_get_display(widget);
+    GdkWindow* active = gdk_screen_get_active_window(gtk_widget_get_screen(widget));
+    if (active) {
+      Window owner = None;
+      gdk_x11_display_error_trap_push(display);
+      const bool transient = XGetTransientForHint(
+          GDK_DISPLAY_XDISPLAY(display), GDK_WINDOW_XID(active), &owner);
+      const int error = gdk_x11_display_error_trap_pop(display);
+      g_object_unref(active);
+      return !error && transient &&
+             owner == GDK_WINDOW_XID(gtk_widget_get_window(widget));
+    }
+  }
+#endif
+  return false;
+}
+
 G_GNUC_END_IGNORE_DEPRECATIONS
+
+gboolean CheckBlur(gpointer data) {
+  auto* self = static_cast<AresDesktopOs*>(data);
+  self->blur_idle = 0;
+  if (ares::desktop::HideOnBlur(self->mode, self->panel_visible,
+                                self->pinned, OwnsFocus(self))) {
+    self->blur_ms = g_get_monotonic_time() / 1000;
+    HidePanel(self);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+void ActiveChanged(GObject*, GParamSpec*, gpointer data) {
+  auto* self = static_cast<AresDesktopOs*>(data);
+  // Let GTK deliver focus-in to a dialog before checking all toplevels.
+  if (self->panel_visible && !gtk_window_is_active(self->window) &&
+      !self->blur_idle) {
+    self->blur_idle = g_idle_add(CheckBlur, self);
+  }
+}
 
 #ifdef GDK_WINDOWING_X11
 constexpr unsigned kLockVariants[] = {
@@ -1209,25 +1472,44 @@ gboolean QuitIdleCb(gpointer user_data) {
   return G_SOURCE_REMOVE;
 }
 
-// Closing hides the window only while a tray host shows the icon, so the
-// window can always be brought back.
-gboolean DeleteEventCb(GtkWidget* widget, GdkEvent*, gpointer user_data) {
+gboolean DeleteEventCb(GtkWidget*, GdkEvent*, gpointer user_data) {
   auto* self = static_cast<AresDesktopOs*>(user_data);
-  if (self->close_to_tray && TrayShown(self)) {
-    gtk_widget_hide(widget);
-    return TRUE;
+  const auto action = ares::desktop::PanelClose(
+      self->mode, self->quitting, self->close_to_tray && TrayShown(self));
+  if (action == ares::desktop::CloseAction::kExit) return FALSE;
+  HidePanel(self);
+  if (action == ares::desktop::CloseAction::kCollapse) {
+    fl_method_channel_invoke_method(self->shell, "onPanelCollapse", nullptr,
+                                    nullptr, nullptr, nullptr);
   }
-  return FALSE;
+  return TRUE;
 }
 
 void ShellCallCb(FlMethodChannel*, FlMethodCall* call, gpointer user_data) {
   auto* self = static_cast<AresDesktopOs*>(user_data);
   const gchar* method = fl_method_call_get_name(call);
   g_autoptr(FlMethodResponse) response = nullptr;
-  if (strcmp(method, "showWindow") == 0) {
+  if (strcmp(method, "isPanelSupported") == 0 ||
+      strcmp(method, "setPanel") == 0) {
+    const bool ok = strcmp(method, "isPanelSupported") == 0 ||
+                    SetPanel(self, fl_method_call_get_args(call));
+    g_autoptr(FlValue) value = fl_value_new_bool(ok);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(value));
+  } else if (strcmp(method, "showPanel") == 0 ||
+             strcmp(method, "hidePanel") == 0 ||
+             strcmp(method, "togglePanel") == 0) {
+    if (self->mode == PanelMode::kPanel) {
+      if (strcmp(method, "showPanel") == 0) ShowMain(self);
+      if (strcmp(method, "hidePanel") == 0) HidePanel(self);
+      if (strcmp(method, "togglePanel") == 0) TogglePanel(self);
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (strcmp(method, "showWindow") == 0) {
     ShowMain(self);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (strcmp(method, "quit") == 0) {
+    self->quitting = true;
+    CancelStartup(self);
     self->close_to_tray = false;
     self->tray_wanted = false;
     if (self->tray_call != nullptr) AnswerTray(self);
@@ -1254,6 +1536,10 @@ namespace {
 // The integration lives exactly as long as the primary window.
 void WindowDestroyCb(GtkWidget*, gpointer user_data) {
   auto* self = static_cast<AresDesktopOs*>(user_data);
+  g_signal_handlers_disconnect_by_data(self->window, self);
+  g_object_set_data(G_OBJECT(self->window), "ares-desktop", nullptr);
+  CancelStartup(self);
+  if (self->blur_idle) g_source_remove(self->blur_idle);
   // Exit releases the hotkey and keep-awake even if Dart never got to.
   StopPower(self);
   UngrabHotkey(self);
@@ -1282,9 +1568,24 @@ void WindowDestroyCb(GtkWidget*, gpointer user_data) {
 
 }  // namespace
 
+void ares_desktop_os_present(GtkWindow* window, bool first_frame) {
+  auto* self = static_cast<AresDesktopOs*>(
+      g_object_get_data(G_OBJECT(window), "ares-desktop"));
+  if (!self) return;
+  if (!first_frame) ShowMain(self);
+  else if (!self->skip_first_show) gtk_widget_show(GTK_WIDGET(window));
+}
+
 void ares_desktop_os_attach(FlView* view, GtkWindow* window) {
   auto* self = new _AresDesktopOs();
   self->window = window;
+  self->view = GTK_WIDGET(view);
+  g_object_set_data(G_OBJECT(window), "ares-desktop", self);
+  g_autofree gchar* path = StartupPath();
+  if (g_file_test(path, G_FILE_TEST_EXISTS)) {
+    self->skip_first_show = true;
+    self->startup_timer = g_timeout_add(20000, StartupTimeout, self);
+  }
   FlEngine* engine = fl_view_get_engine(view);
   FlBinaryMessenger* messenger = fl_engine_get_binary_messenger(engine);
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
@@ -1305,6 +1606,8 @@ void ares_desktop_os_attach(FlView* view, GtkWindow* window) {
   fl_method_channel_set_method_call_handler(self->capture, CaptureCallCb, self,
                                             nullptr);
   WatchPower(self);
+  g_signal_connect(window, "notify::visible", G_CALLBACK(VisibleChanged), self);
+  g_signal_connect(window, "notify::is-active", G_CALLBACK(ActiveChanged), self);
   g_signal_connect(window, "delete-event", G_CALLBACK(DeleteEventCb), self);
   g_signal_connect(window, "destroy", G_CALLBACK(WindowDestroyCb), self);
 }

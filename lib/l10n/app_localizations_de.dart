@@ -7829,6 +7829,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktop_hotkey_reset => 'Standard verwenden';
 
   @override
+  String get desktop_panel_setting_mac => 'Ares über die Menüleiste nutzen';
+
+  @override
+  String get desktop_panel_setting_pc => 'Ares über den Infobereich nutzen';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares wird zu einem kleinen Nachrichtenfeld. Klicke auf das Symbol, um zu schreiben, und öffne das ganze Fenster nur bei Bedarf.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Drücke irgendwo $shortcut, um das Nachrichtenfeld zu öffnen.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Ganzes Fenster öffnen';
+
+  @override
+  String get desktop_panel_keep_open => 'Geöffnet lassen';
+
+  @override
   String get capture_screen_action => 'Bildschirm aufnehmen';
 
   @override
@@ -23383,6 +23404,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Integriertes Tailscale: Schlägt die erste Prüfung Ihres Servers fehl, behält Ares den Platz dieses Geräts in Ihrem Tailnet, sodass ein neuer Versuch keinen neuen Auth-Schlüssel mehr braucht. Die Verbindung bleibt auch bestehen, während Ares im Hintergrund läuft, und ein abgelehnter Auth-Schlüssel wird jetzt klar gemeldet.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Schreiben über die Menüleiste oder den Infobereich: Schalte es unter Einstellungen → Desktop-Integration ein, klicke auf das Ares-Symbol und schreibe los. Das kleine Feld wächst mit der Antwort, und eine Taste öffnet das ganze Fenster.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Aktualisierte Verbindungen: SSH-Verbindungen und Live-Sprache laufen jetzt mit neueren Versionen der Komponenten, die Ares dafür verwendet.';
 
   @override
   String get whats_new_558_task_refresh =>

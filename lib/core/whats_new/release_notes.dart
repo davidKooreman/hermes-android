@@ -46,6 +46,7 @@ String _firstRun552(AppLocalizations l) => l.whats_new_552_first_run;
 String _existing552(AppLocalizations l) => l.whats_new_552_existing;
 String _nous552(AppLocalizations l) => l.whats_new_552_nous;
 String _deleteTasks552(AppLocalizations l) => l.whats_new_552_delete_tasks;
+String _connections559(AppLocalizations l) => l.whats_new_559_connections;
 String _taskRefresh558(AppLocalizations l) => l.whats_new_558_task_refresh;
 String _polishHistory557(AppLocalizations l) => l.whats_new_557_polish_history;
 String _assistantLaunch557(AppLocalizations l) =>
@@ -59,6 +60,7 @@ String _groupsProfiles550(AppLocalizations l) =>
 String _localHermes550(AppLocalizations l) => l.whats_new_550_local_hermes;
 String _serverUpdateRetry541(AppLocalizations l) =>
     l.whats_new_541_server_update_retry;
+String _menuBar559(AppLocalizations l) => l.whats_new_559_menu_bar;
 const _desktop537 = {
   TargetPlatform.macOS,
   TargetPlatform.windows,
@@ -157,6 +159,10 @@ String _fixes500(AppLocalizations l) => l.whats_new_500_fixes;
 String _languages500(AppLocalizations l) => l.whats_new_500_languages;
 
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('5.5.9', [
+    ReleaseNoteItem(_menuBar559, platforms: _desktop537),
+    ReleaseNoteItem(_connections559),
+  ]),
   ReleaseNote('5.5.8', [ReleaseNoteItem(_taskRefresh558)]),
   ReleaseNote('5.5.7', [
     ReleaseNoteItem(_polishHistory557),

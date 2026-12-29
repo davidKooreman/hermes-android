@@ -1,3 +1,12 @@
+## [5.5.9] - 2026-12-28
+
+Prepared as `5.5.9+6071` for every platform (remote splits `60711`/`60712`/`60713`, private full-runtime ARM64 `60714`, Play phone `60719`, Automotive `1000006071` build only, Apple build `6071`, Windows `5.5.9.0`). Supersedes published `v5.5.8+6070`; the `v5.5.8` tag is untouched. All new official split, private full and Play codes exceed `6070*`, `60695`, `6069*`, `60684` (`6068*`) and `6066*`.
+
+- **Ares in the menu bar or system tray (Mac, Windows and Linux):** an optional mode, off by default, that turns Ares into a small message box under its icon. Click the icon or press the quick-entry shortcut, type and send; the box grows into a chat for the reply. Escape, a click elsewhere or the icon puts it away, a pin keeps it open, and one button opens the full window on the same chat. After ten minutes away it opens on a new chat, unless a reply is running, unread or waiting for you. Turn it on in **Settings → Desktop integration**. The Linux version is compiled and unit-tested but has not been tried on a real desktop.
+- **Newer connection components (every platform):** `dartssh2` 4.5.0 for SSH and `flutter_webrtc` 1.8.0 (with a re-pinned desktop `libwebrtc`) for live voice. No speed or reliability gain is claimed.
+- **Dependency and build updates (`main`):** `xml` 7.2.0, `build_runner` 2.17.2, `actions/setup-go` 7, the mobile-push `uvicorn` floor, and the split APK version-code fix for the Flutter 3.50.3 Gradle plugin.
+- **Server compatibility caveats:** upgrading Ares does not update or restart a live Hermes server or repair historical tasks. The pinned Core maintenance target stays `fae0a6cf...` and the fresh-server installer stays `ares-shared-context-v1.0.1`.
+
 ## [5.5.8] - 2026-12-21
 
 Prepared as `5.5.8+6070` for every platform (remote splits `60701`/`60702`/`60703`, private full-runtime ARM64 `60704`, Play phone `60709`, Automotive `1000006070` build only, Apple build chosen later by release owner, Windows `5.5.8.0`). Supersedes published `v5.5.7+6069` (published on GitHub, Play and Apple in review; `v5.5.7` tag untouched) and private full ARM64 `60695`. All new official split, private full and Play codes exceed `60695`, `6069*`, `60684` (`6068*`) and `6066*`.

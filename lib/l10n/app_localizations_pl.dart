@@ -7828,6 +7828,27 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktop_hotkey_reset => 'Przywróć domyślny';
 
   @override
+  String get desktop_panel_setting_mac => 'Używaj Aresa z paska menu';
+
+  @override
+  String get desktop_panel_setting_pc => 'Używaj Aresa z zasobnika systemowego';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares zmienia się w małe pole wiadomości. Kliknij ikonę, aby pisać, a pełne okno otwieraj tylko w razie potrzeby.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Naciśnij $shortcut w dowolnym miejscu, aby otworzyć pole wiadomości.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Otwórz pełne okno';
+
+  @override
+  String get desktop_panel_keep_open => 'Nie zamykaj';
+
+  @override
   String get capture_screen_action => 'Przechwyć ekran';
 
   @override
@@ -23367,6 +23388,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Wbudowany Tailscale: jeśli pierwsze sprawdzenie serwera się nie powiedzie, Ares zachowuje miejsce tego urządzenia w Twoim tailnecie, więc ponowna próba nie wymaga już nowego klucza uwierzytelniającego. Połączenie działa też, gdy Ares jest w tle, a odrzucony klucz jest teraz wyraźnie zgłaszany.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Pisz z paska menu lub zasobnika systemowego: włącz tę opcję w Ustawienia → Integracja z pulpitem, a potem kliknij ikonę Aresa i pisz. Małe pole powiększa się, aby pokazać odpowiedź, a jeden przycisk otwiera pełne okno.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Aktualizacja połączeń: połączenia SSH i rozmowa głosowa na żywo korzystają teraz z nowszych wersji używanych przez Ares komponentów.';
 
   @override
   String get whats_new_558_task_refresh =>

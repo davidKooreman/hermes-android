@@ -30,8 +30,8 @@ const _noticeAssets = <String>[
 ];
 
 const _webrtc =
-    'WebRTC (webrtc-sdk 150.7871.04 Android, iOS, macOS; '
-    'libwebrtc m150.7871.07 Windows, Linux)';
+    'WebRTC (webrtc-sdk 150.7871.10 Android, iOS, macOS; '
+    'libwebrtc m150.7871.10 Windows, Linux)';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -97,7 +97,7 @@ void main() {
       _webrtc,
       _webrtc,
       'audioswitch (com.github.davidliu, Android)',
-      'flutter_webrtc (1.6.3) NOTICE',
+      'flutter_webrtc (1.8.0) NOTICE',
       'unorm_dart (0.3.3)',
       'Unicode Character Database (unorm_dart 0.3.3 normalisation data)',
     ]);

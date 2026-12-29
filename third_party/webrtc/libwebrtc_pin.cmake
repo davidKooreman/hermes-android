@@ -11,17 +11,17 @@
 # an archive already there. A version flutter_webrtc asks for that is not
 # pinned here stops the configure. See docs/libwebrtc-desktop-download.md.
 
-set(ARES_LIBWEBRTC_VERSION "libwebrtc.m150.7871.07")
+set(ARES_LIBWEBRTC_VERSION "m150.7871.10")
 set(ARES_LIBWEBRTC_URL_BASE
-    "https://github.com/webrtc-sdk/libwebrtc/releases/download")
+    "https://github.com/webrtc-sdk/webrtc-build/releases/download")
 set(ARES_LIBWEBRTC_SHA256_win_x64
-    "0cf141cd803af8f860080d94861d2d591ab9081a28f5cdead1b7c775ad5d3bf8")
+    "07bbc368878aa79b4e1dc30f94f6184f34ce6d9b7bec48452b0850221be98120")
 set(ARES_LIBWEBRTC_SHA256_win_arm64
-    "2546c8cc20a4326d6b40e06a250a642733e80e03a1ba36a0b115a491d65d3f85")
+    "f1bd5513f09f1420d72aa49c730ac84a0b4cac2c3277c67fbc8825c4c07ef155")
 set(ARES_LIBWEBRTC_SHA256_linux_x64
-    "ef380526cf9616848bc0b97b24990cbf2ad851c209d5dce93cc3ebb9d3789fbc")
+    "74472289b318d4302ac70ab6d1a55ae051b6914dac13935fd7a63954c3f407ab")
 set(ARES_LIBWEBRTC_SHA256_linux_arm64
-    "887de0a1da6c9b8807da9fe2fc237e03ac5fcc3df4142a5f8889d66baa24bf08")
+    "f5e55c772548796797212fa3bfdb456ef7858f676ae8d0771b39e805216e9bda")
 
 # The archive's OS and arch fields, chosen as flutter_webrtc chooses them.
 function(ares_libwebrtc_target out_os out_arch)

@@ -5,11 +5,82 @@
 // this header is unit-tested with clang++ -std=c++17 -Wall -Wextra -Werror
 // on any host (tool/native_tests/run.sh).
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <optional>
 #include <cstddef>
 #include <string>
 #include <string_view>
 
 namespace ares::desktop {
+
+enum class PanelMode { kOff, kPanel, kWindow };
+
+inline std::optional<PanelMode> ParsePanelMode(std::string_view mode) {
+  if (mode == "off") return PanelMode::kOff;
+  if (mode == "panel") return PanelMode::kPanel;
+  if (mode == "window") return PanelMode::kWindow;
+  return std::nullopt;
+}
+
+enum class CloseAction { kExit, kHide, kCollapse };
+
+inline CloseAction PanelClose(PanelMode mode, bool quitting, bool tray_hide) {
+  if (quitting) return CloseAction::kExit;
+  if (mode == PanelMode::kWindow) return CloseAction::kCollapse;
+  return mode == PanelMode::kPanel || tray_hide ? CloseAction::kHide
+                                               : CloseAction::kExit;
+}
+
+inline bool SuppressToggle(std::optional<uint64_t> blur_ms, uint64_t now_ms) {
+  return blur_ms && now_ms - *blur_ms < 300;
+}
+
+inline bool HideOnBlur(PanelMode mode, bool visible, bool pinned, bool ours) {
+  return mode == PanelMode::kPanel && visible && !pinned && !ours;
+}
+
+struct PanelRect {
+  int x, y, width, height;
+};
+
+inline std::optional<PanelRect> ClickAnchor(int x, int y) {
+  if (x == 0 && y == 0) return std::nullopt;
+  return PanelRect{x, y, 0, 0};
+}
+
+inline int PanelExtent(double logical, double scale, int available) {
+  if (!(logical > 0)) return 1;
+  const double pixels = std::min(logical * scale, static_cast<double>(available));
+  return std::max(1, static_cast<int>(std::round(pixels)));
+}
+
+inline PanelRect PlacePanel(PanelRect work, std::optional<PanelRect> icon,
+                            double width, double height, double scale = 1) {
+  const int gap = static_cast<int>(std::round(8 * scale));
+  const int dx = std::min(gap, std::max(0, (work.width - 1) / 2));
+  const int dy = std::min(gap, std::max(0, (work.height - 1) / 2));
+  const int w = PanelExtent(width, scale, work.width - 2 * dx);
+  const int h = PanelExtent(height, scale, work.height - 2 * dy);
+  const int left = work.x + dx, top = work.y + dy;
+  const int right = work.x + work.width - dx - w;
+  const int bottom = work.y + work.height - dy - h;
+  if (!icon) return {right, top, w, h};
+
+  // An overflow flyout can be inside the work area. Use its nearest edge,
+  // preferring a horizontal bar at a corner.
+  const int64_t cx = static_cast<int64_t>(icon->x) + icon->width / 2;
+  const int64_t cy = static_cast<int64_t>(icon->y) + icon->height / 2;
+  const int64_t l = cx - work.x, r = work.width - l;
+  const int64_t t = cy - work.y, b = work.height - t;
+  if (std::min(l, r) < std::min(t, b)) {
+    const auto y = std::clamp<int64_t>(cy - h / 2, top, bottom);
+    return {l < r ? left : right, static_cast<int>(y), w, h};
+  }
+  const auto x = std::clamp<int64_t>(cx - w / 2, left, right);
+  return {static_cast<int>(x), t < b ? top : bottom, w, h};
+}
 
 // Item ids are Dart-defined action names: lower-case words and hyphens.
 inline bool ValidTrayItemId(std::string_view id) {

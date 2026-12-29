@@ -147,7 +147,60 @@ void TestPower() {
 
 }  // namespace
 
+void TestPanel() {
+  using namespace ares::desktop;
+  CHECK(ParsePanelMode("off") == PanelMode::kOff);
+  CHECK(ParsePanelMode("panel") == PanelMode::kPanel);
+  CHECK(ParsePanelMode("window") == PanelMode::kWindow);
+  CHECK(!ParsePanelMode("other"));
+  CHECK(PanelClose(PanelMode::kOff, false, false) == CloseAction::kExit);
+  CHECK(PanelClose(PanelMode::kOff, false, true) == CloseAction::kHide);
+  CHECK(PanelClose(PanelMode::kPanel, false, false) == CloseAction::kHide);
+  CHECK(PanelClose(PanelMode::kWindow, false, true) == CloseAction::kCollapse);
+  CHECK(PanelClose(PanelMode::kPanel, true, true) == CloseAction::kExit);
+  CHECK(HideOnBlur(PanelMode::kPanel, true, false, false));
+  CHECK(!HideOnBlur(PanelMode::kPanel, true, true, false));
+  CHECK(!HideOnBlur(PanelMode::kPanel, true, false, true));
+  using ares::desktop::TakesFocusBack;
+  CHECK(TakesFocusBack(true, false, false, false, false));
+  CHECK(!TakesFocusBack(false, false, false, false, false));
+  CHECK(!TakesFocusBack(true, true, false, false, false));
+  CHECK(!TakesFocusBack(true, false, true, false, false));
+  CHECK(!TakesFocusBack(true, false, false, true, false));
+  CHECK(!TakesFocusBack(true, false, false, false, true));
+  CHECK(!SuppressToggle(std::nullopt, 20));
+  CHECK(SuppressToggle(0, 299));
+  CHECK(!SuppressToggle(0, 300));
+  const PanelRect work{0, 0, 1000, 800};
+  auto place = [&](int x, int y) {
+    return PlacePanel(work, PanelRect{x, y, 20, 20}, 300, 200);
+  };
+  CHECK(place(490, 800).y == 592 && place(490, 800).x == 350);
+  CHECK(place(490, -20).y == 8);
+  CHECK(place(-20, 390).x == 8 && place(-20, 390).y == 300);
+  CHECK(place(1000, 390).x == 692);
+  CHECK(place(780, 750).y == 592);
+  const auto grown = PlacePanel(work, PanelRect{490, 800, 20, 20}, 300, 420);
+  CHECK(grown.y + grown.height == place(490, 800).y + 200);
+  const auto tiny = PlacePanel({-4, -6, 7, 9}, std::nullopt, 900, 600);
+  CHECK(tiny.x == -1 && tiny.y == -2 && tiny.width == 1 && tiny.height == 1);
+  CHECK(!HideOnBlur(PanelMode::kWindow, true, false, false));
+  CHECK(!HideOnBlur(PanelMode::kPanel, false, false, false));
+  CHECK(PanelClose(PanelMode::kWindow, true, true) == CloseAction::kExit);
+  auto p = PlacePanel({-1000, -800, 1000, 800},
+                      PanelRect{-510, 0, 20, 20}, 300, 200);
+  CHECK(p.x == -650 && p.y == -208);
+  p = PlacePanel(work, std::nullopt, 300, 200, 1.5);
+  CHECK(p.x == 538 && p.y == 488 && p.width == 450 && p.height == 300);
+  p = PlacePanel(work, std::nullopt, 1e300, 900);
+  CHECK(p.width == 984 && p.height == 784 && p.y == 8);
+  p = PlacePanel(work, std::nullopt, NAN, -42);
+  CHECK(p.width == 1 && p.height == 1);
+  CHECK(PanelExtent(INFINITY, 2, 123) == 123);
+}
+
 int main() {
+  TestPanel();
   TestMenuText();
   TestTrayItems();
   TestTrayRetryAndForeground();

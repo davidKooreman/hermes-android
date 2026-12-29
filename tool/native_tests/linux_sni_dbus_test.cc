@@ -208,11 +208,16 @@ int main() {
   // No watcher yet: the item waits and is not shown.
   std::vector<std::string> clicks;
   int activations = 0;
+  int click_x = 0, click_y = 0;
   std::vector<bool> shown_changes;
   ares::tray::Pixmap pixmap{2, 1, {255, 1, 2, 3, 128, 4, 5, 6}};
   auto* item = new ares::tray::StatusNotifier(
       item_bus, "com.hermesagent.ares", "Ares", {pixmap},
-      {[&] { ++activations; },
+      {[&](int x, int y) {
+         ++activations;
+         click_x = x;
+         click_y = y;
+       },
        [&](const std::string& id) { clicks.push_back(id); },
        [&](bool shown) { shown_changes.push_back(shown); }});
   item->SetTooltip("Ares");
@@ -256,6 +261,10 @@ int main() {
   // The host reads the item as a shell would.
   const std::string name = item->bus_name();
   {
+    g_autoptr(GVariant) menu_only = Property(
+        host_bus, name, "/StatusNotifierItem", "org.kde.StatusNotifierItem",
+        "ItemIsMenu");
+    CHECK(menu_only != nullptr && !g_variant_get_boolean(menu_only));
     g_autoptr(GVariant) title = Property(host_bus, name, "/StatusNotifierItem",
                                          "org.kde.StatusNotifierItem", "Title");
     CHECK(title != nullptr && std::string(g_variant_get_string(title, nullptr)) == "Ares");
@@ -308,6 +317,13 @@ int main() {
            "Activate", g_variant_new("(ii)", 0, 0));
   CHECK(activated != nullptr);
   CHECK(SpinUntil([&] { return activations == 1; }));
+  CHECK(click_x == 0 && click_y == 0);
+  g_autoptr(GVariant) positioned =
+      Call(host_bus, name, "/StatusNotifierItem", "org.kde.StatusNotifierItem",
+           "Activate", g_variant_new("(ii)", 120, 34));
+  CHECK(positioned != nullptr);
+  CHECK(SpinUntil([&] { return activations == 2; }));
+  CHECK(click_x == 120 && click_y == 34);
   g_autoptr(GVariant) event = Call(
       host_bus, name, "/MenuBar", "com.canonical.dbusmenu", "Event",
       g_variant_new("(isvu)", quit_id, "clicked", g_variant_new_int32(0), 0u));

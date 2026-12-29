@@ -1,7 +1,7 @@
 name: hermes_android
 description: "Hermes Agent — chat with your Hermes Gateway API Server over LAN. SSE streaming, Bearer auth, session management."
 publish_to: 'none'
-version: 5.5.8+3070080
+version: 5.5.9+3070090
 
 environment:
   sdk: ^3.12.0
@@ -25,7 +25,7 @@ dependencies:
   # Offline, bounded Office document previews (also used transitively by image).
   archive: ^4.7.1
   qr: 3.0.3
-  xml: ^7.0.1
+  xml: ^7.2.0
 
   # Unicode NFC/NFKD for the New Bot profile id (Desktop's
   # slugifyProfileName). MIT, no dependencies; see NOTICE.md.
@@ -73,14 +73,14 @@ dependencies:
   speech_to_text: ^7.5.0
   flutter_tts: ^4.2.5
   record: 7.2.0
-  flutter_webrtc: 1.6.3
+  flutter_webrtc: 1.8.0
   audioplayers: 6.8.1
 
   # Notifications
   flutter_local_notifications: ^23.0.4
   cryptography: ^2.7.0
   xterm: 4.0.0
-  dartssh2: 4.1.0
+  dartssh2: 4.5.0
   webview_flutter: ^4.14.1
   webview_windows: ^0.4.0
   dynamic_color: ^2.1.0
@@ -91,7 +91,7 @@ dev_dependencies:
   msix: ^3.16.8
   flutter_lints: ^6.0.0
   video_player_platform_interface: ^6.6.0
-  build_runner: ^2.15.1
+  build_runner: ^2.17.2
   json_serializable: ^6.15.2
 
   fake_async: any
@@ -161,7 +161,7 @@ msix_config:
   publisher_display_name: Sam Russell
   identity_name: com.hermesagent.ares
   publisher: CN=Sam Russell
-  msix_version: 5.5.8.0
+  msix_version: 5.5.9.0
   logo_path: assets/icon/icon.png
   # Toast tickets, and hermes:// links (routed by the runner to the primary
   # window only, like the toast tickets).

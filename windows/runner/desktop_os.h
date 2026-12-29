@@ -30,11 +30,15 @@ class FlutterEngine;
 // primary-only: this adds no activator, COM server or second instance path.
 class DesktopOs {
  public:
-  DesktopOs(HWND window, flutter::FlutterEngine* engine);
+  DesktopOs(HWND window, HWND view, flutter::FlutterEngine* engine);
   ~DesktopOs();
 
   DesktopOs(const DesktopOs&) = delete;
   DesktopOs& operator=(const DesktopOs&) = delete;
+
+  static constexpr UINT kShowMain = WM_APP + 0x44;
+  void ShowMain();
+  bool ShouldShowFirstFrame() const { return !skip_first_show_; }
 
   // Window messages the integration owns (tray callbacks, close-to-tray).
   std::optional<LRESULT> HandleMessage(HWND window, UINT message, WPARAM wparam,
@@ -62,9 +66,33 @@ class DesktopOs {
   void RetryTray();
   void ReportTrayStatus();
   void ShowMenu(int x, int y);
-  void ShowMain();
+  void CancelStartup();
+  bool SetPanel(const flutter::EncodableMap& args);
+  void PlacePanel(UINT dpi = 0, bool resize_only = false);
+  void HidePanel();
+  void DismissPanel();
+  void ReturnFocus();
+  void TogglePanel();
+  void PanelVisible(bool visible);
+  void CheckBlur(HWND next);
 
   HWND window_;
+  HWND view_;
+  ares::desktop::PanelMode mode_ = ares::desktop::PanelMode::kOff;
+  WINDOWPLACEMENT normal_{};
+  LONG_PTR style_ = 0;
+  LONG_PTR ex_style_ = 0;
+  bool restore_pending_ = false;
+  bool skip_first_show_ = false;
+  bool startup_pending_ = false;
+  bool quitting_ = false;
+  bool placing_ = false;
+  std::optional<ares::desktop::PanelRect> anchor_;
+  bool pinned_ = false;
+  bool panel_visible_ = false;
+  double width_ = 0;
+  double height_ = 0;
+  std::optional<uint64_t> blur_ms_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> shell_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> hotkey_;
   bool hotkey_registered_ = false;

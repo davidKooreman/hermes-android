@@ -3,6 +3,8 @@
 // hosts NextGen's own navigator so every screen sees [NgScope].
 import '../core/bubbles/agent_bubbles_controller.dart';
 import '../core/bubbles/agent_bubbles_prefs.dart';
+import '../core/desktop/desktop_integration.dart';
+import '../core/desktop/desktop_panel.dart';
 import '../core/free_models/free_models_assignments.dart'
     show readBotsFromWorkspace;
 import '../core/free_models/free_models_monitor_service.dart';
@@ -182,6 +184,63 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   ConnectionManager get _manager => widget.connManager;
 
+  /// Menu bar mode, on desktop.
+  late final DesktopPanelController? _panel = DesktopIntegration.current?.panel;
+  AppLifecycleState? _lifecycle;
+  bool _askedForWindow = false;
+
+  void _onPanelChanged() {
+    if (mounted) {
+      didChangeAppLifecycleState(_lifecycle ?? AppLifecycleState.resumed);
+    }
+  }
+
+  /// Signing in, or a saved gateway that needs attention, does not fit a
+  /// message box: open the full window for it, once per problem.
+  void _offerFullWindow() {
+    final needed =
+        _loadError != null ||
+        _tailnetRecoveryError != null ||
+        _localResumeError != null ||
+        (_connections != null &&
+            _gateway == null &&
+            _tailnetRecovery == null &&
+            _pendingLocalConnection == null);
+    if (!needed) {
+      _askedForWindow = false;
+      return;
+    }
+    final panel = _panel;
+    if (_askedForWindow || panel == null || !panel.isPanel) return;
+    _askedForWindow = true;
+    unawaited(panel.openWindow());
+  }
+
+  /// Every state change here can matter to a closed message box, which gets
+  /// no frames of its own.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    final panel = _panel;
+    if (panel == null || !panel.isPanel) return;
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      _offerFullWindow();
+      if (panel.hidden) drawWhileHidden();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final panel = _panel;
+    if (panel == null) return;
+    final covered = ModalRoute.isCurrentOf(context) == false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) panel.setCovered(this, covered);
+    });
+  }
+
   static String _slotKey(SavedConnection connection) =>
       connectionProfileScopeKey(connection.id, connection.gatewayProfile);
 
@@ -195,6 +254,8 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
           lifecycle == AppLifecycleState.resumed ||
           (!isWindowsPlatform && lifecycle == AppLifecycleState.inactive);
     }
+    if (_panel?.hidden ?? false) _foreground = false;
+    _panel?.addListener(_onPanelChanged);
     nextGenOpenRequest.addListener(_onOpenRequest);
     nextGenNotificationAnswer.addListener(_onNotificationAnswer);
     nextGenConnectionRequest.addListener(_onConnectionRequest);
@@ -215,10 +276,12 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
     final wasForeground = _foreground;
     _foreground =
-        state == AppLifecycleState.resumed ||
-        (!isWindowsPlatform && state == AppLifecycleState.inactive);
+        !(_panel?.hidden ?? false) &&
+        (state == AppLifecycleState.resumed ||
+            (!isWindowsPlatform && state == AppLifecycleState.inactive));
     if (_foreground != wasForeground) {
       _lifecycleTurn++;
     }
@@ -682,6 +745,10 @@ class _NextGenHomeState extends State<NextGenHome> with WidgetsBindingObserver {
     _localResumeGeneration++;
     _localRecoveryGeneration++;
     WidgetsBinding.instance.removeObserver(this);
+    if (_panel case final panel?) {
+      panel.removeListener(_onPanelChanged);
+      scheduleMicrotask(() => panel.setCovered(this, false));
+    }
     nextGenOpenRequest.removeListener(_onOpenRequest);
     nextGenNotificationAnswer.removeListener(_onNotificationAnswer);
     nextGenConnectionRequest.removeListener(_onConnectionRequest);

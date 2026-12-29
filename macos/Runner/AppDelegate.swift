@@ -54,9 +54,10 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    // With the menu-bar item on and "keep running" chosen, closing the
-    // window hides Ares; the menu-bar item or the Dock brings it back.
-    return !(desktopOS?.closeToTray ?? false)
+    // With the menu-bar item on and "keep running" chosen, or in menu bar
+    // mode, closing the window hides Ares; the menu-bar item or the Dock
+    // brings it back.
+    return !(desktopOS?.keepsRunning ?? false)
   }
 
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

@@ -1,4 +1,5 @@
 #include "toast_channel.h"
+#include "desktop_os.h"
 #include "toast_activation.h"
 #include "toast_backend.h"
 #include <winrt/base.h>
@@ -18,8 +19,7 @@ ToastChannel::ToastChannel(flutter::FlutterEngine* engine, std::string initial, 
       } else if (method == "permission") {
         result->Success(Value(ares::toast::Enabled()));
       } else if (method == "focus") {
-        ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
-        SetForegroundWindow(window);
+        SendMessageW(window, DesktopOs::kShowMain, 0, 0);
         result->Success();
       } else if (method == "show") {
         auto& args = std::get<Map>(*call.arguments());

@@ -30,14 +30,14 @@ Telegram onboarding draws its QR code on the device with the Dart `qr` library
 ([BSD-3-Clause licence](third_party/licenses/qr-BSD-3-Clause.txt)); no QR
 payload is sent to an image-generation service.
 
-Real-time GPT-Live voice conversations use `flutter_webrtc` 1.6.3
+Real-time GPT-Live voice conversations use `flutter_webrtc` 1.8.0
 (`dart_webrtc`, `webrtc_interface`, `logger`; MIT). It is not MIT all the way
 down: its `NOTICE` adds Apache-2.0 code (Shiguredo) and MIT code
 (react-native-webrtc), and it brings native WebRTC libraries under their own
-terms: `io.github.webrtc-sdk:android` 150.7871.04 on Android and the
-`WebRTC-SDK` 150.7871.04 `WebRTC.xcframework` on iOS and macOS (WebRTC,
+terms: `io.github.webrtc-sdk:android` 150.7871.10 on Android and the
+`WebRTC.xcframework` 150.7871.10 on iOS and macOS (WebRTC,
 BSD-3-Clause with Google's patent grant), `com.github.davidliu:audioswitch`
-on Android (Apache-2.0), and the `libwebrtc.m150.7871.07` binaries on Windows
+on Android (Apache-2.0), and the `m150.7871.10` binaries on Windows
 and Linux (an MIT wrapper around WebRTC). The WebRTC libraries bundle
 BoringSSL, libvpx, Opus, libyuv, libsrtp, dav1d, libaom, Abseil and others
 under BSD, ISC/OpenSSL and Apache-2.0 terms; the Windows and Linux libraries

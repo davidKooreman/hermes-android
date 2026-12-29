@@ -7814,6 +7814,28 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktop_hotkey_reset => 'За замовчуванням';
 
   @override
+  String get desktop_panel_setting_mac => 'Користуватися Ares із рядка меню';
+
+  @override
+  String get desktop_panel_setting_pc =>
+      'Користуватися Ares з області сповіщень';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares перетворюється на невелике поле повідомлення. Натисніть значок, щоб писати, і відкривайте повне вікно лише за потреби.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Натисніть $shortcut будь-де, щоб відкрити поле повідомлення.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Відкрити повне вікно';
+
+  @override
+  String get desktop_panel_keep_open => 'Не закривати';
+
+  @override
   String get capture_screen_action => 'Знімок екрана';
 
   @override
@@ -23331,6 +23353,14 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Вбудований Tailscale: якщо перша перевірка сервера не вдалася, Ares зберігає місце цього пристрою у вашій tailnet, тож для повторної спроби більше не потрібен новий ключ автентифікації. З’єднання також зберігається, поки Ares працює у фоні, а про відхилений ключ тепер повідомляється.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Пишіть із рядка меню або області сповіщень: увімкніть це в розділі «Налаштування → Інтеграція з робочим столом», потім натисніть значок Ares і пишіть. Невелике поле збільшується, щоб показати відповідь, а одна кнопка відкриває повне вікно.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Оновлення з’єднань: SSH-з’єднання та живий голос тепер працюють на новіших версіях компонентів, які використовує Ares.';
 
   @override
   String get whats_new_558_task_refresh =>

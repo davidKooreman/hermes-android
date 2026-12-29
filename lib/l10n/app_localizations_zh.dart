@@ -7422,6 +7422,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktop_hotkey_reset => '使用默认值';
 
   @override
+  String get desktop_panel_setting_mac => '从菜单栏使用 Ares';
+
+  @override
+  String get desktop_panel_setting_pc => '从系统托盘使用 Ares';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares 会变成一个小消息框。点击图标即可输入，需要时再打开完整窗口。';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return '在任意位置按 $shortcut 打开消息框。';
+  }
+
+  @override
+  String get desktop_panel_open_window => '打开完整窗口';
+
+  @override
+  String get desktop_panel_keep_open => '保持打开';
+
+  @override
   String get capture_screen_action => '截取屏幕';
 
   @override
@@ -21918,6 +21939,14 @@ class AppLocalizationsZh extends AppLocalizations {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_559_menu_bar =>
+      '从菜单栏或系统托盘输入：在“设置 → 桌面集成”中开启，然后点击 Ares 图标即可输入。小消息框会随回复变大，按一下按钮即可打开完整窗口。';
+
+  @override
+  String get whats_new_559_connections =>
+      '连接更新：Ares 用于 SSH 连接和实时语音的组件已更新到较新版本。';
+
+  @override
   String get whats_new_558_task_refresh =>
       '房间任务刷新：重新连接后，房间任务看板和任务列表会顺畅恢复，补齐错过的任务更新，并准确显示被阻塞的任务数量，不再保留陈旧快照。';
 
@@ -29678,6 +29707,27 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get desktop_hotkey_reset => '使用默认值';
+
+  @override
+  String get desktop_panel_setting_mac => '从菜单栏使用 Ares';
+
+  @override
+  String get desktop_panel_setting_pc => '从系统托盘使用 Ares';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares 会变成一个小消息框。点击图标即可输入，需要时再打开完整窗口。';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return '在任意位置按 $shortcut 打开消息框。';
+  }
+
+  @override
+  String get desktop_panel_open_window => '打开完整窗口';
+
+  @override
+  String get desktop_panel_keep_open => '保持打开';
 
   @override
   String get capture_screen_action => '截取屏幕';
@@ -44176,6 +44226,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_559_menu_bar =>
+      '从菜单栏或系统托盘输入：在“设置 → 桌面集成”中开启，然后点击 Ares 图标即可输入。小消息框会随回复变大，按一下按钮即可打开完整窗口。';
+
+  @override
+  String get whats_new_559_connections =>
+      '连接更新：Ares 用于 SSH 连接和实时语音的组件已更新到较新版本。';
+
+  @override
   String get whats_new_558_task_refresh =>
       '房间任务刷新：重新连接后，房间任务看板和任务列表会顺畅恢复，补齐错过的任务更新，并准确显示被阻塞的任务数量，不再保留陈旧快照。';
 
@@ -51942,6 +52000,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get desktop_hotkey_reset => '使用預設值';
+
+  @override
+  String get desktop_panel_setting_mac => '從選單列使用 Ares';
+
+  @override
+  String get desktop_panel_setting_pc => '從系統匣使用 Ares';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares 會變成一個小訊息框。點一下圖示即可輸入，需要時再開啟完整視窗。';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return '在任何地方按 $shortcut 即可開啟訊息框。';
+  }
+
+  @override
+  String get desktop_panel_open_window => '開啟完整視窗';
+
+  @override
+  String get desktop_panel_keep_open => '保持開啟';
 
   @override
   String get capture_screen_action => '擷取螢幕';
@@ -66444,6 +66523,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '內建 Tailscale：如果首次檢查伺服器失敗，Ares 會保留此裝置在 tailnet 中的位置，因此重試不再需要新的驗證金鑰。Ares 在背景執行時連線也會保持，驗證金鑰遭拒時會明確提示。';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      '從選單列或系統匣輸入：在「設定 → 桌面整合」中開啟，然後點一下 Ares 圖示即可輸入。小訊息框會隨回覆變大，按一下按鈕即可開啟完整視窗。';
+
+  @override
+  String get whats_new_559_connections =>
+      '連線更新：Ares 用於 SSH 連線與即時語音的元件已更新至較新版本。';
 
   @override
   String get whats_new_558_task_refresh =>

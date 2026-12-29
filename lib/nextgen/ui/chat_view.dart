@@ -166,7 +166,9 @@ import 'widgets.dart';
 import '../nextgen_l10n.dart';
 import 'generation_speed_scope.dart';
 import '../../core/services/android_share_intent_service.dart';
+import '../../core/desktop/desktop_panel.dart';
 import '../../core/desktop/screen_capture.dart';
+import 'chat_panel.dart';
 
 part 'inline_bot_turn_view.dart';
 part 'reply_bubbles_view.dart';
@@ -244,7 +246,12 @@ class NgChatView extends StatefulWidget {
     this.screenCapture,
     this.clarifyImagePicker,
     this.initialSharedPayload,
+    this.panel,
   });
+
+  /// Set while Ares is the menu bar message box: a slim header instead of
+  /// the app bar, and just the composer until there is a conversation.
+  final DesktopPanelController? panel;
 
   /// One-shot share intake, owned by this freshly opened draft.
   final AndroidSharePayload? initialSharedPayload;
@@ -580,6 +587,43 @@ class _NgChatViewState extends State<NgChatView>
   /// Whether the `/` suggestions box is showing (it keeps the command info
   /// card away).
   bool _suggestionsOpen = false;
+
+  /// Moves the composer between the bare message box and the chat layout
+  /// without losing the caret mid-word.
+  final _panelComposer = GlobalKey();
+  bool _panelShown = false;
+
+  void _onPanel() {
+    final shown = widget.panel?.visible ?? false;
+    if (shown == _panelShown) return;
+    _panelShown = shown;
+    if (shown) _focusPanelComposer();
+  }
+
+  void _focusPanelComposer() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.panel?.visible == true && !widget.panel!.covered) {
+        _focus.requestFocus();
+      }
+    });
+  }
+
+  /// Nothing to show but the composer: the window shrinks to fit it.
+  bool get _panelComposeOnly =>
+      widget.panel != null &&
+      !widget.panel!.covered &&
+      !_suggestionsOpen &&
+      !_showSessionFiles &&
+      !_preview.visible &&
+      !chat.agentBrowser.isOpen &&
+      !chat.gatewayHtmlPreview.isOpen &&
+      !chat.running &&
+      !chat.loadingHistory &&
+      chat.historyError == null &&
+      chat.request == null &&
+      chat.catalog == null &&
+      chat.agentBrowserConsentPrompt == null &&
+      chat.transcriptItems.isEmpty;
   bool _appBackgrounded = false;
   final _focus = FocusNode();
   final _reader = GlobalKey<TranscriptReaderState>();
@@ -858,6 +902,8 @@ class _NgChatViewState extends State<NgChatView>
     super.initState();
     _input.sessionLabelResolver = _resolveSessionLabel;
     WidgetsBinding.instance.addObserver(this);
+    widget.panel?.addListener(_onPanel);
+    _onPanel();
     verboseModeEnabled.addListener(_onChatDisplayPrefChanged);
     nextGenHistoryLinePosition.addListener(_onChatDisplayPrefChanged);
     nextGenReplyStartInView.addListener(_onChatDisplayPrefChanged);
@@ -1050,6 +1096,12 @@ class _NgChatViewState extends State<NgChatView>
   @override
   void didUpdateWidget(covariant NgChatView old) {
     super.didUpdateWidget(old);
+    if (!identical(old.panel, widget.panel)) {
+      old.panel?.removeListener(_onPanel);
+      widget.panel?.addListener(_onPanel);
+      _panelShown = false;
+      _onPanel();
+    }
     if (old.chat != chat) {
       _composerSending = false;
       _composerAttempt = null;
@@ -1888,6 +1940,7 @@ class _NgChatViewState extends State<NgChatView>
     }
     _wake.setPausedForVoice(false);
     WidgetsBinding.instance.removeObserver(this);
+    widget.panel?.removeListener(_onPanel);
     verboseModeEnabled.removeListener(_onChatDisplayPrefChanged);
     nextGenHistoryLinePosition.removeListener(_onChatDisplayPrefChanged);
     nextGenReplyStartInView.removeListener(_onChatDisplayPrefChanged);
@@ -2349,7 +2402,8 @@ class _NgChatViewState extends State<NgChatView>
       );
       if (accepted) {
         if (identical(_composerAttempt, attempt)) _composerAttempt = null;
-        lease.accepted(isCurrent: untouched);
+        // The message box is for typing: its composer keeps the caret.
+        if (widget.panel == null) lease.accepted(isCurrent: untouched);
         return;
       }
       // A refusal gives the words (and files) back, but only to the very
@@ -3626,6 +3680,7 @@ class _NgChatViewState extends State<NgChatView>
         selection,
         _wake,
         _voiceMode,
+        ?widget.panel,
         if (presentation != null) ...[
           presentation.pet,
           presentation.radio,
@@ -3828,6 +3883,8 @@ class _NgChatViewState extends State<NgChatView>
               }
             }
 
+            final panel = widget.panel;
+            if (panel != null) return _panelScaffold(panel, c, state, gateway);
             return KeyboardInsetGuard(
               child: Scaffold(
                 backgroundColor: c.background,
@@ -4155,6 +4212,84 @@ class _NgChatViewState extends State<NgChatView>
     );
   }
 
+  /// The menu bar message box: the composer alone, then a phone-sized chat
+  /// once there is something to read.
+  Widget _panelScaffold(
+    DesktopPanelController panel,
+    NgColors c,
+    NgConnectionState state,
+    NextGenGateway gateway,
+  ) {
+    final composeOnly = _panelComposeOnly;
+    final Widget body;
+    if (composeOnly) {
+      final media = MediaQuery.of(context);
+      body = MediaQuery(
+        // Rows over the composer size themselves from the window, which is
+        // only as tall as they make it: give them the room it can grow to.
+        data: media.copyWith(
+          size: Size(media.size.width, DesktopPanelController.chatHeight),
+        ),
+        child: SingleChildScrollView(
+          child: NgReportHeight(
+            onHeight: (height) {
+              if (mounted && _panelComposeOnly) {
+                panel.layOut(compose: NgPanelHeader.height + height);
+              }
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!state.isConnected) _connectionBanner(c, gateway),
+                _bottomStrip(c, state, gateway, double.infinity),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_panelComposeOnly) {
+          widget.panel?.layOut(compose: null);
+        }
+      });
+      body = Column(
+        children: [
+          if (!state.isConnected) _connectionBanner(c, gateway),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, body) => Column(
+                children: [
+                  Expanded(child: _transcript(c)),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: ngComposerStripMaxHeight(body.maxHeight),
+                    ),
+                    child: _bottomStrip(c, state, gateway, body.maxHeight),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    final label = chat.title.isEmpty ? ngL.ng_new_chat : chat.title;
+    // With several gateways, say which one this goes to.
+    final server = NgScope.of(context).connections.length > 1
+        ? ngSavedGatewayLabel(context, chat.gateway.connection)
+        : '';
+    return Scaffold(
+      backgroundColor: c.background,
+      appBar: NgPanelHeader(
+        panel: panel,
+        title: server.isEmpty ? label : '$label · $server',
+        onNewChat: chat.isNew && chat.items.isEmpty ? null : widget.onNewChat,
+      ),
+      body: body,
+    );
+  }
+
   /// The dock, the cards and the composer below the transcript. The
   /// composer is flexible within the strip when the strip is bounded.
   Widget _bottomStrip(
@@ -4165,6 +4300,7 @@ class _NgChatViewState extends State<NgChatView>
   ) {
     final bounded = available.isFinite;
     final composer = NgSlashCommandInfo(
+      key: widget.panel == null ? null : _panelComposer,
       chat: chat,
       controller: _input,
       focusNode: _focus,
@@ -4393,6 +4529,12 @@ class _NgChatViewState extends State<NgChatView>
     final state = gateway.state;
     final expired = state.phase == NgConnectionPhase.sessionExpired;
     final failed = state.phase == NgConnectionPhase.failed;
+    final message = expired
+        ? ngL.ng_your_sign_in_expired
+        : state.reason == null
+        ? state.label
+        : ngL.ng_rel_chat_connection_reason(state.label, state.reason!);
+    final style = NgType.bodySmall.copyWith(color: c.text);
     return Container(
       width: double.infinity,
       color: (expired || failed ? c.dangerSoft : c.warningSoft),
@@ -4400,17 +4542,19 @@ class _NgChatViewState extends State<NgChatView>
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              expired
-                  ? ngL.ng_your_sign_in_expired
-                  : state.reason == null
-                  ? state.label
-                  : ngL.ng_rel_chat_connection_reason(
-                      state.label,
-                      state.reason!,
+            // The message box is as tall as what it shows: a reason that wraps
+            // would resize it with every retry.
+            child: widget.panel == null
+                ? Text(message, style: style)
+                : Tooltip(
+                    message: message,
+                    child: Text(
+                      message,
+                      style: style,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-              style: NgType.bodySmall.copyWith(color: c.text),
-            ),
+                  ),
           ),
           if (expired)
             TextButton(
@@ -5295,11 +5439,17 @@ class _NgChatViewState extends State<NgChatView>
                       running: tool.running,
                     ),
                 ]),
-                onOpen: (file) => setState(() {
-                  _showSessionFiles = true;
-                  _openGit = true;
-                  _gitFocus = file.path;
-                }),
+                onOpen: (file) {
+                  setState(() {
+                    _showSessionFiles = true;
+                    _openGit = true;
+                    _gitFocus = file.path;
+                  });
+                  // Reviewing files needs the full window.
+                  if (widget.panel case final panel?) {
+                    unawaited(panel.openWindow());
+                  }
+                },
               ),
           ],
         ),
@@ -5342,11 +5492,14 @@ class _NgChatViewState extends State<NgChatView>
     ].join(' · ');
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (chat.running && chat.draftOwnerCurrent) {
-            unawaited(chat.stop());
-          }
-        },
+        // In the message box Escape puts it away (NgMainPage); stopping the
+        // reply on the way out would be a surprise.
+        if (widget.panel == null)
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (chat.running && chat.draftOwnerCurrent) {
+              unawaited(chat.stop());
+            }
+          },
       },
       child: SafeArea(
         top: false,
@@ -5426,36 +5579,40 @@ class _NgChatViewState extends State<NgChatView>
                   // share and scrolling inside, so the editor stays above the
                   // keyboard. Status lives in the composer menu (no extra row
                   // until an item is on); a narrow pane folds the breakdown.
-                  LayoutBuilder(
-                    builder: (context, box) => ComposerContextStatus(
-                      key: ObjectKey(chat),
-                      layout: _status,
-                      usage: _usageReading,
-                      cacheStatus: chat.promptCacheWarmUntil != null
-                          ? PromptCacheStatus(
-                              until: chat.promptCacheWarmUntil,
-                              turnStartedAt:
-                                  chat.running &&
-                                      !_status.visible('running-timer')
-                                  ? chat.turnStartedAt
-                                  : null,
-                            )
-                          : null,
-                      breakdown: _breakdown,
-                      breakdownLoading: _breakdownLoading,
-                      preferUsageContext:
-                          _usageContextSeq > _breakdownContextSeq,
-                      runningSinceMs: _runningSinceMs,
-                      showMenu: false,
-                      compact: box.maxWidth < 480,
-                      maxHeight: ngAboveComposerMaxHeight(
-                        context,
-                        fraction: 0.25,
-                        withKeyboard: 0.15,
+                  // An empty message box has nothing to report yet.
+                  if (widget.panel == null ||
+                      chat.running ||
+                      chat.transcriptItems.isNotEmpty)
+                    LayoutBuilder(
+                      builder: (context, box) => ComposerContextStatus(
+                        key: ObjectKey(chat),
+                        layout: _status,
+                        usage: _usageReading,
+                        cacheStatus: chat.promptCacheWarmUntil != null
+                            ? PromptCacheStatus(
+                                until: chat.promptCacheWarmUntil,
+                                turnStartedAt:
+                                    chat.running &&
+                                        !_status.visible('running-timer')
+                                    ? chat.turnStartedAt
+                                    : null,
+                              )
+                            : null,
+                        breakdown: _breakdown,
+                        breakdownLoading: _breakdownLoading,
+                        preferUsageContext:
+                            _usageContextSeq > _breakdownContextSeq,
+                        runningSinceMs: _runningSinceMs,
+                        showMenu: false,
+                        compact: box.maxWidth < 480,
+                        maxHeight: ngAboveComposerMaxHeight(
+                          context,
+                          fraction: 0.25,
+                          withKeyboard: 0.15,
+                        ),
+                        onLayout: _setStatus,
                       ),
-                      onLayout: _setStatus,
                     ),
-                  ),
                   ConstrainedBox(
                     // Tall enough for about five rows with the keyboard up.
                     constraints: BoxConstraints(

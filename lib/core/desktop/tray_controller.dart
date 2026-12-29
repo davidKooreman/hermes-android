@@ -71,6 +71,8 @@ class TrayController {
     required this._notificationsPaused,
     this._quickEntryAvailable,
     this._refreshOn,
+    this._openLast,
+    this._onOtherCall,
     this._channel = DesktopOsChannels.shell,
   });
 
@@ -80,6 +82,13 @@ class TrayController {
   final bool Function() _notificationsPaused;
   final bool Function()? _quickEntryAvailable;
   final Listenable? _refreshOn;
+
+  /// Whether Open goes below New chat: in menu bar mode the icon itself
+  /// opens Ares, and Open is the full window.
+  final bool Function()? _openLast;
+
+  /// Calls on the shared shell channel that are not about the icon.
+  final bool Function(MethodCall call)? _onOtherCall;
   final MethodChannel _channel;
 
   final ValueNotifier<TrayStatus> status = ValueNotifier(TrayStatus.off);
@@ -128,9 +137,12 @@ class TrayController {
   @visibleForTesting
   List<Map<String, Object>> menuItems() {
     final labels = _labels();
+    final open = {'id': TrayAction.open.wireId, 'label': labels.open};
+    final openLast = _openLast?.call() ?? false;
     return [
-      {'id': TrayAction.open.wireId, 'label': labels.open},
+      if (!openLast) open,
       {'id': TrayAction.newChat.wireId, 'label': labels.newChat},
+      if (openLast) open,
       if (_quickEntryAvailable?.call() ?? false)
         {'id': TrayAction.quickEntry.wireId, 'label': labels.quickEntry},
       {
@@ -189,7 +201,10 @@ class TrayController {
       if (shown) supported.value = true;
       return null;
     }
-    if (call.method != 'onTrayAction') return null;
+    if (call.method != 'onTrayAction') {
+      _onOtherCall?.call(call);
+      return null;
+    }
     final action = TrayAction.fromWire(call.arguments);
     // Unknown ids (or a quick-entry item that is not offered) do nothing.
     if (action == null) return null;

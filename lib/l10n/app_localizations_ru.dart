@@ -7816,6 +7816,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get desktop_hotkey_reset => 'По умолчанию';
 
   @override
+  String get desktop_panel_setting_mac => 'Использовать Ares из строки меню';
+
+  @override
+  String get desktop_panel_setting_pc =>
+      'Использовать Ares из области уведомлений';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares превращается в небольшое поле сообщения. Нажмите на значок, чтобы написать, и открывайте полное окно только при необходимости.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Нажмите $shortcut в любом месте, чтобы открыть поле сообщения.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Открыть полное окно';
+
+  @override
+  String get desktop_panel_keep_open => 'Не закрывать';
+
+  @override
   String get capture_screen_action => 'Снимок экрана';
 
   @override
@@ -23344,6 +23366,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Встроенный Tailscale: если первая проверка сервера не удалась, Ares сохраняет место этого устройства в вашей tailnet, поэтому для повторной попытки больше не нужен новый ключ авторизации. Соединение также сохраняется, пока Ares работает в фоне, а об отклонённом ключе теперь сообщается.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Пишите из строки меню или области уведомлений: включите это в разделе «Настройки → Интеграция с рабочим столом», затем нажмите на значок Ares и пишите. Небольшое поле увеличивается, чтобы показать ответ, а одна кнопка открывает полное окно.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Обновление подключений: SSH-подключения и живой голос теперь работают на более новых версиях компонентов, которые использует Ares.';
 
   @override
   String get whats_new_558_task_refresh =>

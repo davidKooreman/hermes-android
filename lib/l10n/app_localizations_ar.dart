@@ -7745,6 +7745,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktop_hotkey_reset => 'استخدام الافتراضي';
 
   @override
+  String get desktop_panel_setting_mac => 'استخدام Ares من شريط القوائم';
+
+  @override
+  String get desktop_panel_setting_pc => 'استخدام Ares من علبة النظام';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'يتحول Ares إلى مربع رسالة صغير. انقر على أيقونته للكتابة، وافتح النافذة الكاملة عند الحاجة فقط.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'اضغط على $shortcut في أي مكان لفتح مربع الرسالة.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'فتح النافذة الكاملة';
+
+  @override
+  String get desktop_panel_keep_open => 'إبقاؤه مفتوحًا';
+
+  @override
   String get capture_screen_action => 'التقاط الشاشة';
 
   @override
@@ -23052,6 +23073,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale المدمج: إذا فشل الفحص الأول لخادمك، يحتفظ Ares بمكان هذا الجهاز في شبكتك، فلا تحتاج إعادة المحاولة إلى مفتاح مصادقة جديد. ويبقى الاتصال قائمًا أيضًا أثناء عمل Ares في الخلفية، وتظهر رسالة واضحة عند رفض مفتاح المصادقة.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'اكتب من شريط القوائم أو علبة النظام: فعّل الميزة من الإعدادات ← التكامل مع سطح المكتب، ثم انقر على أيقونة Ares واكتب. يكبر المربع الصغير ليعرض الرد، ويفتح زر واحد النافذة الكاملة.';
+
+  @override
+  String get whats_new_559_connections =>
+      'تحديثات الاتصال: تعمل اتصالات SSH والصوت المباشر الآن بإصدارات أحدث من المكونات التي يستخدمها Ares لها.';
 
   @override
   String get whats_new_558_task_refresh =>

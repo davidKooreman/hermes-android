@@ -29,6 +29,13 @@ String hotkeyProblemText(AppLocalizations l, HotkeyCheck check) =>
       ),
     };
 
+/// Macs have a menu bar; Windows and Linux call the same place the system
+/// tray.
+String desktopMenuBarModeTitle(AppLocalizations l, TargetPlatform platform) =>
+    platform == TargetPlatform.macOS
+    ? l.desktop_panel_setting_mac
+    : l.desktop_panel_setting_pc;
+
 class DesktopIntegrationCard extends StatelessWidget {
   const DesktopIntegrationCard({
     required this.preferences,
@@ -101,7 +108,10 @@ class DesktopIntegrationCard extends StatelessWidget {
             );
             String hotkeyText(HotkeyStatus status) => switch (status) {
               HotkeyStatus.off => chordLabel,
-              HotkeyStatus.registered => l.desktop_hotkey_help(chordLabel),
+              HotkeyStatus.registered =>
+                prefs.menuBarMode
+                    ? l.desktop_panel_hotkey_help(chordLabel)
+                    : l.desktop_hotkey_help(chordLabel),
               HotkeyStatus.conflict => l.desktop_hotkey_conflict(chordLabel),
               HotkeyStatus.unsupported => l.desktop_hotkey_unsupported,
               HotkeyStatus.invalid => hotkeyProblemText(
@@ -135,41 +145,59 @@ class DesktopIntegrationCard extends StatelessWidget {
                   supported: () => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SwitchListTile(
-                        key: const Key('desktop-tray-switch'),
-                        title: Text(l.desktop_tray_setting),
-                        subtitle: Text(l.desktop_tray_setting_help),
-                        value: prefs.trayEnabled,
-                        onChanged: (value) => prefs.setTrayEnabled(value),
+                      ValueListenableBuilder<bool?>(
+                        valueListenable: running!.panel.supported,
+                        builder: (context, supported, _) => supported == true
+                            ? SwitchListTile(
+                                key: const Key('desktop-menu-bar-mode-switch'),
+                                title: Text(
+                                  desktopMenuBarModeTitle(l, platform),
+                                ),
+                                subtitle: Text(l.desktop_panel_setting_help),
+                                value: prefs.menuBarMode,
+                                onChanged: (value) =>
+                                    prefs.setMenuBarMode(value),
+                              )
+                            : const SizedBox.shrink(),
                       ),
-                      SwitchListTile(
-                        key: const Key('desktop-close-to-tray-switch'),
-                        title: Text(l.desktop_close_to_tray_setting),
-                        value: prefs.closeToTray,
-                        onChanged: prefs.trayEnabled
-                            ? (value) => prefs.setCloseToTray(value)
-                            : null,
-                      ),
-                      if (running != null)
-                        ValueListenableBuilder<TrayStatus>(
-                          valueListenable: running.tray.status,
-                          builder: (context, status, _) =>
-                              status == TrayStatus.unsupported
-                              ? Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    8,
-                                  ),
-                                  child: Text(
-                                    l.desktop_tray_unsupported,
-                                    key: const Key('desktop-tray-unsupported'),
-                                    style: muted,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
+                      // Menu bar mode always has the icon and never quits
+                      // when a window closes: nothing left to choose.
+                      if (!prefs.menuBarMode) ...[
+                        SwitchListTile(
+                          key: const Key('desktop-tray-switch'),
+                          title: Text(l.desktop_tray_setting),
+                          subtitle: Text(l.desktop_tray_setting_help),
+                          value: prefs.trayEnabled,
+                          onChanged: (value) => prefs.setTrayEnabled(value),
                         ),
+                        SwitchListTile(
+                          key: const Key('desktop-close-to-tray-switch'),
+                          title: Text(l.desktop_close_to_tray_setting),
+                          value: prefs.closeToTray,
+                          onChanged: prefs.trayEnabled
+                              ? (value) => prefs.setCloseToTray(value)
+                              : null,
+                        ),
+                      ],
+                      ValueListenableBuilder<TrayStatus>(
+                        valueListenable: running.tray.status,
+                        builder: (context, status, _) =>
+                            status == TrayStatus.unsupported
+                            ? Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  8,
+                                ),
+                                child: Text(
+                                  l.desktop_tray_unsupported,
+                                  key: const Key('desktop-tray-unsupported'),
+                                  style: muted,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ],
                   ),
                   // One honest, disabled row instead of switches that could

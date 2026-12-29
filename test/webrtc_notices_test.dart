@@ -33,10 +33,10 @@ void main() {
     expect(notice, isNot(contains('distributed under the MIT Licence')));
     for (final term in [
       'io.github.webrtc-sdk:android',
-      '150.7871.04',
+      '150.7871.10',
       'WebRTC.xcframework',
       'com.github.davidliu:audioswitch',
-      'libwebrtc.m150.7871.07',
+      'm150.7871.10',
       'BSD-3-Clause',
       'Apache-2.0',
       'LGPL-2.1-or-later',
@@ -53,15 +53,16 @@ void main() {
     final notice = _read('third_party/webrtc/NOTICE.md');
     for (final term in [
       // Android AAR, as in the review's licence inventory.
-      '1872dda4e3bf7d6ea6f7c6e11861332081c57081a1e62fc82fab72415c69c84c',
+      'a7fce0bd117e52e7dcf5f89a8a706ff4b7c03fb54f496fb404a03f87b215e343',
       '039a35aefab7747c557242fa216c9ea11743b604',
-      // Apple xcframework release asset.
-      '9532fe3ce47507c304f37a4355b907be1e89967971d614a04603005a546249be',
+      // Apple xcframework release assets (SPM and CocoaPods paths).
+      '932388d130d5ff97adcee4a03f217a66f5ed24826d498e41bf4f45875e3bd572',
+      'c8645d0253ead3728646d9df76b733e4ace847ae91148484765aeeb40db52039',
       // Windows and Linux libwebrtc archives.
-      '0cf141cd803af8f860080d94861d2d591ab9081a28f5cdead1b7c775ad5d3bf8',
-      '2546c8cc20a4326d6b40e06a250a642733e80e03a1ba36a0b115a491d65d3f85',
-      'ef380526cf9616848bc0b97b24990cbf2ad851c209d5dce93cc3ebb9d3789fbc',
-      '887de0a1da6c9b8807da9fe2fc237e03ac5fcc3df4142a5f8889d66baa24bf08',
+      '07bbc368878aa79b4e1dc30f94f6184f34ce6d9b7bec48452b0850221be98120',
+      'f1bd5513f09f1420d72aa49c730ac84a0b4cac2c3277c67fbc8825c4c07ef155',
+      '74472289b318d4302ac70ab6d1a55ae051b6914dac13935fd7a63954c3f407ab',
+      'f5e55c772548796797212fa3bfdb456ef7858f676ae8d0771b39e805216e9bda',
       for (final component in [
         'BoringSSL',
         'libvpx',
@@ -118,7 +119,7 @@ void main() {
       markTestSkipped('flutter_webrtc is not resolved here');
       return;
     }
-    expect(package.path, contains('flutter_webrtc-1.6.3'));
+    expect(package.path, contains('flutter_webrtc-1.8.0'));
     expect(
       _read('third_party/licenses/flutter_webrtc-NOTICE.txt'),
       File.fromUri(package.uri.resolve('NOTICE')).readAsStringSync(),

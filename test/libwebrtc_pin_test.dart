@@ -11,13 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 const _pin = 'third_party/webrtc/libwebrtc_pin.cmake';
 
 const _hashes = {
-  'win_x64': '0cf141cd803af8f860080d94861d2d591ab9081a28f5cdead1b7c775ad5d3bf8',
+  'win_x64': '07bbc368878aa79b4e1dc30f94f6184f34ce6d9b7bec48452b0850221be98120',
   'win_arm64':
-      '2546c8cc20a4326d6b40e06a250a642733e80e03a1ba36a0b115a491d65d3f85',
+      'f1bd5513f09f1420d72aa49c730ac84a0b4cac2c3277c67fbc8825c4c07ef155',
   'linux_x64':
-      'ef380526cf9616848bc0b97b24990cbf2ad851c209d5dce93cc3ebb9d3789fbc',
+      '74472289b318d4302ac70ab6d1a55ae051b6914dac13935fd7a63954c3f407ab',
   'linux_arm64':
-      '887de0a1da6c9b8807da9fe2fc237e03ac5fcc3df4142a5f8889d66baa24bf08',
+      'f5e55c772548796797212fa3bfdb456ef7858f676ae8d0771b39e805216e9bda',
 };
 
 String _read(String path) => File(path).readAsStringSync();
@@ -62,13 +62,12 @@ String? _cmake() {
 void main() {
   test('the pin names flutter_webrtc\'s release and every archive hash', () {
     final pin = _read(_pin);
+    expect(pin, contains('set(ARES_LIBWEBRTC_VERSION "m150.7871.10")'));
     expect(
       pin,
-      contains('set(ARES_LIBWEBRTC_VERSION "libwebrtc.m150.7871.07")'),
-    );
-    expect(
-      pin,
-      contains('"https://github.com/webrtc-sdk/libwebrtc/releases/download")'),
+      contains(
+        '"https://github.com/webrtc-sdk/webrtc-build/releases/download")',
+      ),
     );
     for (final MapEntry(key: target, value: hash) in _hashes.entries) {
       expect(
@@ -94,11 +93,11 @@ void main() {
     final ini = File.fromUri(
       package.uri.resolve('third_party/libwebrtc_version.ini'),
     ).readAsStringSync();
-    expect(ini, contains('binary_version = libwebrtc.m150.7871.07'));
+    expect(ini, contains('binary_version = m150.7871.10'));
     expect(
       ini,
       contains(
-        'download_url   = https://github.com/webrtc-sdk/libwebrtc/releases/download',
+        'download_url   = https://github.com/webrtc-sdk/webrtc-build/releases/download',
       ),
     );
     // Its CMake still downloads with no hash and skips an archive that is
@@ -145,10 +144,10 @@ void main() {
         '${plugin.path}/third_party/libwebrtc_version.ini',
       ).writeAsStringSync(
         '[libwebrtc]\n'
-        'binary_version = libwebrtc.m150.7871.07\n'
-        'download_url   = https://github.com/webrtc-sdk/libwebrtc/releases/download\n',
+        'binary_version = m150.7871.10\n'
+        'download_url   = https://github.com/webrtc-sdk/webrtc-build/releases/download\n',
       );
-      release = Directory('${root.path}/release/libwebrtc.m150.7871.07')
+      release = Directory('${root.path}/release/m150.7871.10')
         ..createSync(recursive: true);
       archive = utf8.encode('stand-in libwebrtc archive');
       archiveHash = sha256.convert(archive).toString();
@@ -165,7 +164,7 @@ void main() {
           '${plugin.path}/third_party/libwebrtc_version.ini',
         ).writeAsStringSync(
           '[libwebrtc]\nbinary_version = $version\n'
-          'download_url = https://github.com/webrtc-sdk/libwebrtc/releases/download\n',
+          'download_url = https://github.com/webrtc-sdk/webrtc-build/releases/download\n',
         );
       }
       final script = File('${root.path}/run.cmake')

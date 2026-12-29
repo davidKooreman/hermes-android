@@ -39,8 +39,9 @@ bool FlutterWindow::OnCreate() {
         std::move(initial_toast_), GetHandle());
   }
   if (accepts_toasts_) {
-    desktop_ = std::make_unique<DesktopOs>(GetHandle(),
-                                           flutter_controller_->engine());
+    desktop_ = std::make_unique<DesktopOs>(
+        GetHandle(), flutter_controller_->view()->GetNativeWindow(),
+        flutter_controller_->engine());
     deep_links_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
         flutter_controller_->engine()->messenger(), "com.hermesagent.ares/deeplink",
         &flutter::StandardMethodCodec::GetInstance());
@@ -63,7 +64,7 @@ bool FlutterWindow::OnCreate() {
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    if (!desktop_ || desktop_->ShouldShowFirstFrame()) this->Show();
   });
 
   // Flutter can complete the first frame before the "show window" callback is
@@ -75,12 +76,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::DeliverLink(std::string link) {
-  HWND window = GetHandle();
-  if (window) {
-    // The window may be minimised or hidden in the tray.
-    ::ShowWindow(window, ::IsIconic(window) ? SW_RESTORE : SW_SHOW);
-    ::SetForegroundWindow(window);
-  }
+  if (desktop_) desktop_->ShowMain();
   if (deep_links_ && links_ready_) {
     deep_links_->InvokeMethod(
         "onDeepLink", std::make_unique<flutter::EncodableValue>(std::move(link)));

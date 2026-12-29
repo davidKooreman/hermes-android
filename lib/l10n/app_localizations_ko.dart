@@ -7577,6 +7577,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktop_hotkey_reset => '기본값 사용';
 
   @override
+  String get desktop_panel_setting_mac => '메뉴 막대에서 Ares 사용';
+
+  @override
+  String get desktop_panel_setting_pc => '시스템 트레이에서 Ares 사용';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares가 작은 메시지 상자로 바뀝니다. 아이콘을 클릭해 입력하고, 필요할 때만 전체 창을 여세요.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return '어디서나 $shortcut을(를) 누르면 메시지 상자가 열립니다.';
+  }
+
+  @override
+  String get desktop_panel_open_window => '전체 창 열기';
+
+  @override
+  String get desktop_panel_keep_open => '열어 두기';
+
+  @override
   String get capture_screen_action => '화면 캡처';
 
   @override
@@ -22420,6 +22441,14 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       '내장 Tailscale: 서버의 첫 확인이 실패해도 Ares가 tailnet에서 이 기기의 자리를 유지하므로 다시 시도할 때 새 인증 키가 필요하지 않습니다. Ares가 백그라운드에 있을 때도 연결이 유지되며, 인증 키가 거부되면 그렇게 알려 줍니다.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      '메뉴 막대나 시스템 트레이에서 바로 입력: 설정 → 데스크톱 통합에서 켠 다음 Ares 아이콘을 클릭해 입력하세요. 작은 상자가 답변에 맞춰 커지고, 버튼 하나로 전체 창을 열 수 있습니다.';
+
+  @override
+  String get whats_new_559_connections =>
+      '연결 업데이트: Ares가 SSH 연결과 실시간 음성에 사용하는 구성 요소를 더 새로운 버전으로 업데이트했습니다.';
 
   @override
   String get whats_new_558_task_refresh =>

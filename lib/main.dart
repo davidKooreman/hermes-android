@@ -31,6 +31,7 @@ import 'core/services/keep_awake.dart';
 import 'core/services/shortcuts_store.dart';
 import 'core/desktop/desktop_integration.dart';
 import 'core/desktop/desktop_os.dart';
+import 'core/desktop/desktop_panel.dart' show drawWhileHidden;
 import 'core/desktop/quick_entry.dart' show quickEntryMarker;
 import 'core/desktop/quick_entry_window.dart';
 import 'core/free_models/free_models_monitor_service.dart' as free_models_bg;
@@ -212,6 +213,11 @@ class _StartupAppState extends State<StartupApp> {
       _connManager = connManager;
       _startupError = startupError;
     });
+    if (!isDesktopOs) return;
+    // A start in the menu bar has no window on screen to ask for frames.
+    drawWhileHidden();
+    // Recovery has no icon to open it from.
+    if (connManager == null) unawaited(const DesktopShell().showWindow());
   }
 
   @override

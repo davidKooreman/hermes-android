@@ -7752,6 +7752,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktop_hotkey_reset => 'Use default';
 
   @override
+  String get desktop_panel_setting_mac => 'Use Ares from the menu bar';
+
+  @override
+  String get desktop_panel_setting_pc => 'Use Ares from the system tray';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'Ares becomes a small message box. Click its icon to type, and open the full window only when you need it.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Press $shortcut anywhere to open the message box.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Open full window';
+
+  @override
+  String get desktop_panel_keep_open => 'Keep open';
+
+  @override
   String get capture_screen_action => 'Capture screen';
 
   @override
@@ -23070,6 +23091,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Write from the menu bar or system tray: turn it on in Settings → Desktop integration, then click the Ares icon and type. The small box grows to show the reply, and one button opens the full window.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Connection updates: SSH connections and live voice now run on newer versions of the components Ares uses for them.';
 
   @override
   String get whats_new_558_task_refresh =>

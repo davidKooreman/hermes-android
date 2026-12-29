@@ -194,8 +194,8 @@ void main() {
       ],
       'Third-party source/build materials (scope)': ['third_party/NOTICE.md'],
       // GPT-Live voice's native WebRTC stack, on every platform.
-      'WebRTC (webrtc-sdk 150.7871.04 Android, iOS, macOS; '
-          'libwebrtc m150.7871.07 Windows, Linux)': [
+      'WebRTC (webrtc-sdk 150.7871.10 Android, iOS, macOS; '
+          'libwebrtc m150.7871.10 Windows, Linux)': [
         'third_party/webrtc/NOTICE.md',
         'third_party/licenses/webrtc-BSD-3-Clause.txt',
         'third_party/licenses/webrtc-PATENTS.txt',
@@ -204,7 +204,7 @@ void main() {
       'audioswitch (com.github.davidliu, Android)': [
         'third_party/licenses/audioswitch-Apache-2.0.txt',
       ],
-      'flutter_webrtc (1.6.3) NOTICE': [
+      'flutter_webrtc (1.8.0) NOTICE': [
         'third_party/licenses/flutter_webrtc-NOTICE.txt',
       ],
     };

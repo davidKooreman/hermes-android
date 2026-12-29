@@ -3628,6 +3628,19 @@
   },
   "desktop_hotkey_change": "Change",
   "desktop_hotkey_reset": "Use default",
+  "desktop_panel_setting_mac": "Use Ares from the menu bar",
+  "desktop_panel_setting_pc": "Use Ares from the system tray",
+  "desktop_panel_setting_help": "Ares becomes a small message box. Click its icon to type, and open the full window only when you need it.",
+  "desktop_panel_hotkey_help": "Press {shortcut} anywhere to open the message box.",
+  "@desktop_panel_hotkey_help": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "desktop_panel_open_window": "Open full window",
+  "desktop_panel_keep_open": "Keep open",
   "capture_screen_action": "Capture screen",
   "capture_screen_help": "Adds a screenshot to the message as a draft. Nothing is sent until you press Send.",
   "capture_screen_unavailable": "Screen capture isn't available on this desktop.",
@@ -17784,6 +17797,10 @@
   "@whats_new_551_tailscale": {
     "description": "What's New 5.5.1 (phones and tablets with built-in Tailscale only): a failed first server check keeps the device's tailnet identity so a retry needs no new auth key; the connection stays up in the background; a refused key is reported. Keep 'Tailscale', 'tailnet' and 'Ares' untranslated. Do not name any operating system or store."
   },
+  "whats_new_559_menu_bar": "Write from the menu bar or system tray: turn it on in Settings → Desktop integration, then click the Ares icon and type. The small box grows to show the reply, and one button opens the full window.",
+  "@whats_new_559_menu_bar": {"description": "What is new in 5.5.9 (desktop computers only): Ares can work as a small message box opened from its menu bar or system tray icon. Use the same words as desktop_integration_title and desktop_panel_setting_*. Do not name an operating system or store."},
+  "whats_new_559_connections": "Connection updates: SSH connections and live voice now run on newer versions of the components Ares uses for them.",
+  "@whats_new_559_connections": {"description": "What is new in 5.5.9 (every platform): updated SSH and live voice (WebRTC) components. Do not name an operating system or store, and do not promise a speed or reliability gain."},
   "whats_new_558_task_refresh": "Room task refresh: room task boards and task lists recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots.",
   "@whats_new_558_task_refresh": {"description": "What is new in 5.5.8 (every platform): room task boards and task lists recover cleanly after reconnecting, catch up on missed task updates, and show accurate blocked-task counts without stale old snapshots. Do not name an operating system or store, and do not claim a server update or historical task repair ships automatically."},
   "whats_new_557_polish_history": "Chat and history polish: Clarify reply actions stay visible on short screens, token counts use thousands separators, copied text skips list markers, the history scrubber is tidier without the earlier-history banner, and tool runs and summary cards stay tidy.",

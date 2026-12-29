@@ -41,7 +41,7 @@ struct Pixmap {
 class StatusNotifier {
  public:
   struct Callbacks {
-    std::function<void()> activate;                       // Left click.
+    std::function<void(int, int)> activate;               // Left click.
     std::function<void(const std::string& id)> menu;      // A menu item.
     std::function<void(bool shown)> shown_changed;        // Host state.
   };

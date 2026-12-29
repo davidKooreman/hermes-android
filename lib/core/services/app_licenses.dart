@@ -5,8 +5,8 @@ bool _registered = false;
 
 /// One licence-page entry for the native WebRTC libraries on every platform.
 const _webrtc =
-    'WebRTC (webrtc-sdk 150.7871.04 Android, iOS, macOS; '
-    'libwebrtc m150.7871.07 Windows, Linux)';
+    'WebRTC (webrtc-sdk 150.7871.10 Android, iOS, macOS; '
+    'libwebrtc m150.7871.10 Windows, Linux)';
 
 /// Adds local application and third-party notices without reading assets yet.
 void registerAppLicenses({AssetBundle? assetBundle}) {
@@ -44,7 +44,7 @@ void registerAppLicenses({AssetBundle? assetBundle}) {
       'third_party/licenses/audioswitch-Apache-2.0.txt':
           'audioswitch (com.github.davidliu, Android)',
       'third_party/licenses/flutter_webrtc-NOTICE.txt':
-          'flutter_webrtc (1.6.3) NOTICE',
+          'flutter_webrtc (1.8.0) NOTICE',
       'third_party/licenses/unorm_dart-MIT.txt': 'unorm_dart (0.3.3)',
       'third_party/licenses/Unicode-3.0.txt':
           'Unicode Character Database (unorm_dart 0.3.3 normalisation data)',

@@ -2,9 +2,9 @@ Third-party components inside the WebRTC native libraries
 
 WebRTC M150 (branch-heads/7871) bundles these components into the
 libraries Ares ships: libjingle_peerconnection_so.so (Android,
-io.github.webrtc-sdk:android 150.7871.04), WebRTC.xcframework (iOS and
-macOS, WebRTC-SDK 150.7871.04) and libwebrtc.dll / libwebrtc.so
-(Windows and Linux, libwebrtc.m150.7871.07). Revisions are the ones
+io.github.webrtc-sdk:android 150.7871.10), WebRTC.xcframework (iOS and
+macOS, 150.7871.10 via Swift Package Manager) and libwebrtc.dll / libwebrtc.so
+(Windows and Linux, m150.7871.10). Revisions are the ones
 WebRTC M150's DEPS pins; each licence text below is that revision's own
 file. OpenH264, libjpeg-turbo and FFmpeg were found only in the Windows
 and Linux libraries. See third_party/webrtc/NOTICE.md for what was

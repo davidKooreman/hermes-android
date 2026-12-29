@@ -273,11 +273,13 @@ void StatusNotifier::EmitItem(const char* signal, GVariant* parameters) {
                                 signal, parameters, nullptr);
 }
 
-void StatusNotifier::HandleItemCall(const gchar* method, GVariant*,
+void StatusNotifier::HandleItemCall(const gchar* method, GVariant* parameters,
                                     GDBusMethodInvocation* invocation) {
   if (g_strcmp0(method, "Activate") == 0 ||
       g_strcmp0(method, "SecondaryActivate") == 0) {
-    if (callbacks_.activate) callbacks_.activate();
+    gint32 x, y;
+    g_variant_get(parameters, "(ii)", &x, &y);
+    if (callbacks_.activate) callbacks_.activate(x, y);
   }
   // ContextMenu: the host draws the dbusmenu itself. Scroll: nothing.
   g_dbus_method_invocation_return_value(invocation, nullptr);

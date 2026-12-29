@@ -1,7 +1,9 @@
 // Ares desktop integration for the primary macOS window
 // (docs/desktop-os-native.md):
 //
-//   com.hermesagent.ares/shell   setTray, showWindow, quit; onTrayAction
+//   com.hermesagent.ares/shell   setTray, showWindow, quit; onTrayAction;
+//                                setPanel, showPanel, hidePanel, togglePanel;
+//                                onPanelVisible, onPanelCollapse
 //   com.hermesagent.ares/hotkey  register, unregister; onHotKey
 //   com.hermesagent.ares/power   isSupported, setAwake; onPowerEvent
 //   com.hermesagent.ares/capture status, requestPermission, openSettings,
@@ -49,9 +51,16 @@ final class AresDesktopOS: NSObject {
 
   private var statusItem: NSStatusItem?
   private var trayItemIds: [String] = []
+  private var trayMenu: NSMenu?
+
+  /// Menu bar mode; nil only without a window.
+  private var panel: AresPanel?
 
   /// Closing the main window hides it while the menu-bar item is shown.
   private(set) var closeToTray = false
+
+  /// Closing a window hides it, and Ares keeps running.
+  var keepsRunning: Bool { closeToTray || (panel?.mode ?? .off) != .off }
 
   init(messenger: FlutterBinaryMessenger, window: NSWindow?) {
     shellChannel = FlutterMethodChannel(
@@ -74,6 +83,15 @@ final class AresDesktopOS: NSObject {
     super.init()
     // A hidden window must be shown again, not recreated.
     window?.isReleasedWhenClosed = false
+    if let window = window {
+      panel = AresPanel(
+        window: window,
+        iconButton: { [weak self] in self?.statusItem?.button },
+        send: { [weak self] method, arguments in
+          self?.shellChannel.invokeMethod(method, arguments: arguments)
+        }
+      )
+    }
     shellChannel.setMethodCallHandler { [weak self] call, result in
       self?.handleShell(call, result: result)
     }
@@ -96,6 +114,7 @@ final class AresDesktopOS: NSObject {
       RemoveEventHandler(handler)
       hotKeyHandler = nil
     }
+    panel?.shutdown()
     removeStatusItem()
     for (center, token) in powerObservers {
       center.removeObserver(token)
@@ -336,6 +355,32 @@ final class AresDesktopOS: NSObject {
       DispatchQueue.main.async { NSApp.terminate(nil) }
     case "isTraySupported":
       result(true)
+    case "isPanelSupported":
+      result(panel != nil)
+    case "setPanel":
+      guard let panel = panel, let args = call.arguments as? [String: Any],
+            let mode = AresPanel.Mode(rawValue: args["mode"] as? String ?? "")
+      else {
+        result(false)
+        return
+      }
+      panel.apply(
+        mode: mode,
+        size: AresPanelPlacement.requested(
+          width: args["width"] as? Double, height: args["height"] as? Double),
+        pinned: args["pinned"] as? Bool == true
+      )
+      updateTrayClick()
+      result(true)
+    case "showPanel":
+      panel?.show()
+      result(nil)
+    case "hidePanel":
+      panel?.hide()
+      result(nil)
+    case "togglePanel":
+      panel?.toggle()
+      result(nil)
     case "setTray":
       guard let args = call.arguments as? [String: Any] else {
         result(FlutterError(code: "bad-args", message: "setTray expects a map", details: nil))
@@ -348,6 +393,11 @@ final class AresDesktopOS: NSObject {
   }
 
   func showMainWindow() {
+    if let panel = panel, panel.mode == .panel {
+      panel.show()
+      return
+    }
+    panel?.releaseLaunchHold()
     NSApp.activate(ignoringOtherApps: true)
     guard let window = window else { return }
     if window.isMiniaturized { window.deminiaturize(nil) }
@@ -387,7 +437,8 @@ final class AresDesktopOS: NSObject {
       menu.addItem(menuItem)
       trayItemIds.append(id)
     }
-    item.menu = menu
+    trayMenu = menu
+    updateTrayClick()
     closeToTray = args["closeToTray"] as? Bool == true
     return true
   }
@@ -397,12 +448,346 @@ final class AresDesktopOS: NSObject {
       NSStatusBar.system.removeStatusItem(item)
     }
     statusItem = nil
+    trayMenu = nil
     trayItemIds = []
+  }
+
+  /// Off: any click opens the menu. Menu bar mode: a click opens Ares, and a
+  /// secondary (or Control) click the menu.
+  private func updateTrayClick() {
+    guard let item = statusItem, let button = item.button else { return }
+    guard let panel = panel, panel.mode != .off else {
+      button.action = nil
+      item.menu = trayMenu
+      return
+    }
+    item.menu = nil
+    button.target = self
+    button.action = #selector(trayClicked(_:))
+    button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+  }
+
+  @objc private func trayClicked(_ sender: NSStatusBarButton) {
+    let event = NSApp.currentEvent
+    let secondary = event?.type == .rightMouseUp ||
+      event?.modifierFlags.contains(.control) == true
+    if secondary, let item = statusItem {
+      // The status item shows and places its own menu, then goes back to
+      // plain clicks.
+      item.menu = trayMenu
+      sender.performClick(nil)
+      item.menu = nil
+      return
+    }
+    if panel?.mode == .panel {
+      panel?.toggle()
+    } else {
+      showMainWindow()
+    }
   }
 
   @objc private func trayItemChosen(_ sender: NSMenuItem) {
     guard trayItemIds.indices.contains(sender.tag) else { return }
     shellChannel.invokeMethod("onTrayAction", arguments: trayItemIds[sender.tag])
+  }
+}
+
+/// Menu bar mode (docs/desktop-os-native.md): the primary window as a small
+/// box under the menu-bar item. Dart owns the mode and the size; this owns
+/// placement, chrome and visibility.
+final class AresPanel {
+  enum Mode: String { case off, panel, window }
+
+  private struct Chrome {
+    let frame: NSRect
+    let styleMask: NSWindow.StyleMask
+    let level: NSWindow.Level
+    let collectionBehavior: NSWindow.CollectionBehavior
+    let contentMinSize: NSSize
+  }
+
+  private static let startHiddenKey = "ares.panel.startHidden"
+
+  /// The last launch ended in menu bar mode, so this one starts there too.
+  static var startsHidden: Bool {
+    !AresProcessRole.isChild && UserDefaults.standard.bool(forKey: startHiddenKey)
+  }
+
+  private(set) var mode = Mode.off
+  private let window: NSWindow
+  private let iconButton: () -> NSStatusBarButton?
+  private let send: (String, Any?) -> Void
+  private var size = NSSize(width: 480, height: 168)
+  private var pinned = false
+  private var visible = false
+  private var normal: Chrome?
+  private var lostFocusAt: TimeInterval = 0
+  private var launchFallback: Timer?
+  private var fullScreenExit: NSObjectProtocol?
+  private var observers: [NSObjectProtocol] = []
+
+  init(
+    window: NSWindow,
+    iconButton: @escaping () -> NSStatusBarButton?,
+    send: @escaping (String, Any?) -> Void
+  ) {
+    self.window = window
+    self.iconButton = iconButton
+    self.send = send
+    let center = NotificationCenter.default
+    observers = [
+      center.addObserver(
+        forName: NSApplication.didResignActiveNotification, object: nil, queue: .main
+      ) { [weak self] _ in self?.appLostFocus() },
+      center.addObserver(
+        forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { [weak self] _ in self?.appGotFocus() },
+      center.addObserver(
+        forName: NSWindow.willCloseNotification, object: window, queue: .main
+      ) { [weak self] _ in self?.windowClosing() },
+    ]
+    if Self.startsHidden {
+      // Dart should have taken over long before this. If it could not, an
+      // ordinary window beats a running app nobody can reach.
+      launchFallback = Timer.scheduledTimer(withTimeInterval: 20, repeats: false) {
+        [weak self] _ in
+        guard let self = self else { return }
+        self.releaseLaunchHold()
+        NSApp.activate(ignoringOtherApps: true)
+        self.window.makeKeyAndOrderFront(nil)
+      }
+    }
+  }
+
+  func shutdown() {
+    for token in observers + [fullScreenExit].compactMap({ $0 }) {
+      NotificationCenter.default.removeObserver(token)
+    }
+    observers = []
+    launchFallback?.invalidate()
+  }
+
+  /// Lets the window appear again after a hidden launch.
+  func releaseLaunchHold() {
+    guard let timer = launchFallback else { return }
+    timer.invalidate()
+    launchFallback = nil
+    (window as? MainFlutterWindow)?.startsHidden = false
+    if mode != .panel { NSApp.setActivationPolicy(.regular) }
+  }
+
+  func apply(mode next: Mode, size: NSSize, pinned: Bool) {
+    UserDefaults.standard.set(next != .off, forKey: Self.startHiddenKey)
+    self.size = size
+    self.pinned = pinned
+    let previous = mode
+    guard next != previous else {
+      if mode == .panel {
+        window.isMovable = pinned
+        // Closed too: opening must not wait for a frame of the new size.
+        place()
+      }
+      return
+    }
+    if next == .panel {
+      let launching = launchFallback != nil
+      mode = .panel
+      leaveFullScreen { [weak self] in
+        guard let self = self, self.mode == .panel else { return }
+        self.foldIntoPanel()
+        // Opened by hand (Finder, Spotlight), not at login: show where
+        // Ares is.
+        if launching, NSApp.isActive { self.show() }
+      }
+    } else {
+      mode = next
+      unfold()
+      if next == .window {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+      }
+    }
+    releaseLaunchHold()
+  }
+
+  // MARK: Chrome
+
+  private func leaveFullScreen(_ then: @escaping () -> Void) {
+    guard window.styleMask.contains(.fullScreen) else {
+      then()
+      return
+    }
+    // The style of a full-screen window cannot change under it.
+    fullScreenExit = NotificationCenter.default.addObserver(
+      forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main
+    ) { [weak self] _ in
+      if let token = self?.fullScreenExit {
+        NotificationCenter.default.removeObserver(token)
+        self?.fullScreenExit = nil
+      }
+      then()
+    }
+    window.toggleFullScreen(nil)
+  }
+
+  private func foldIntoPanel() {
+    if normal == nil {
+      normal = Chrome(
+        frame: window.frame,
+        styleMask: window.styleMask,
+        level: window.level,
+        collectionBehavior: window.collectionBehavior,
+        contentMinSize: window.contentMinSize
+      )
+    }
+    window.orderOut(nil)
+    window.contentMinSize = NSSize(width: 160, height: 60)
+    window.styleMask = [.titled, .closable, .fullSizeContentView]
+    setTitlebar(hidden: true)
+    window.isMovable = pinned
+    window.level = .floating
+    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    place()
+    NSApp.setActivationPolicy(.accessory)
+  }
+
+  private func unfold() {
+    setVisible(false)
+    NSApp.setActivationPolicy(.regular)
+    guard let chrome = normal else { return }
+    normal = nil
+    window.orderOut(nil)
+    window.styleMask = chrome.styleMask
+    setTitlebar(hidden: false)
+    window.isMovable = true
+    window.level = chrome.level
+    window.collectionBehavior = chrome.collectionBehavior
+    window.contentMinSize = chrome.contentMinSize
+    window.setFrame(chrome.frame, display: true)
+  }
+
+  private func setTitlebar(hidden: Bool) {
+    window.titlebarAppearsTransparent = hidden
+    window.titleVisibility = hidden ? .hidden : .visible
+    for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+      window.standardWindowButton(button)?.isHidden = hidden
+    }
+  }
+
+  private func place() {
+    var icon: NSRect?
+    var screen = window.screen ?? NSScreen.main
+    if let button = iconButton(), let host = button.window {
+      icon = host.convertToScreen(button.convert(button.bounds, to: nil))
+      screen = host.screen ?? screen
+    }
+    guard let area = screen?.visibleFrame else { return }
+    var frame = AresPanelPlacement.frame(size: size, icon: icon, area: area)
+    if visible, pinned {
+      // Kept open, it may have been dragged: grow from where it is.
+      frame.origin = NSPoint(
+        x: window.frame.minX, y: max(area.minY, window.frame.maxY - frame.height))
+    }
+    window.setFrame(frame, display: true)
+  }
+
+  // MARK: Visibility
+
+  func show() {
+    guard mode == .panel, fullScreenExit == nil else { return }
+    if !visible { place() }
+    setVisible(true)
+    NSApp.activate(ignoringOtherApps: true)
+    window.makeKeyAndOrderFront(nil)
+    if let view = window.contentViewController?.view {
+      window.makeFirstResponder(view)
+    }
+  }
+
+  func hide() {
+    guard mode == .panel, visible else { return }
+    window.orderOut(nil)
+    setVisible(false)
+    // Give the keyboard back to the app the user came from.
+    if NSApp.isActive { NSApp.hide(nil) }
+  }
+
+  func toggle() {
+    guard mode == .panel else { return }
+    if visible {
+      hide()
+    } else if ProcessInfo.processInfo.systemUptime - lostFocusAt >= 0.3 {
+      show()
+    }
+  }
+
+  private func setVisible(_ value: Bool) {
+    guard visible != value else { return }
+    visible = value
+    // After the click that caused it has finished its own highlight.
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
+      self.iconButton()?.highlight(self.visible)
+    }
+    send("onPanelVisible", value)
+  }
+
+  private func appLostFocus() {
+    guard mode == .panel, visible, !pinned else { return }
+    lostFocusAt = ProcessInfo.processInfo.systemUptime
+    window.orderOut(nil)
+    setVisible(false)
+  }
+
+  /// Something other than the icon brought Ares forward (a notification):
+  /// with no window of its own open, that means the box.
+  private func appGotFocus() {
+    guard mode == .panel, !visible else { return }
+    show()
+  }
+
+  private func windowClosing() {
+    switch mode {
+    case .off:
+      return
+    case .panel:
+      setVisible(false)
+    case .window:
+      // Not from inside the close itself.
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self, self.mode == .window else { return }
+        self.mode = .panel
+        self.foldIntoPanel()
+        NSApp.hide(nil)
+        self.send("onPanelCollapse", nil)
+      }
+    }
+  }
+}
+
+/// Where the box goes, kept free of windows.
+enum AresPanelPlacement {
+  static let gap: CGFloat = 8
+
+  static func requested(width: Double?, height: Double?) -> NSSize {
+    func bounded(_ value: Double?, _ fallback: Double, _ range: ClosedRange<Double>) -> CGFloat {
+      guard let value = value, value.isFinite else { return CGFloat(fallback) }
+      return CGFloat(min(max(value, range.lowerBound), range.upperBound))
+    }
+    return NSSize(
+      width: bounded(width, 480, 240...1200),
+      height: bounded(height, 168, 80...1600)
+    )
+  }
+
+  /// Under the item and centred on it, inside the visible area; the top right
+  /// corner when the item has no place on screen.
+  static func frame(size: NSSize, icon: NSRect?, area: NSRect) -> NSRect {
+    let width = min(size.width, area.width - 2 * gap)
+    let height = min(size.height, area.height - 2 * gap)
+    let middle = icon?.midX ?? area.maxX
+    let x = min(max(middle - width / 2, area.minX + gap), area.maxX - gap - width)
+    return NSRect(x: x, y: area.maxY - gap - height, width: width, height: height)
   }
 }
 

@@ -7824,6 +7824,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktop_hotkey_reset => 'Usar padrão';
 
   @override
+  String get desktop_panel_setting_mac =>
+      'Usar o Ares a partir da barra de menus';
+
+  @override
+  String get desktop_panel_setting_pc =>
+      'Usar o Ares a partir da área de notificação';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'O Ares passa a ser uma pequena caixa de mensagem. Clique no ícone para escrever e abra a janela completa só quando precisar.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Prima $shortcut em qualquer lugar para abrir a caixa de mensagem.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Abrir janela completa';
+
+  @override
+  String get desktop_panel_keep_open => 'Manter aberta';
+
+  @override
   String get capture_screen_action => 'Capturar tela';
 
   @override
@@ -23402,6 +23425,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, por isso tentar de novo já não precisa de uma nova chave de autenticação. A ligação também se mantém com o Ares em segundo plano, e uma chave recusada passa a ser indicada.';
 
   @override
+  String get whats_new_559_menu_bar =>
+      'Escreva a partir da barra de menus ou da área de notificação: ative em Configurações → Integração com a área de trabalho, clique no ícone do Ares e escreva. A pequena caixa cresce para mostrar a resposta e um botão abre a janela completa.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Atualização das ligações: as ligações SSH e a voz em direto usam agora versões mais recentes dos componentes de que o Ares se serve.';
+
+  @override
   String get whats_new_558_task_refresh =>
       'Atualização de tarefas da sala: os quadros e listas de tarefas da sala recuperam de forma limpa após reconectar, atualizam alterações de tarefas perdidas e mostram contagens exatas de tarefas bloqueadas sem instantâneos antigos desatualizados.';
 
@@ -31577,6 +31608,27 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get desktop_hotkey_reset => 'Usar padrão';
+
+  @override
+  String get desktop_panel_setting_mac => 'Usar o Ares pela barra de menus';
+
+  @override
+  String get desktop_panel_setting_pc => 'Usar o Ares pela bandeja do sistema';
+
+  @override
+  String get desktop_panel_setting_help =>
+      'O Ares vira uma pequena caixa de mensagem. Clique no ícone para escrever e abra a janela completa só quando precisar.';
+
+  @override
+  String desktop_panel_hotkey_help(String shortcut) {
+    return 'Pressione $shortcut em qualquer lugar para abrir a caixa de mensagem.';
+  }
+
+  @override
+  String get desktop_panel_open_window => 'Abrir janela completa';
+
+  @override
+  String get desktop_panel_keep_open => 'Manter aberta';
 
   @override
   String get capture_screen_action => 'Capturar tela';
@@ -47134,6 +47186,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale integrado: se a primeira verificação do seu servidor falhar, o Ares mantém o lugar deste dispositivo na sua tailnet, então tentar de novo não precisa mais de uma nova chave de autenticação. A conexão também continua com o Ares em segundo plano, e uma chave recusada agora é informada.';
+
+  @override
+  String get whats_new_559_menu_bar =>
+      'Escreva pela barra de menus ou pela bandeja do sistema: ative em Configurações → Integração com a área de trabalho, clique no ícone do Ares e escreva. A pequena caixa cresce para mostrar a resposta, e um botão abre a janela completa.';
+
+  @override
+  String get whats_new_559_connections =>
+      'Atualização das conexões: as conexões SSH e a voz ao vivo agora usam versões mais novas dos componentes que o Ares utiliza.';
 
   @override
   String get whats_new_558_task_refresh =>
