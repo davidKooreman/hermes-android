@@ -7461,6 +7461,51 @@ class AppLocalizationsJa extends AppLocalizations {
   String get catalog_scan_failed => '不合格';
 
   @override
+  String get connector_card_title => 'アプリを接続';
+
+  @override
+  String get connector_card_connect => '接続';
+
+  @override
+  String get connector_card_retry => '再試行';
+
+  @override
+  String get connector_card_not_now => '今はしない';
+
+  @override
+  String get connector_card_skip_rest => '残りをスキップ';
+
+  @override
+  String get connector_card_continue => '続ける';
+
+  @override
+  String get connector_card_waiting => 'ブラウザを待っています…';
+
+  @override
+  String get connector_card_connected => '接続済み';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '$alias として接続済み';
+  }
+
+  @override
+  String get connector_card_skipped => 'スキップ済み';
+
+  @override
+  String get connector_card_not_connected => '未接続';
+
+  @override
+  String get connector_card_retry_failed => '新しいリンクを作成できませんでした。もう一度お試しください。';
+
+  @override
+  String get connector_card_link_failed => 'このリンクは開けません。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes が接続するアプリの選択を求めています。「コネクター」タブでアプリを接続してから、続けてください。';
+
+  @override
   String get deployment_token_label => 'デプロイメントトークン(任意)';
 
   @override
@@ -22431,6 +22476,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       '組み込み Tailscale: サーバーの最初の確認に失敗しても、Ares はこのデバイスの tailnet 上の登録を保持するため、再試行に新しい認証キーは不要になりました。Ares がバックグラウンドにあるときも接続は維持され、認証キーが拒否された場合はその旨が表示されます。';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'チャットからアプリを接続：Hermes がアプリの接続を求めると、メッセージ欄の上にカードが表示されるようになりました。「接続」をタップしてブラウザでサインインするか、「今はしない」でスキップできます。';
+
+  @override
+  String get whats_new_5510_icon => 'アプリアイコンの外側にあった細い線をなくしたので、角の丸みがきれいに表示されます。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => 'この更新では、現在のアプリアイコンをそのまま使います。';
 
   @override
   String get whats_new_559_menu_bar =>

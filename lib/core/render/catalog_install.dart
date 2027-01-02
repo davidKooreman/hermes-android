@@ -8,12 +8,15 @@
 /// again through the capabilities install (`plugins.manage`, catalog name,
 /// that profile), as the Desktop's catalog-install-tool.tsx does.
 ///
-/// Nothing here is a fixture: every word on a row is the host's.
+/// Hosted connectors share this operation. The browser handles authorisation;
+/// only a gateway snapshot can mark an app connected.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import '../theme/hermes_theme.dart';
+import '../widgets/markdown_link_handler.dart';
 
 class CatalogEnvField {
   const CatalogEnvField({
@@ -36,12 +39,24 @@ class CatalogServerError {
   final String error;
 }
 
-/// One catalog row (`ConnectionOperationTarget` of kind plugin or skill).
+String _appName(String slug) => slug
+    .replaceFirst(RegExp(r'_mcp$'), '')
+    .split(RegExp('[_-]'))
+    .where((word) => word.isNotEmpty)
+    .map((word) => word[0].toUpperCase() + word.substring(1))
+    .join(' ');
+
+/// One catalog or hosted connector target.
 class CatalogRow {
   const CatalogRow({
     required this.name,
     required this.kind,
     required this.state,
+    this.action,
+    this.connectUrl,
+    this.alias,
+    this.instructions,
+    this.connectionId,
     this.resolved = false,
     this.display,
     this.description,
@@ -68,8 +83,18 @@ class CatalogRow {
 
   final String name;
 
-  /// `plugin`, `skill` or `mcp`.
+  /// `plugin`, `skill`, `mcp` or `connector`.
   final String kind;
+  final String? action;
+  final String? connectUrl;
+  final String? alias;
+  final String? instructions;
+  final String? connectionId;
+
+  bool get connector => kind == 'connector';
+  bool get awaitingConnection => state == 'pending' || state == 'initiated';
+  bool get canReconnect => state == 'failed' || state == 'expired';
+  bool get done => state == 'connected' || state == 'skipped';
 
   /// pending, initiated, connected, skipped, failed, expired, not_connected.
   final String state;
@@ -101,7 +126,10 @@ class CatalogRow {
   /// On an installed row: the tools that went live (`_installed_row`).
   final List<String> tools;
 
-  String get title => (display?.trim().isNotEmpty ?? false) ? display! : name;
+  String get title {
+    if (connector) return _appName(name);
+    return (display?.trim().isNotEmpty ?? false) ? display! : name;
+  }
 
   /// The row waits on the user's Install or Skip.
   bool get waiting => state == 'pending';
@@ -125,12 +153,20 @@ class CatalogRow {
     if (raw is! Map) return null;
     final kind = raw['kind'];
     final name = _string(raw['name']);
-    if ((kind != 'plugin' && kind != 'skill' && kind != 'mcp') || name == null) return null;
+    if (!const {'plugin', 'skill', 'mcp', 'connector'}.contains(kind) ||
+        name == null) {
+      return null;
+    }
     final scan = raw['scan'];
     final approved = raw['approved'];
     return CatalogRow(
       name: name,
       kind: kind as String,
+      action: _string(raw['action']),
+      connectUrl: _string(raw['connect_url']),
+      alias: _string(raw['alias']),
+      instructions: _string(raw['instructions']),
+      connectionId: _string(raw['connection_id']),
       state: _string(raw['state']) ?? 'pending',
       resolved: raw['resolved'] == true,
       display: _string(raw['display']),
@@ -184,6 +220,8 @@ class CatalogOperation {
     required this.rows,
     required this.settled,
     this.toolCallId,
+    this.suggested,
+    this.deadlineAt,
   });
 
   final String opId;
@@ -191,10 +229,15 @@ class CatalogOperation {
   final List<CatalogRow> rows;
   final bool settled;
   final String? toolCallId;
+  final List<String>? suggested;
+  final double? deadlineAt;
 
   /// The operation a `connection.request` or `connection.update` payload
-  /// describes, or null when it carries no catalog rows (a connector card).
-  static CatalogOperation? parse(Map<String, dynamic> payload) {
+  /// describes. A display update may omit the original suggestions.
+  static CatalogOperation? parse(
+    Map<String, dynamic> payload, {
+    CatalogOperation? previous,
+  }) {
     final opId = payload['op_id'];
     final seq = payload['seq'];
     final targets = payload['targets'];
@@ -202,12 +245,31 @@ class CatalogOperation {
       return null;
     }
     final rows = [for (final target in targets) ?CatalogRow.parse(target)];
-    if (rows.isEmpty) return null;
+    final display = payload['display'];
+    final same = previous?.opId == opId;
+    List<String>? suggested;
+    if (targets.isEmpty) {
+      if (display is Map) {
+        suggested = CatalogRow._strings(display['suggested']);
+      } else if (same) {
+        suggested = previous?.suggested;
+      }
+    }
+    if (rows.isEmpty && suggested == null) return null;
+    // A bare connector name without an action is not a connection request.
+    if (!same &&
+        rows.isNotEmpty &&
+        rows.every((row) => row.connector && row.action == null)) {
+      return null;
+    }
+    final deadline = payload['deadline_at'];
     final toolCallId = payload['tool_call_id'];
     return CatalogOperation(
       opId: opId,
       seq: seq.toInt(),
       rows: List.unmodifiable(rows),
+      suggested: suggested,
+      deadlineAt: deadline is num ? deadline.toDouble() : null,
       settled: payload['settled'] == true || payload['settled_at'] != null,
       toolCallId: toolCallId is String && toolCallId.isNotEmpty
           ? toolCallId
@@ -224,7 +286,7 @@ class CatalogOperation {
     Map<String, dynamic> payload, {
     required bool opens,
   }) {
-    final next = parse(payload);
+    final next = parse(payload, previous: current);
     if (next == null) return current;
     if (current == null || current.opId != next.opId) {
       return opens ? next : current;
@@ -235,6 +297,8 @@ class CatalogOperation {
       seq: next.seq,
       rows: next.rows,
       settled: next.settled,
+      suggested: next.suggested,
+      deadlineAt: next.deadlineAt ?? current.deadlineAt,
       toolCallId: next.toolCallId ?? current.toolCallId,
     );
   }
@@ -245,7 +309,9 @@ class CatalogOperation {
   static const Map<String, dynamic> continueAnswer = {'settled_by': 'continue'};
 
   /// Whether a row still needs something from the user or the host.
-  bool get unresolved => rows.any((row) => !row.resolved);
+  bool get unresolved =>
+      suggested != null ||
+      rows.any((row) => row.connector ? !row.done : !row.resolved);
 
   /// The card's answer for one row (`ConnectionAnswer`).
   static Map<String, dynamic> answer(
@@ -280,12 +346,18 @@ class CatalogInstallCard extends StatefulWidget {
     super.key,
     required this.operation,
     required this.respond,
+    this.openLink = launchExternalWebLink,
+    this.reconnect,
+    this.wake,
     this.retry,
     this.onDismiss,
   });
 
   final CatalogOperation operation;
   final CatalogRespond respond;
+  final Future<bool> Function(Uri) openLink;
+  final Future<bool> Function(CatalogRow)? reconnect;
+  final Future<void> Function()? wake;
 
   /// Installs a failed plugin row again after the operation settled.
   final CatalogRetry? retry;
@@ -297,7 +369,27 @@ class CatalogInstallCard extends StatefulWidget {
   State<CatalogInstallCard> createState() => _CatalogInstallCardState();
 }
 
-class _CatalogInstallCardState extends State<CatalogInstallCard> {
+class _CatalogInstallCardState extends State<CatalogInstallCard>
+    with WidgetsBindingObserver {
+  final _opened = <String>{};
+  final _busy = <String>{};
+  bool _hasLaunched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _hasLaunched &&
+        !widget.operation.settled) {
+      widget.wake?.call();
+    }
+  }
+
   /// The seq each row's answer was sent at; its buttons stay held until a
   /// newer frame of the operation arrives, so a second tap cannot answer
   /// twice.
@@ -313,7 +405,14 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
   @override
   void didUpdateWidget(CatalogInstallCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.operation.seq > oldWidget.operation.seq &&
+        widget.operation.rows.any((row) => row.connector)) {
+      _error = null;
+    }
     if (oldWidget.operation.opId != widget.operation.opId) {
+      _opened.clear();
+      _hasLaunched = false;
+      _busy.clear();
       _sentAt.clear();
       _retried.clear();
       _retrying.clear();
@@ -322,7 +421,10 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
     }
   }
 
-  Future<void> _continue() async {
+  Future<void> _continue([
+    Map<String, dynamic> answer = CatalogOperation.continueAnswer,
+  ]) async {
+    final id = widget.operation.opId;
     final seq = widget.operation.seq;
     setState(() {
       _continuedAt = seq;
@@ -330,11 +432,16 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
     });
     var sent = false;
     try {
-      sent = await widget.respond(CatalogOperation.continueAnswer);
+      sent = await widget.respond(answer);
     } catch (_) {
       sent = false;
     }
-    if (!mounted || sent) return;
+    if (!mounted ||
+        sent ||
+        widget.operation.opId != id ||
+        _continuedAt != seq) {
+      return;
+    }
     setState(() {
       _continuedAt = null;
       _error = context.sharedL10n.catalog_send_failed;
@@ -343,6 +450,7 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final controller in _env.values) {
       controller.dispose();
     }
@@ -445,6 +553,133 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
     };
   }
 
+  Future<void> _connect(CatalogRow row) async {
+    final op = widget.operation;
+    if (op.settled || _busy.contains(row.name)) return;
+    setState(() {
+      _busy.add(row.name);
+      _error = null;
+    });
+    var ok = false;
+    try {
+      if (row.canReconnect) {
+        ok = await widget.reconnect!(row);
+      } else {
+        final raw = row.connectUrl!;
+        final uri = Uri.tryParse(raw);
+        if (uri != null &&
+            uri.scheme == 'https' &&
+            uri.host.isNotEmpty &&
+            uri.userInfo.isEmpty &&
+            !RegExp(r'[\s\x00-\x1f\x7f\\]').hasMatch(raw)) {
+          ok = await widget.openLink(uri);
+        }
+      }
+    } catch (_) {
+      // Launcher and gateway errors can contain the authorisation URL.
+    }
+    if (!mounted || widget.operation.opId != op.opId) return;
+    setState(() {
+      _busy.remove(row.name);
+      if (ok && !row.canReconnect) {
+        _hasLaunched = true;
+        _opened.add(row.name);
+      }
+      if (ok && row.canReconnect) _opened.remove(row.name);
+      if (!ok && widget.operation.seq == op.seq) {
+        final l = context.sharedL10n;
+        _error = row.canReconnect
+            ? l.connector_card_retry_failed
+            : l.connector_card_link_failed;
+      }
+    });
+  }
+
+  Widget _spinner(String label) => SizedBox.square(
+    dimension: 16,
+    child: CircularProgressIndicator(
+      value: MediaQuery.disableAnimationsOf(context) ? 0.75 : null,
+      strokeWidth: 2,
+      semanticsLabel: label,
+    ),
+  );
+
+  Widget _connectorRow(CatalogRow row) {
+    final l = context.sharedL10n;
+    final text = Theme.of(context).textTheme;
+    final op = widget.operation;
+    final waiting =
+        !op.settled && row.awaitingConnection && _opened.contains(row.name);
+    final busy = _busy.contains(row.name);
+    final held = busy || (_continuedAt ?? -1) >= op.seq;
+    final connected = row.state == 'connected';
+    return Padding(
+      key: Key('connector-row-${row.name}'),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(row.title, style: text.titleSmall),
+          if (row.detail != null) Text(row.detail!, style: text.bodySmall),
+          if (row.instructions != null)
+            Text(row.instructions!, style: text.bodySmall),
+          const SizedBox(height: 4),
+          if (waiting)
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ExcludeSemantics(child: _spinner(l.connector_card_waiting)),
+                Text(l.connector_card_waiting, style: text.labelLarge),
+              ],
+            )
+          else if (op.settled || !row.awaitingConnection)
+            Text(
+              switch (row.state) {
+                'connected' => l.connector_card_connected,
+                'skipped' => l.connector_card_skipped,
+                _ => l.connector_card_not_connected,
+              },
+              style: connected
+                  ? text.labelLarge?.copyWith(
+                      color: HermesTokens.of(context).success,
+                    )
+                  : text.labelLarge,
+            ),
+          if (connected && row.alias != null)
+            Text(
+              l.connector_card_connected_as(row.alias!),
+              style: text.bodySmall,
+            ),
+          if (!op.settled && row.awaitingConnection)
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+              onPressed: held || row.connectUrl == null
+                  ? null
+                  : () => _connect(row),
+              child: Text(
+                l.connector_card_connect,
+                semanticsLabel: '${l.connector_card_connect}: ${row.title}',
+              ),
+            )
+          else if (!op.settled && row.canReconnect)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(64, 44)),
+              onPressed: held || widget.reconnect == null
+                  ? null
+                  : () => _connect(row),
+              child: busy
+                  ? _spinner(l.connector_card_retry)
+                  : Text(
+                      l.connector_card_retry,
+                      semanticsLabel: '${l.connector_card_retry}: ${row.title}',
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _row(CatalogRow row) {
     final l = context.sharedL10n;
     final theme = Theme.of(context);
@@ -472,13 +707,11 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
               Text(row.title, style: theme.textTheme.titleSmall),
               Chip(
                 visualDensity: VisualDensity.compact,
-                label: Text(
-                  switch (row.kind) {
-                    'plugin' => l.catalog_kind_plugin,
-                    'skill' => l.catalog_kind_skill,
-                    _ => l.catalog_kind_mcp,
-                  },
-                ),
+                label: Text(switch (row.kind) {
+                  'plugin' => l.catalog_kind_plugin,
+                  'skill' => l.catalog_kind_skill,
+                  _ => l.catalog_kind_mcp,
+                }),
               ),
               if (row.tier != null)
                 Chip(
@@ -600,6 +833,15 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
   Widget build(BuildContext context) {
     final l = context.sharedL10n;
     final operation = widget.operation;
+    final connectors = operation.rows.where((row) => row.connector);
+    final display = operation.suggested;
+    final hasApps = display != null || connectors.isNotEmpty;
+    final remaining = connectors.where((row) => !row.done);
+    final skip = [
+      for (final row in remaining)
+        if (row.awaitingConnection || row.canReconnect)
+          {'name': row.name, 'status': 'skipped'},
+    ];
     final profile = operation.rows
         .map((row) => row.targetProfile)
         .whereType<String>()
@@ -619,15 +861,55 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final row in operation.rows) _row(row),
-              if (!operation.settled && operation.unresolved)
+              if (connectors.isNotEmpty)
+                Text(
+                  l.connector_card_title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              if (display != null) ...[
+                Text(l.connector_card_display),
+                for (final slug in display)
+                  Text(
+                    _appName(slug),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+              ],
+              for (final row in operation.rows)
+                if (row.connector) _connectorRow(row) else _row(row),
+              if (!operation.settled &&
+                  (display != null || remaining.isNotEmpty))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 44),
+                    ),
+                    onPressed:
+                        (_continuedAt ?? -1) >= operation.seq ||
+                            _busy.isNotEmpty
+                        ? null
+                        : () => _continue(
+                            skip.isEmpty
+                                ? CatalogOperation.continueAnswer
+                                : {'targets': skip},
+                          ),
+                    child: Text(
+                      display != null
+                          ? l.connector_card_continue
+                          : connectors.any((row) => row.done)
+                          ? l.connector_card_skip_rest
+                          : l.connector_card_not_now,
+                    ),
+                  ),
+                )
+              else if (!operation.settled && operation.unresolved)
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
                     key: const Key('catalog-continue'),
                     onPressed: (_continuedAt ?? -1) >= operation.seq
                         ? null
-                        : _continue,
+                        : () => _continue(),
                     child: Text(l.ng_continue),
                   ),
                 ),
@@ -637,7 +919,7 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
                   key: const Key('catalog-target-profile'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              if (_error != null)
+              if (_error != null && !(operation.settled && hasApps))
                 Text(
                   _error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -647,6 +929,9 @@ class _CatalogInstallCardState extends State<CatalogInstallCard> {
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
                     key: const Key('catalog-dismiss'),
+                    style: hasApps
+                        ? TextButton.styleFrom(minimumSize: const Size(64, 44))
+                        : null,
                     onPressed: widget.onDismiss,
                     child: Text(l.ng_dismiss),
                   ),

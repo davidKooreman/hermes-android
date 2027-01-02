@@ -4376,6 +4376,8 @@ class _NgChatViewState extends State<NgChatView>
             key: ValueKey(operation.opId),
             operation: operation,
             respond: (answer) => chat.respondCatalog(operation, answer),
+            reconnect: (row) => chat.reconnectConnector(operation, row),
+            wake: () => chat.wakeConnection(operation),
             retry: _retryCatalogRow,
             onDismiss: () => chat.dismissCatalog(operation.opId),
           ),

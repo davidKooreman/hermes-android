@@ -7707,6 +7707,52 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalog_scan_failed => 'не пройдена';
 
   @override
+  String get connector_card_title => 'Подключить приложения';
+
+  @override
+  String get connector_card_connect => 'Подключить';
+
+  @override
+  String get connector_card_retry => 'Повторить попытку';
+
+  @override
+  String get connector_card_not_now => 'Не сейчас';
+
+  @override
+  String get connector_card_skip_rest => 'Пропустить остальные';
+
+  @override
+  String get connector_card_continue => 'Продолжить';
+
+  @override
+  String get connector_card_waiting => 'Ожидание ответа браузера…';
+
+  @override
+  String get connector_card_connected => 'Подключено';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Подключено как $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Пропущено';
+
+  @override
+  String get connector_card_not_connected => 'Не подключено';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Не удалось создать новую ссылку. Попробуйте ещё раз.';
+
+  @override
+  String get connector_card_link_failed => 'Не удаётся открыть эту ссылку.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes просит выбрать приложения для подключения. Подключите их на вкладке «Коннекторы», затем продолжите.';
+
+  @override
   String get deployment_token_label => 'Токен развёртывания (необязательно)';
 
   @override
@@ -23366,6 +23412,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Встроенный Tailscale: если первая проверка сервера не удалась, Ares сохраняет место этого устройства в вашей tailnet, поэтому для повторной попытки больше не нужен новый ключ авторизации. Соединение также сохраняется, пока Ares работает в фоне, а об отклонённом ключе теперь сообщается.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Подключение приложений из чата: когда Hermes просит подключить приложение, над полем сообщения теперь появляется карточка. Нажмите «Подключить», чтобы войти через браузер, или «Не сейчас», чтобы пропустить.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'У значка приложения больше нет тонкой внешней линии, поэтому скруглённые углы выглядят чисто.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Это обновление сохраняет текущий значок приложения.';
 
   @override
   String get whats_new_559_menu_bar =>

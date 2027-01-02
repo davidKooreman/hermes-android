@@ -154,7 +154,9 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pumpUntil(
   WidgetTester tester,
   bool Function() predicate, {
-  int maxTries = 60,
+  // Real time (15 ms each): the drain reads the file from disk, which took more
+  // than a second on a busy CI runner. It stops as soon as the predicate holds.
+  int maxTries = 600,
 }) async {
   await tester.pump();
   for (var i = 0; i < maxTries && !predicate(); i++) {

@@ -154,7 +154,13 @@ convert_so_to_framework() {
 echo "==> Wrapping stdlib and wheel .so extensions as signed iOS frameworks..."
 COUNT=0
 for base in "python/lib/python3.14/lib-dynload" "app_packages"; do
-  for so_file in $(find "${APP_BUNDLE}/${base}" -name "*.so"); do
+  # List first (converting moves the files), NUL-separated: build paths can
+  # contain spaces.
+  so_files=()
+  while IFS= read -r -d '' so_file; do
+    so_files+=("${so_file}")
+  done < <(find "${APP_BUNDLE}/${base}" -name "*.so" -print0)
+  for so_file in ${so_files[@]+"${so_files[@]}"}; do
     convert_so_to_framework "${base}" "${so_file}"
     COUNT=$((COUNT + 1))
   done

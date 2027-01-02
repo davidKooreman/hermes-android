@@ -7637,6 +7637,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get catalog_scan_failed => 'فشل';
 
   @override
+  String get connector_card_title => 'ربط التطبيقات';
+
+  @override
+  String get connector_card_connect => 'ربط';
+
+  @override
+  String get connector_card_retry => 'إعادة المحاولة';
+
+  @override
+  String get connector_card_not_now => 'ليس الآن';
+
+  @override
+  String get connector_card_skip_rest => 'تخطّي الباقي';
+
+  @override
+  String get connector_card_continue => 'متابعة';
+
+  @override
+  String get connector_card_waiting => 'في انتظار المتصفح…';
+
+  @override
+  String get connector_card_connected => 'تم الربط';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'تم الربط باسم $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'تم التخطّي';
+
+  @override
+  String get connector_card_not_connected => 'غير مرتبط';
+
+  @override
+  String get connector_card_retry_failed =>
+      'تعذّر إنشاء رابط جديد. حاول مرة أخرى.';
+
+  @override
+  String get connector_card_link_failed => 'لا يمكن فتح هذا الرابط.';
+
+  @override
+  String get connector_card_display =>
+      'يطلب منك Hermes اختيار التطبيقات التي تريد ربطها. اربطها من تبويب «الموصّلات»، ثم تابع.';
+
+  @override
   String get deployment_token_label => 'رمز النشر (اختياري)';
 
   @override
@@ -23073,6 +23119,18 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale المدمج: إذا فشل الفحص الأول لخادمك، يحتفظ Ares بمكان هذا الجهاز في شبكتك، فلا تحتاج إعادة المحاولة إلى مفتاح مصادقة جديد. ويبقى الاتصال قائمًا أيضًا أثناء عمل Ares في الخلفية، وتظهر رسالة واضحة عند رفض مفتاح المصادقة.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'ربط التطبيقات من المحادثة: عندما يطلب Hermes ربط تطبيق، تظهر الآن بطاقة فوق مربع الرسالة. اضغط على «ربط» لتسجيل الدخول عبر المتصفح، أو «ليس الآن» للتخطّي.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'لم يعد رمز التطبيق يحمل خطًا خارجيًا رفيعًا، لذلك تبقى الزوايا المستديرة واضحة.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'يحتفظ هذا التحديث برمز التطبيق الحالي.';
 
   @override
   String get whats_new_559_menu_bar =>

@@ -7712,6 +7712,52 @@ class AppLocalizationsEs extends AppLocalizations {
   String get catalog_scan_failed => 'falló';
 
   @override
+  String get connector_card_title => 'Conectar aplicaciones';
+
+  @override
+  String get connector_card_connect => 'Conectar';
+
+  @override
+  String get connector_card_retry => 'Volver a intentar';
+
+  @override
+  String get connector_card_not_now => 'Ahora no';
+
+  @override
+  String get connector_card_skip_rest => 'Omitir el resto';
+
+  @override
+  String get connector_card_continue => 'Continuar';
+
+  @override
+  String get connector_card_waiting => 'Esperando al navegador…';
+
+  @override
+  String get connector_card_connected => 'Conectado';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Conectado como $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Omitido';
+
+  @override
+  String get connector_card_not_connected => 'Sin conectar';
+
+  @override
+  String get connector_card_retry_failed =>
+      'No se pudo crear un enlace nuevo. Vuelve a intentarlo.';
+
+  @override
+  String get connector_card_link_failed => 'No se puede abrir este enlace.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes te pide que elijas las aplicaciones que quieres conectar. Conéctalas en la pestaña Conectores y luego continúa.';
+
+  @override
   String get deployment_token_label => 'Token de despliegue (opcional)';
 
   @override
@@ -23432,6 +23478,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale integrado: si falla la primera comprobación de tu servidor, Ares conserva el lugar de este dispositivo en tu tailnet, así que volver a intentarlo ya no necesita una clave de autenticación nueva. La conexión también se mantiene mientras Ares está en segundo plano, y una clave rechazada ahora lo indica.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Conecta aplicaciones desde un chat: cuando Hermes pide conectar una aplicación, ahora aparece una tarjeta sobre el cuadro de mensaje. Toca Conectar para iniciar sesión en tu navegador o Ahora no para omitirlo.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'El icono de la app ya no tiene una línea exterior fina, así que las esquinas redondeadas se ven limpias.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Esta actualización conserva el icono actual de la app.';
 
   @override
   String get whats_new_559_menu_bar =>

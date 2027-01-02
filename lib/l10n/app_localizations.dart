@@ -12834,6 +12834,90 @@ abstract class AppLocalizations {
   /// **'failed'**
   String get catalog_scan_failed;
 
+  /// Heading for a request to connect apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect apps'**
+  String get connector_card_title;
+
+  /// Button to open authorisation in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connector_card_connect;
+
+  /// Button to request another authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get connector_card_retry;
+
+  /// Button to skip all requested apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get connector_card_not_now;
+
+  /// Button to skip the remaining apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the rest'**
+  String get connector_card_skip_rest;
+
+  /// Button to finish choosing apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get connector_card_continue;
+
+  /// Status after opening the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your browser…'**
+  String get connector_card_waiting;
+
+  /// Status of a linked app.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connector_card_connected;
+
+  /// Account name for a linked app.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected as {alias}'**
+  String connector_card_connected_as(String alias);
+
+  /// Status of an app the user skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get connector_card_skipped;
+
+  /// Status of an app that is not linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get connector_card_not_connected;
+
+  /// Error requesting another authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start a new link. Try again.'**
+  String get connector_card_retry_failed;
+
+  /// Error opening an authorisation link.
+  ///
+  /// In en, this message translates to:
+  /// **'This link cannot be opened.'**
+  String get connector_card_link_failed;
+
+  /// Instructions when Hermes asks the user to choose apps. Use the same word for Connectors as rel_ops_cap_connectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes wants you to choose apps to connect. Connect them on the Connectors tab, then continue.'**
+  String get connector_card_display;
+
   /// No description provided for @deployment_token_label.
   ///
   /// In en, this message translates to:
@@ -37678,6 +37762,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Built-in Tailscale: if the first check of your server fails, Ares keeps this device\'s place in your tailnet, so trying again no longer needs a new auth key. The connection also stays up while Ares is in the background, and a refused auth key now says so.'**
   String get whats_new_551_tailscale;
+
+  /// What is new in 5.5.10 (every device): when Hermes asks to connect an app, a card appears above the message box with Connect and Not now. Use the same words as connector_card_connect and connector_card_not_now. Keep 'Hermes' untranslated. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect apps from a chat: when Hermes asks to connect an app, a card now appears above the message box. Tap Connect to sign in through your browser, or Not now to skip it.'**
+  String get whats_new_5510_connect_apps;
+
+  /// What is new in 5.5.10 (phones, tablets and computers that round the app icon): the icon no longer has a thin outer line, so the rounded corners stay clean. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'The app icon no longer has a thin outer line, so the rounded corners stay clean.'**
+  String get whats_new_5510_icon;
+
+  /// What is new in 5.5.10 (devices that keep the previous app icon): this update keeps the current app icon. Do not name an operating system or store.
+  ///
+  /// In en, this message translates to:
+  /// **'This update keeps the current app icon.'**
+  String get whats_new_5510_icon_unchanged;
 
   /// What is new in 5.5.9 (desktop computers only): Ares can work as a small message box opened from its menu bar or system tray icon. Use the same words as desktop_integration_title and desktop_panel_setting_*. Do not name an operating system or store.
   ///

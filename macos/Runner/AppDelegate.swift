@@ -9,9 +9,10 @@ class AppDelegate: FlutterAppDelegate {
   // before applicationDidFinishLaunching.
   private let deepLinks = AresDeepLinkInbox()
 
+  // No super call here or in applicationWillTerminate: FlutterAppDelegate does
+  // not implement either, so calling it raises an unrecognised-selector error.
   override func applicationDidFinishLaunching(_ notification: Notification) {
     registerAresChannels()
-    super.applicationDidFinishLaunching(notification)
   }
 
   private func registerAresChannels() {
@@ -69,7 +70,6 @@ class AppDelegate: FlutterAppDelegate {
     deepLinks.detach()
     desktopOS?.shutdown()
     desktopOS = nil
-    super.applicationWillTerminate(notification)
   }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {

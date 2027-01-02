@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    '5.5.9 has the exact identity and upgrades 5.5.8 (6070 family), private full 60695, 5.5.7 (6069 family), 5.5.6 (60684 private full ARM64) and 5.5.5 (6066 stable channel family) and every split',
+    '5.5.10 has the exact identity and upgrades 5.5.9 (6071 family), 5.5.8 (6070 family), private full 60695, 5.5.7 (6069 family), 5.5.6 (60684 private full ARM64) and 5.5.5 (6066 stable channel family) and every split',
     () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final match = RegExp(
@@ -13,9 +13,10 @@ void main() {
         multiLine: true,
       ).firstMatch(pubspec);
       expect(match, isNotNull);
-      expect(match!.group(1), '5.5.9');
+      expect(match!.group(1), '5.5.10');
       final baseCode = int.parse(match.group(2)!);
-      expect(baseCode, 6071);
+      expect(baseCode, 6072);
+      expect(baseCode, greaterThan(6071));
       expect(baseCode, greaterThan(6070));
       expect(baseCode, greaterThan(6069));
       expect(baseCode, greaterThan(6068));
@@ -23,9 +24,9 @@ void main() {
       // Published 5.5.7 used base 6069 (family 6069*) and previous private full
       // ARM64 used 60695; privately delivered production-signed 5.5.6 full
       // ARM64 used code 60684 (family 6068*), and published stable 5.5.5 used
-      // base 6066 (family 6066*). Every official 5.5.9 split, private full
+      // base 6066 (family 6066*). Every official 5.5.10 split, private full
       // ARM64, Play and Automotive code must exceed all delivered floors.
-      const previousReleaseFamilyMax = 60709; // Published 5.5.8.
+      const previousReleaseFamilyMax = 60719; // Submitted 5.5.9 Play code.
       const previousPrivateFullFloor = 60695;
       const previousPublishedFamilyMax = 60699;
       const privateDeliveredFloor = 60684;
@@ -34,10 +35,11 @@ void main() {
       final fullCandidateCode = baseCode * 10 + 4;
       final playBundleCode = baseCode * 10 + 9;
       final automotiveBundleCode = baseCode + 1000000000;
-      expect(fullCandidateCode, 60714);
+      expect(fullCandidateCode, 60724);
       expect(fullCandidateCode, greaterThan(previousReleaseFamilyMax));
-      expect(playBundleCode, 60719);
-      expect(automotiveBundleCode, 1000006071);
+      expect(playBundleCode, 60729);
+      expect(automotiveBundleCode, 1000006072);
+      expect(automotiveBundleCode, greaterThan(1000006071));
       expect(automotiveBundleCode, greaterThan(1000006070));
       expect(fullCandidateCode, greaterThan(previousPrivateFullFloor));
       expect(fullCandidateCode, greaterThan(previousPublishedFamilyMax));
@@ -61,7 +63,7 @@ void main() {
         [
           for (final abiCode in [1, 2, 3]) baseCode * 10 + abiCode,
         ],
-        [60711, 60712, 60713],
+        [60721, 60722, 60723],
       );
     },
   );
@@ -90,7 +92,7 @@ void main() {
     // F-Droid base*10+abiCode scheme (60711/60712/60713).
     expect(gradle, contains('flutter.versionCode * 10 + abiVersionCode'));
     expect(releaseWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6071'"));
+    expect(releaseWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6072'"));
     expect(releaseWorkflow, contains("ARM64_ABI_CODE: '2'"));
     expect(
       releaseWorkflow,
@@ -115,10 +117,10 @@ void main() {
     );
     expect(releaseWorkflow, contains('if certs != {expected_cert}:'));
     expect(qualityWorkflow, contains("MINIMUM_INSTALLED_VERSION_CODE: '2127'"));
-    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6071'"));
+    expect(qualityWorkflow, contains("REQUIRED_BASE_VERSION_CODE: '6072'"));
     expect(qualityWorkflow, contains('scripts.test_verify_release_apks'));
     expect(releaseWorkflow, contains('scripts.test_verify_play_bundle'));
-    expect(releaseWorkflow, contains('--build-number=60719'));
+    expect(releaseWorkflow, contains('--build-number=60729'));
     expect(
       releaseWorkflow,
       contains('flutter build appbundle --release --no-pub'),
@@ -130,8 +132,8 @@ void main() {
   test('Desktop package and installer share the stable marketing version', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final installer = File('windows/installer/ares.iss').readAsStringSync();
-    expect(pubspec, contains('msix_version: 5.5.9.0'));
-    expect(installer, contains('#define MyAppVersion "5.5.9"'));
+    expect(pubspec, contains('msix_version: 5.5.10.0'));
+    expect(installer, contains('#define MyAppVersion "5.5.10"'));
   });
 
   test(
@@ -156,37 +158,46 @@ void main() {
     'Store notes cover base, splits, full ARM64, Play, Automotive and store rules',
     () {
       const directory = 'fastlane/metadata/android/en-US/changelogs';
-      final notesBytes = File('$directory/6071.txt').readAsBytesSync();
+      final notesBytes = File('$directory/6072.txt').readAsBytesSync();
       final notes = utf8.decode(notesBytes);
       expect(notes.trim(), isNotEmpty);
       expect(notes.runes.length, lessThanOrEqualTo(500));
       expect(notesBytes.length, lessThanOrEqualTo(500));
       expect(notes, isNot(contains('256')));
       for (final derivedCode in [
-        60711,
-        60712,
-        60713,
-        60714,
-        60719,
-        1000006071,
+        60721,
+        60722,
+        60723,
+        60724,
+        60729,
+        1000006072,
       ]) {
         expect(
           File('$directory/$derivedCode.txt').readAsBytesSync(),
           notesBytes,
         );
       }
-      // 5.5.9's message box exists on desktops only: the phone stores share
-      // one text that does not mention it, the desktop stores another.
+      // 5.5.10 changes the icon on iPhone, iPad and Mac only. Phone stores
+      // share one text; Mac and Windows notes differ because only Mac gets
+      // the icon fix, and both desktop notes keep the 5.5.9 message box.
       List<int> store(String platform) => File(
-        'docs/releases/5.5.9-store-notes/$platform.txt',
+        'docs/releases/5.5.10-store-notes/$platform.txt',
       ).readAsBytesSync();
-      expect(store('ios'), notesBytes);
       expect(store('play'), notesBytes);
-      expect(store('macos'), store('windows'));
+      expect(utf8.decode(store('ios')), contains('thin outer line'));
+      expect(utf8.decode(store('macos')), contains('thin outer line'));
+      expect(utf8.decode(store('windows')), contains('current app icon'));
+      expect(utf8.decode(store('play')), contains('current app icon'));
       final desktopNotes = utf8.decode(store('macos'));
       expect(desktopNotes, contains('menu bar or system tray'));
+      expect(
+        utf8.decode(store('windows')),
+        contains('menu bar or system tray'),
+      );
       expect(notes, isNot(contains('menu bar')));
+      expect(store('ios').length, lessThanOrEqualTo(500));
       expect(store('macos').length, lessThanOrEqualTo(500));
+      expect(store('windows').length, lessThanOrEqualTo(500));
       final forbidden = RegExp(
         r'\b(android|ios|iphone|ipad|macos|mac|windows|linux|google play|play store|app store|microsoft store|f-droid|fdroid|github|apple|google|microsoft)\b',
         caseSensitive: false,
@@ -367,6 +378,13 @@ void main() {
         60704,
         60709,
         1000006070,
+        6071,
+        60711,
+        60712,
+        60713,
+        60714,
+        60719,
+        1000006071,
       ]) {
         expect(File('$directory/$oldCode.txt').existsSync(), isTrue);
       }

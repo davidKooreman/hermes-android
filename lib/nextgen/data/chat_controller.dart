@@ -1998,8 +1998,73 @@ class NgChatController extends ChangeNotifier
   FailureSurface? turnFailure;
   NgInputRequest? request;
 
-  /// The open `manage_catalog` install card of this chat, if any.
+  /// The catalog or connector card of this chat, if any.
   CatalogOperation? catalog;
+
+  bool _mergeConnection(Map<String, dynamic> frame, {required bool opens}) {
+    final next = CatalogOperation.merge(catalog, frame, opens: opens);
+    if (identical(next, catalog)) return false;
+    catalog = next;
+    return true;
+  }
+
+  void _restoreConnection(Map<String, dynamic> snapshot) {
+    final pending = snapshot['pending_connection'];
+    if (pending is Map) {
+      if (_mergeConnection(Map<String, dynamic>.from(pending), opens: true)) {
+        _changed();
+      }
+    }
+  }
+
+  Map<String, String>? _connectionOwner(CatalogOperation operation) {
+    final current = catalog;
+    final runtime = runtimeId;
+    if (_disposed ||
+        runtime == null ||
+        current == null ||
+        current.opId != operation.opId ||
+        current.settled) {
+      return null;
+    }
+    return {'type': 'session', 'session_id': runtime};
+  }
+
+  Future<bool> reconnectConnector(
+    CatalogOperation operation,
+    CatalogRow row,
+  ) async {
+    final owner = _connectionOwner(operation);
+    if (owner == null ||
+        !catalog!.rows.any(
+          (r) => r.connector && r.name == row.name && r.canReconnect,
+        )) {
+      return false;
+    }
+    final snapshot = await gateway.call('connectors.connect', {
+      'connectors': [row.name],
+      'owner': owner,
+      'reconnect': true,
+    }, timeout: const Duration(seconds: 45));
+    if (_connectionOwner(operation) != null &&
+        _mergeConnection(snapshot, opens: false)) {
+      _changed();
+    }
+    return true;
+  }
+
+  Future<void> wakeConnection(CatalogOperation operation) async {
+    final owner = _connectionOwner(operation);
+    if (owner == null) return;
+    try {
+      await gateway.call('connectors.operation.wake', {
+        'owner': owner,
+        'op_id': operation.opId,
+      });
+    } catch (_) {
+      // The host still checks the account on its next tick.
+    }
+  }
 
   /// Answers this chat's catalog card through `connection.respond`, owned
   /// by this chat's runtime session. False when the card is not this chat's
@@ -2008,17 +2073,10 @@ class NgChatController extends ChangeNotifier
     CatalogOperation operation,
     Map<String, dynamic> answer,
   ) async {
-    final current = catalog;
-    final runtime = runtimeId;
-    if (_disposed ||
-        runtime == null ||
-        current == null ||
-        current.opId != operation.opId ||
-        current.settled) {
-      return false;
-    }
+    final owner = _connectionOwner(operation);
+    if (owner == null) return false;
     final result = await gateway.call('connection.respond', {
-      'owner': {'type': 'session', 'session_id': runtime},
+      'owner': owner,
       'op_id': operation.opId,
       'result': answer,
     });
@@ -2297,6 +2355,7 @@ class NgChatController extends ChangeNotifier
         _acceptSnapshot(result);
       }
       runtimeId = result['session_id']?.toString() ?? runtimeId;
+      _restoreConnection(result);
       if (runtimeId != null) gateway.bindRuntime(runtimeId!, id);
       // A compressed chat resumes as its continuation: cards it creates
       // from here on carry that session id.
@@ -3548,6 +3607,7 @@ class NgChatController extends ChangeNotifier
     if (snapshot != null) {
       _withAuthority(snapshot);
       runtimeId = snapshot['session_id']?.toString() ?? runtimeId;
+      _restoreConnection(snapshot);
       running = snapshot['running'] == true;
       _restoreTurnClock(snapshot);
       _withInfo(snapshot['info']);
@@ -4003,13 +4063,9 @@ class NgChatController extends ChangeNotifier
             ..running = false,
         );
       case 'connection.request' || 'connection.update':
-        final next = CatalogOperation.merge(
-          catalog,
-          p,
-          opens: event.type == 'connection.request',
-        );
-        if (identical(next, catalog)) return;
-        catalog = next;
+        if (!_mergeConnection(p, opens: event.type == 'connection.request')) {
+          return;
+        }
       case 'preview.open':
         final platform = AgentBrowserPlatform.instance;
         if (platform.isParkedBuild) return;
@@ -4516,6 +4572,7 @@ class NgChatController extends ChangeNotifier
         _createUncertain = true;
         throw StateError(ngL.ng_project_create_uncertain);
       }
+      _restoreConnection(result);
       final info = result['info'];
       final actualCwd = info is Map ? info['cwd']?.toString() : null;
       if (cwd != null &&
@@ -5349,6 +5406,7 @@ class NgChatController extends ChangeNotifier
       if (_disposed) return const NgUndoOutcome(NgUndoStatus.nothing);
       _withAuthority(snapshot);
       runtimeId = snapshot['session_id']?.toString() ?? runtimeId;
+      _restoreConnection(snapshot);
       final rawMessages = snapshot['messages'];
       final turns = <Map<dynamic, dynamic>>[
         if (rawMessages is List)
@@ -5699,6 +5757,7 @@ class NgChatController extends ChangeNotifier
         }
         _withAuthority(snapshot);
         runtimeId = snapshot['session_id']?.toString() ?? runtimeId;
+        _restoreConnection(snapshot);
       } catch (e) {
         return _commandFailed(
           card,

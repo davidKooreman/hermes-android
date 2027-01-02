@@ -6,6 +6,16 @@ import '../l10n/l10n.dart';
 final _controlChars = RegExp(r'[\x00-\x1f\x7f]');
 final _linkErrorOpen = Expando<bool>();
 
+/// Shared external launcher. Callers choose how to present a failure.
+Future<bool> launchExternalWebLink(Uri uri) async {
+  if (!_isWebLink(uri) && !_isContactLink(uri)) return false;
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Opens web, email and phone links only after an explicit tap. Gateway
 /// artifacts are handled by their owning message; local files, relative paths,
 /// app intents and every other scheme stay inert.
@@ -20,12 +30,7 @@ Future<void> openMarkdownWebLink(BuildContext context, String? href) async {
   if (uri == null || !(_isWebLink(uri) || _isContactLink(uri))) return;
 
   final originatingRoute = ModalRoute.of(context);
-  var opened = false;
-  try {
-    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    // Missing browser/plugin and rejected platform intents have the same UI.
-  }
+  final opened = await launchExternalWebLink(uri);
   if (opened || !context.mounted || originatingRoute?.isActive == false) return;
   final navigator = Navigator.maybeOf(context, rootNavigator: true);
   if (navigator == null ||

@@ -1,3 +1,12 @@
+## [5.5.10] - 2026-12-29
+
+Prepared as `5.5.10+6072` for every platform (remote splits `60721`/`60722`/`60723`, private full-runtime ARM64 `60724`, Play phone `60729`, Automotive `1000006072` build only, Apple build `6072`, Windows `5.5.10.0`). Supersedes `5.5.9+6071`; the `v5.5.9` tag is untouched. All new official split, private full and Play codes exceed `6071*`, `6070*`, `60695`, `6069*`, `60684` (`6068*`) and `6066*`.
+
+- **Connect apps from a chat (every platform):** when a Hermes agent asks to connect a hosted app with `manage_connections`, Ares now shows the connection card above the message box. Connect opens the sign-in link in the browser, Try again asks for a fresh link, and Not now skips. Before this the request was never shown and timed out after ten minutes. The card for choosing apps from the directory shows a short prompt with Continue.
+- **App icon (iPhone, iPad and Mac):** the thin outer line is gone, so the rounded corners stay clean. Android, Windows and Linux keep the current app icon.
+- **Retained from 5.5.9:** the optional menu bar or system tray message box on computers, and the newer SSH and live voice components.
+- **Server compatibility caveats:** upgrading Ares does not update or restart a live Hermes server or repair historical tasks. The pinned Core maintenance target stays `fae0a6cf...` and the fresh-server installer stays `ares-shared-context-v1.0.1`.
+
 ## [5.5.9] - 2026-12-28
 
 Prepared as `5.5.9+6071` for every platform (remote splits `60711`/`60712`/`60713`, private full-runtime ARM64 `60714`, Play phone `60719`, Automotive `1000006071` build only, Apple build `6071`, Windows `5.5.9.0`). Supersedes published `v5.5.8+6070`; the `v5.5.8` tag is untouched. All new official split, private full and Play codes exceed `6070*`, `60695`, `6069*`, `60684` (`6068*`) and `6066*`.

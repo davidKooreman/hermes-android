@@ -7719,6 +7719,52 @@ class AppLocalizationsPl extends AppLocalizations {
   String get catalog_scan_failed => 'nieudany';
 
   @override
+  String get connector_card_title => 'Połącz aplikacje';
+
+  @override
+  String get connector_card_connect => 'Połącz';
+
+  @override
+  String get connector_card_retry => 'Spróbuj ponownie';
+
+  @override
+  String get connector_card_not_now => 'Nie teraz';
+
+  @override
+  String get connector_card_skip_rest => 'Pomiń pozostałe';
+
+  @override
+  String get connector_card_continue => 'Kontynuuj';
+
+  @override
+  String get connector_card_waiting => 'Oczekiwanie na przeglądarkę…';
+
+  @override
+  String get connector_card_connected => 'Połączono';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Połączono jako $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Pominięto';
+
+  @override
+  String get connector_card_not_connected => 'Nie połączono';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Nie udało się utworzyć nowego linku. Spróbuj ponownie.';
+
+  @override
+  String get connector_card_link_failed => 'Nie można otworzyć tego linku.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes prosi o wybranie aplikacji do połączenia. Połącz je na karcie Konektory, a następnie kontynuuj.';
+
+  @override
   String get deployment_token_label => 'Token wdrożenia (opcjonalnie)';
 
   @override
@@ -23388,6 +23434,18 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Wbudowany Tailscale: jeśli pierwsze sprawdzenie serwera się nie powiedzie, Ares zachowuje miejsce tego urządzenia w Twoim tailnecie, więc ponowna próba nie wymaga już nowego klucza uwierzytelniającego. Połączenie działa też, gdy Ares jest w tle, a odrzucony klucz jest teraz wyraźnie zgłaszany.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Łączenie aplikacji z czatu: gdy Hermes prosi o połączenie aplikacji, nad polem wiadomości pojawia się teraz karta. Stuknij „Połącz”, aby zalogować się w przeglądarce, albo „Nie teraz”, aby pominąć.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'Ikona aplikacji nie ma już cienkiej zewnętrznej linii, więc zaokrąglone rogi wyglądają czysto.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Ta aktualizacja zachowuje obecną ikonę aplikacji.';
 
   @override
   String get whats_new_559_menu_bar =>

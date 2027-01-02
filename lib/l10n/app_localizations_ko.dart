@@ -7471,6 +7471,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String get catalog_scan_failed => '실패';
 
   @override
+  String get connector_card_title => '앱 연결';
+
+  @override
+  String get connector_card_connect => '연결';
+
+  @override
+  String get connector_card_retry => '다시 시도';
+
+  @override
+  String get connector_card_not_now => '나중에';
+
+  @override
+  String get connector_card_skip_rest => '나머지 건너뛰기';
+
+  @override
+  String get connector_card_continue => '계속';
+
+  @override
+  String get connector_card_waiting => '브라우저 응답을 기다리는 중…';
+
+  @override
+  String get connector_card_connected => '연결됨';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '$alias 계정으로 연결됨';
+  }
+
+  @override
+  String get connector_card_skipped => '건너뜀';
+
+  @override
+  String get connector_card_not_connected => '연결되지 않음';
+
+  @override
+  String get connector_card_retry_failed => '새 링크를 만들 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get connector_card_link_failed => '이 링크를 열 수 없습니다.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes가 연결할 앱을 선택해 달라고 요청했습니다. 커넥터 탭에서 앱을 연결한 후 계속하세요.';
+
+  @override
   String get deployment_token_label => '배포 토큰(선택 사항)';
 
   @override
@@ -22441,6 +22486,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       '내장 Tailscale: 서버의 첫 확인이 실패해도 Ares가 tailnet에서 이 기기의 자리를 유지하므로 다시 시도할 때 새 인증 키가 필요하지 않습니다. Ares가 백그라운드에 있을 때도 연결이 유지되며, 인증 키가 거부되면 그렇게 알려 줍니다.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      '채팅에서 앱 연결: Hermes가 앱 연결을 요청하면 이제 메시지 입력란 위에 카드가 나타납니다. ‘연결’을 눌러 브라우저에서 로그인하거나 ‘나중에’를 눌러 건너뛰세요.';
+
+  @override
+  String get whats_new_5510_icon => '앱 아이콘의 가늘한 바깥선을 없애서 둥근 모서리가 깔끔하게 보입니다.';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '이번 업데이트는 지금 앱 아이콘을 그대로 유지합니다.';
 
   @override
   String get whats_new_559_menu_bar =>

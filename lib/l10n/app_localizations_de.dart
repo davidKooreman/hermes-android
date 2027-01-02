@@ -7719,6 +7719,53 @@ class AppLocalizationsDe extends AppLocalizations {
   String get catalog_scan_failed => 'fehlgeschlagen';
 
   @override
+  String get connector_card_title => 'Apps verbinden';
+
+  @override
+  String get connector_card_connect => 'Verbinden';
+
+  @override
+  String get connector_card_retry => 'Erneut versuchen';
+
+  @override
+  String get connector_card_not_now => 'Nicht jetzt';
+
+  @override
+  String get connector_card_skip_rest => 'Rest überspringen';
+
+  @override
+  String get connector_card_continue => 'Weiter';
+
+  @override
+  String get connector_card_waiting => 'Warten auf deinen Browser…';
+
+  @override
+  String get connector_card_connected => 'Verbunden';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Verbunden als $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Übersprungen';
+
+  @override
+  String get connector_card_not_connected => 'Nicht verbunden';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Es konnte kein neuer Link erstellt werden. Versuche es erneut.';
+
+  @override
+  String get connector_card_link_failed =>
+      'Dieser Link lässt sich nicht öffnen.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes möchte, dass du Apps zum Verbinden auswählst. Verbinde sie im Tab „Konnektoren“ und fahre dann fort.';
+
+  @override
   String get deployment_token_label => 'Bereitstellungstoken (optional)';
 
   @override
@@ -23404,6 +23451,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Integriertes Tailscale: Schlägt die erste Prüfung Ihres Servers fehl, behält Ares den Platz dieses Geräts in Ihrem Tailnet, sodass ein neuer Versuch keinen neuen Auth-Schlüssel mehr braucht. Die Verbindung bleibt auch bestehen, während Ares im Hintergrund läuft, und ein abgelehnter Auth-Schlüssel wird jetzt klar gemeldet.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Apps im Chat verbinden: Wenn Hermes eine App verbinden möchte, erscheint jetzt eine Karte über dem Nachrichtenfeld. Tippe auf „Verbinden“, um dich im Browser anzumelden, oder auf „Nicht jetzt“, um es zu überspringen.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'Das App-Symbol hat keine dünne äußere Linie mehr, sodass die abgerundeten Ecken sauber bleiben.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Dieses Update behält das aktuelle App-Symbol.';
 
   @override
   String get whats_new_559_menu_bar =>

@@ -7735,6 +7735,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String get catalog_scan_failed => 'échoué';
 
   @override
+  String get connector_card_title => 'Connecter des applications';
+
+  @override
+  String get connector_card_connect => 'Connecter';
+
+  @override
+  String get connector_card_retry => 'Réessayer';
+
+  @override
+  String get connector_card_not_now => 'Pas maintenant';
+
+  @override
+  String get connector_card_skip_rest => 'Ignorer le reste';
+
+  @override
+  String get connector_card_continue => 'Continuer';
+
+  @override
+  String get connector_card_waiting => 'En attente de votre navigateur…';
+
+  @override
+  String get connector_card_connected => 'Connexion établie';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return 'Connexion en tant que $alias';
+  }
+
+  @override
+  String get connector_card_skipped => 'Ignoré';
+
+  @override
+  String get connector_card_not_connected => 'Non connecté';
+
+  @override
+  String get connector_card_retry_failed =>
+      'Impossible de créer un nouveau lien. Réessayez.';
+
+  @override
+  String get connector_card_link_failed => 'Impossible d’ouvrir ce lien.';
+
+  @override
+  String get connector_card_display =>
+      'Hermes vous demande de choisir les applications à connecter. Connectez-les dans l’onglet Connecteurs, puis continuez.';
+
+  @override
   String get deployment_token_label => 'Jeton de déploiement (facultatif)';
 
   @override
@@ -23502,6 +23548,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get whats_new_551_tailscale =>
       'Tailscale intégré : si la première vérification de votre serveur échoue, Ares conserve la place de cet appareil dans votre tailnet ; réessayer ne demande donc plus de nouvelle clé d’authentification. La connexion reste aussi active quand Ares est en arrière-plan, et une clé refusée est maintenant signalée.';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      'Connectez des applications depuis une discussion : quand Hermes demande à connecter une application, une carte apparaît désormais au-dessus du champ de message. Touchez Connecter pour vous identifier dans votre navigateur, ou Pas maintenant pour passer.';
+
+  @override
+  String get whats_new_5510_icon =>
+      'L’icône de l’app n’a plus de fine ligne extérieure, pour que les coins arrondis restent nets.';
+
+  @override
+  String get whats_new_5510_icon_unchanged =>
+      'Cette mise à jour conserve l’icône actuelle de l’app.';
 
   @override
   String get whats_new_559_menu_bar =>

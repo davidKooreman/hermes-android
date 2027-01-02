@@ -42,12 +42,12 @@ Ares is a client for [Hermes Agent](https://hermes-agent.nousresearch.com/), the
 | Platform | Get it | Requires |
 | --- | --- | --- |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.hermesagent.hermes_android&amp;utm_source=github&amp;utm_campaign=ares_readme) · [F-Droid](https://f-droid.org/packages/com.hermesagent.hermes_android/) · [APK](https://github.com/rusty4444/ares/releases/latest) | Android 7.0 or later |
-| iPhone and iPad | [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) · [IPA for sideloading](https://github.com/rusty4444/ares/releases/latest) | iOS / iPadOS 15.0 or later |
-| Mac | [Mac App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac) · [DMG](https://github.com/rusty4444/ares/releases/latest) | macOS 13.0 or later, Apple silicon |
+| iPhone and iPad | [App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591) · [IPA for sideloading (5.5.7)](https://github.com/rusty4444/ares/releases/tag/v5.5.7) | iOS / iPadOS 16.4 or later |
+| Mac | [Mac App Store](https://apps.apple.com/app/ares-hermes-client/id6838264591?platform=mac) · [DMG (5.5.7)](https://github.com/rusty4444/ares/releases/tag/v5.5.7) | macOS 13.0 or later, Apple silicon |
 | Windows | [Microsoft Store](https://apps.microsoft.com/detail/9nc2ds1m30dd) · [Installer](https://github.com/rusty4444/ares/releases/latest) | Windows 10 (1809) or 11, x64 |
 | Linux | Planned for a later release | |
 
-The App Store listing is one free download for iPhone, iPad and Mac. F-Droid builds from source and can lag the other stores.
+The App Store listing is one free download for iPhone, iPad and Mac. F-Droid builds from source and can lag the other stores. Not every GitHub release includes an IPA or a DMG, so those two links go to the newest release that has them.
 
 ## Screenshots
 
@@ -157,21 +157,21 @@ Emulator captures of production-signed **4.0.0-rc.7** (version code 30432). Each
 
 ## Current release
 
-**5.5.9** (base build **6071**) supersedes published `v5.5.8+6070`. Store availability can lag the [GitHub release](https://github.com/rusty4444/ares/releases); upgrading the app does not activate a live server update or repair historical tasks.
+**5.5.10** (base build **6072**) supersedes `5.5.9+6071`. Store availability can lag the [GitHub release](https://github.com/rusty4444/ares/releases); upgrading the app does not activate a live server update or repair historical tasks.
 
-- **Ares in the menu bar or system tray (Mac, Windows and Linux):** an optional mode that turns Ares into a small message box under its icon. Click it, type and send; the box grows to show the reply, and one button opens the full window on the same chat. Turn it on in **Settings → Desktop integration**.
-- **Newer connection components (every platform):** updated SSH and live voice (WebRTC) libraries, plus the latest dependency updates from `main`.
-- **Also retained from 5.5.8 and earlier:** room task refresh after reconnecting, board charts and sortable tables, responsive group history with receipt-confirmed sends, custom model IDs, collapsed tool batches, project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration.
+- **Connect apps from a chat (every platform):** when a Hermes agent asks to connect an app, a card appears above the message box. **Connect** opens the sign-in page in your browser, **Try again** asks for a fresh link and **Not now** skips it. Earlier versions showed nothing and the request timed out.
+- **App icon (iPhone, iPad and Mac):** the thin outer line is gone, so the rounded corners stay clean. Android, Windows and Linux keep the current app icon.
+- **Also retained from 5.5.9 and earlier:** the optional menu bar or system tray message box on computers, updated SSH and live voice libraries, room task refresh after reconnecting, board charts and sortable tables, responsive group history with receipt-confirmed sends, custom model IDs, collapsed tool batches, project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration.
 - **Server note:** upgrading Ares does not update a live Hermes server or repair historical tasks automatically. The existing-server maintenance updater requires a recognised launcher and compatible pinned checkout; it can refuse newer process-manager setups. The optional fresh-server installer (`ares-shared-context-v1.0.1`) stages a separate owned server and asks separately before activation.
 
-Reserved codes: remote splits `60711`/`60712`/`60713`, private full-runtime
-ARM64 **60714**, Play phone **60719**, Automotive `1000006071` (build only),
-Apple build `6071` and Windows `5.5.9.0`. Every new split, private full-runtime
-and Play code exceeds published `5.5.8` (`6070*`), the previous private full
+Reserved codes: remote splits `60721`/`60722`/`60723`, private full-runtime
+ARM64 **60724**, Play phone **60729**, Automotive `1000006072` (build only),
+Apple build `6072` and Windows `5.5.10.0`. Every new split, private full-runtime
+and Play code exceeds `5.5.9` (`6071*`), published `5.5.8` (`6070*`), the previous private full
 ARM64 code `60695`, published `5.5.7` (`6069*`), privately installed `5.5.6`
 (`60684` / `6068*`) and published `5.5.5` (`6066*`). Never ship an unsplit APK
-with installed code `6071`.
-See [5.5.9 release notes](docs/releases/5.5.9.md).
+with installed code `6072`.
+See [5.5.10 release notes](docs/releases/5.5.10.md).
 
 Preparation is not publication. Use the stores above or the
 [published releases page](https://github.com/rusty4444/ares/releases) for files
@@ -504,6 +504,13 @@ sanitized implementation and validation record.
 NextGen adapts [Kyllene](https://github.com/Giton22/kyllene) by Giton22 (MIT).
 See [4.0.0 release notes](docs/releases/4.0.0.md).
 
+## What's new in v5.5.10
+
+- **Connect apps from a chat (every platform):** when a Hermes agent asks to connect an app, a card appears above the message box. **Connect** opens the sign-in page in your browser, **Try again** asks for a fresh link and **Not now** skips it. Earlier versions showed nothing and the request timed out.
+- **App icon (iPhone, iPad and Mac):** the thin outer line is gone, so the rounded corners stay clean. Android, Windows and Linux keep the current app icon.
+
+In all 15 locales; see [5.5.10 release notes](docs/releases/5.5.10.md).
+
 ## What's new in v5.5.9
 
 - **Ares in the menu bar or system tray (Mac, Windows and Linux):** an optional small message box under the Ares icon. Click it, type and send; it grows to show the reply, and one button opens the full window on the same chat. Off by default, in **Settings → Desktop integration**.
@@ -519,16 +526,6 @@ In all 15 locales; see [5.5.9 release notes](docs/releases/5.5.9.md).
 - **Toolchain and build hardening:** Flutter 3.50.3 / Dart 3.14 upgrade, awaited-future safety in `try` blocks, Android `org.json:json` update and Gradle generated-notice lint ordering.
 
 Every platform, in all 15 locales; see [5.5.8 release notes](docs/releases/5.5.8.md).
-
-## What's new in v5.5.7
-
-- **Responsive group history and receipt-confirmed sends:** readable group history loads without waiting for optional or status reads, and matching positive send receipts appear immediately while history catches up.
-- **Custom models, collapsed tool runs and LCM summaries:** enter custom model IDs in both list and wheel pickers, keep tool-call batches collapsed without merging assistant bubbles, and fold verified internally generated LCM summaries cautiously.
-- **Clarify visibility and chat polish:** Clarify reply actions remain visible on short phones even beside an error notice (layout fix only; not a claimed physical-phone crash cure), context token counts use grouped thousands, transcript copy skips Markdown list markers, the history scrubber is tidier without the earlier-history banner, and stale embedded tailnet dialers refresh after resume.
-- **Android-only digital assistant shortcut:** optional `ACTION_ASSIST` launch registration on `MainActivity` with no new permissions or SDKs (opens Ares only; no auto-listening or screen reading).
-- **Retained since 5.5.5:** project-grouped chats, local `/steer` with queued attachments, and NextGen settings backup with live restoration. Server changes remain separate and require a compatible server update or installation.
-
-Published on GitHub and Google Play; Apple versions are waiting for review. Available in all 15 locales; see [5.5.7 release notes](docs/releases/5.5.7.md).
 
 ## Features
 
@@ -593,7 +590,7 @@ and connect to its port (9119 by default).
 
 ### Prerequisites
 
-- A device running Ares: Android 7.0+, iOS/iPadOS 15.0+, macOS 13.0+ (Apple silicon) or Windows 10 (1809)/11 x64.
+- A device running Ares: Android 7.0+, iOS/iPadOS 16.4+, macOS 13.0+ (Apple silicon) or Windows 10 (1809)/11 x64.
 - Hermes Agent installed on the host machine.
 - Hermes Gateway API Server reachable from that device.
 - `API_SERVER_KEY` from the Hermes host environment (`~/.hermes/.env`).
@@ -1252,7 +1249,7 @@ cp build/app/outputs/flutter-apk/app-*-release.apk release-apks/
 block in `android/app/build.gradle.kts` derives per-ABI codes as
 `base * 10 + ABI code` (armeabi-v7a = 1, arm64-v8a = 2, x86_64 = 3), so the
 codes stay ordered armeabi-v7a < arm64-v8a < x86_64 as fdroiddata requires.
-For v5.5.9, base `6071` produces codes `60711`/`60712`/`60713`.
+For v5.5.10, base `6072` produces codes `60721`/`60722`/`60723`.
 Before publication, CI verifies all three actual APKs: package, version, ABI,
 effective code, production signer and required licence/source assets. Releases
 include checksums and exact-commit source/relink materials. Release-floor checks

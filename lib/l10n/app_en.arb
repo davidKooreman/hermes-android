@@ -3576,6 +3576,67 @@
   "catalog_scan_passed": "passed",
   "catalog_scan_warnings": "found warnings",
   "catalog_scan_failed": "failed",
+  "connector_card_title": "Connect apps",
+  "@connector_card_title": {
+    "description": "Heading for a request to connect apps."
+  },
+  "connector_card_connect": "Connect",
+  "@connector_card_connect": {
+    "description": "Button to open authorisation in the browser."
+  },
+  "connector_card_retry": "Try again",
+  "@connector_card_retry": {
+    "description": "Button to request another authorisation link."
+  },
+  "connector_card_not_now": "Not now",
+  "@connector_card_not_now": {
+    "description": "Button to skip all requested apps."
+  },
+  "connector_card_skip_rest": "Skip the rest",
+  "@connector_card_skip_rest": {
+    "description": "Button to skip the remaining apps."
+  },
+  "connector_card_continue": "Continue",
+  "@connector_card_continue": {
+    "description": "Button to finish choosing apps."
+  },
+  "connector_card_waiting": "Waiting for your browser…",
+  "@connector_card_waiting": {
+    "description": "Status after opening the browser."
+  },
+  "connector_card_connected": "Connected",
+  "@connector_card_connected": {
+    "description": "Status of a linked app."
+  },
+  "connector_card_connected_as": "Connected as {alias}",
+  "@connector_card_connected_as": {
+    "description": "Account name for a linked app.",
+    "placeholders": {
+      "alias": {
+        "type": "String"
+      }
+    }
+  },
+  "connector_card_skipped": "Skipped",
+  "@connector_card_skipped": {
+    "description": "Status of an app the user skipped."
+  },
+  "connector_card_not_connected": "Not connected",
+  "@connector_card_not_connected": {
+    "description": "Status of an app that is not linked."
+  },
+  "connector_card_retry_failed": "Could not start a new link. Try again.",
+  "@connector_card_retry_failed": {
+    "description": "Error requesting another authorisation link."
+  },
+  "connector_card_link_failed": "This link cannot be opened.",
+  "@connector_card_link_failed": {
+    "description": "Error opening an authorisation link."
+  },
+  "connector_card_display": "Hermes wants you to choose apps to connect. Connect them on the Connectors tab, then continue.",
+  "@connector_card_display": {
+    "description": "Instructions when Hermes asks the user to choose apps. Use the same word for Connectors as rel_ops_cap_connectors."
+  },
   "deployment_token_label": "Deployment token (optional)",
   "deployment_token_helper": "For Hermes Dashboard session tokens sent as X-Hermes-Session-Token. Not stored in plaintext preferences.",
   "deployment_token_hint": "Dashboard session token",
@@ -17797,6 +17858,12 @@
   "@whats_new_551_tailscale": {
     "description": "What's New 5.5.1 (phones and tablets with built-in Tailscale only): a failed first server check keeps the device's tailnet identity so a retry needs no new auth key; the connection stays up in the background; a refused key is reported. Keep 'Tailscale', 'tailnet' and 'Ares' untranslated. Do not name any operating system or store."
   },
+  "whats_new_5510_connect_apps": "Connect apps from a chat: when Hermes asks to connect an app, a card now appears above the message box. Tap Connect to sign in through your browser, or Not now to skip it.",
+  "@whats_new_5510_connect_apps": {"description": "What is new in 5.5.10 (every device): when Hermes asks to connect an app, a card appears above the message box with Connect and Not now. Use the same words as connector_card_connect and connector_card_not_now. Keep 'Hermes' untranslated. Do not name an operating system or store."},
+  "whats_new_5510_icon": "The app icon no longer has a thin outer line, so the rounded corners stay clean.",
+  "@whats_new_5510_icon": {"description": "What is new in 5.5.10 (phones, tablets and computers that round the app icon): the icon no longer has a thin outer line, so the rounded corners stay clean. Do not name an operating system or store."},
+  "whats_new_5510_icon_unchanged": "This update keeps the current app icon.",
+  "@whats_new_5510_icon_unchanged": {"description": "What is new in 5.5.10 (devices that keep the previous app icon): this update keeps the current app icon. Do not name an operating system or store."},
   "whats_new_559_menu_bar": "Write from the menu bar or system tray: turn it on in Settings → Desktop integration, then click the Ares icon and type. The small box grows to show the reply, and one button opens the full window.",
   "@whats_new_559_menu_bar": {"description": "What is new in 5.5.9 (desktop computers only): Ares can work as a small message box opened from its menu bar or system tray icon. Use the same words as desktop_integration_title and desktop_panel_setting_*. Do not name an operating system or store."},
   "whats_new_559_connections": "Connection updates: SSH connections and live voice now run on newer versions of the components Ares uses for them.",

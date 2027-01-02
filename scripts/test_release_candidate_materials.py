@@ -45,21 +45,29 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         )
         self.assertIsNone(forbidden.search(notes))
         self.assertNotIn("256", notes)
-        # 5.5.9's message box exists on desktops only, so the phone stores and
-        # the desktop stores each share one text.
+        # 5.5.10 changes the icon on iPhone, iPad and Mac only.
         store = {}
         for platform in ("ios", "macos", "play", "windows"):
             surface = ROOT / f"docs/releases/{self.version}-store-notes/{platform}.txt"
             self.assertTrue(surface.is_file(), f"Missing {platform} release notes")
             store[platform] = surface.read_bytes()
-        self.assertEqual(store["ios"], notes_bytes)
         self.assertEqual(store["play"], notes_bytes)
-        self.assertEqual(store["macos"], store["windows"])
-        desktop = store["macos"].decode("utf-8")
+        ios = store["ios"].decode("utf-8")
+        macos = store["macos"].decode("utf-8")
+        windows = store["windows"].decode("utf-8")
+        self.assertIn("thin outer line", ios)
+        self.assertIn("thin outer line", macos)
+        self.assertIn("current app icon", notes)
+        self.assertIn("current app icon", windows)
+        self.assertLessEqual(len(store["ios"]), 500)
         self.assertLessEqual(len(store["macos"]), 500)
-        self.assertIn("menu bar or system tray", desktop)
+        self.assertLessEqual(len(store["windows"]), 500)
+        self.assertIn("menu bar or system tray", macos)
+        self.assertIn("menu bar or system tray", windows)
         self.assertNotIn("menu bar", notes)
-        self.assertIsNone(forbidden.search(desktop))
+        self.assertIsNone(forbidden.search(ios))
+        self.assertIsNone(forbidden.search(macos))
+        self.assertIsNone(forbidden.search(windows))
         # Historical notes through 5.5.8 stay intact.
         for historical in (
             6045, 60451, 60452, 60453, 60459,
@@ -87,12 +95,13 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
             6068, 60681, 60682, 60683, 60684, 60689, 1000006068,
             6069, 60691, 60692, 60693, 60694, 60699, 1000006069,
             6070, 60701, 60702, 60703, 60704, 60709, 1000006070,
+            6071, 60711, 60712, 60713, 60714, 60719, 1000006071,
         ):
             self.assertTrue((directory / f"{historical}.txt").is_file())
 
     def test_stable_readme_targets_and_full_scope_notes(self):
-        self.assertEqual(self.version, "5.5.9")
-        self.assertEqual(self.base, 6071)
+        self.assertEqual(self.version, "5.5.10")
+        self.assertEqual(self.base, 6072)
         readme = (ROOT / "README.md").read_text()
         self.assertIn("Hermes Android", readme)
         self.assertIn("base build", readme)
@@ -101,9 +110,9 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         self.assertIn("f-droid.org", readme.lower())
         self.assertIn(f"docs/releases/{self.version}.md", readme)
         self.assertIn(f"## What's new in v{self.version}", readme)
+        self.assertIn("## What's new in v5.5.9", readme)
         self.assertIn("## What's new in v5.5.8", readme)
-        self.assertIn("## What's new in v5.5.7", readme)
-        self.assertNotIn("## What's new in v5.5.6", readme)
+        self.assertNotIn("## What's new in v5.5.7", readme)
         patch_notes_path = ROOT / f"docs/releases/{self.version}.md"
         self.assertTrue(patch_notes_path.is_file(), f"Missing {patch_notes_path}")
         patch_notes = patch_notes_path.read_text()
@@ -132,6 +141,7 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         self.assertIn(str(self.base * 10 + 9), patch_notes)
         self.assertIn(str(self.base + 1_000_000_000), patch_notes)
         self.assertIn(f"{self.version}.0", patch_notes)
+        self.assertIn("5.5.9", patch_notes)
         self.assertIn("5.5.8", patch_notes)
         self.assertIn("5.5.7", patch_notes)
         self.assertIn("5.5.6", patch_notes)

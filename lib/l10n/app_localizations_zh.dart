@@ -7322,6 +7322,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get catalog_scan_failed => '未通过';
 
   @override
+  String get connector_card_title => '连接应用';
+
+  @override
+  String get connector_card_connect => '连接';
+
+  @override
+  String get connector_card_retry => '重试';
+
+  @override
+  String get connector_card_not_now => '暂不连接';
+
+  @override
+  String get connector_card_skip_rest => '跳过其余应用';
+
+  @override
+  String get connector_card_continue => '继续';
+
+  @override
+  String get connector_card_waiting => '正在等待浏览器响应…';
+
+  @override
+  String get connector_card_connected => '已连接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 连接';
+  }
+
+  @override
+  String get connector_card_skipped => '已跳过';
+
+  @override
+  String get connector_card_not_connected => '未连接';
+
+  @override
+  String get connector_card_retry_failed => '无法创建新链接。请重试。';
+
+  @override
+  String get connector_card_link_failed => '无法打开此链接。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你选择要连接的应用。请在“连接器”标签页中连接应用，然后继续。';
+
+  @override
   String get deployment_token_label => '部署令牌（可选）';
 
   @override
@@ -21939,6 +21984,16 @@ class AppLocalizationsZh extends AppLocalizations {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中连接应用：当 Hermes 请求连接应用时，消息框上方现在会显示一张卡片。点按“连接”在浏览器中登录，或点按“暂不连接”跳过。';
+
+  @override
+  String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留当前的应用图标。';
+
+  @override
   String get whats_new_559_menu_bar =>
       '从菜单栏或系统托盘输入：在“设置 → 桌面集成”中开启，然后点击 Ares 图标即可输入。小消息框会随回复变大，按一下按钮即可打开完整窗口。';
 
@@ -29607,6 +29662,51 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get catalog_scan_failed => '未通过';
+
+  @override
+  String get connector_card_title => '连接应用';
+
+  @override
+  String get connector_card_connect => '连接';
+
+  @override
+  String get connector_card_retry => '重试';
+
+  @override
+  String get connector_card_not_now => '暂不连接';
+
+  @override
+  String get connector_card_skip_rest => '跳过其余应用';
+
+  @override
+  String get connector_card_continue => '继续';
+
+  @override
+  String get connector_card_waiting => '正在等待浏览器响应…';
+
+  @override
+  String get connector_card_connected => '已连接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 连接';
+  }
+
+  @override
+  String get connector_card_skipped => '已跳过';
+
+  @override
+  String get connector_card_not_connected => '未连接';
+
+  @override
+  String get connector_card_retry_failed => '无法创建新链接。请重试。';
+
+  @override
+  String get connector_card_link_failed => '无法打开此链接。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你选择要连接的应用。请在“连接器”标签页中连接应用，然后继续。';
 
   @override
   String get deployment_token_label => '部署令牌（可选）';
@@ -44226,6 +44326,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '内置 Tailscale：如果首次检查服务器失败，Ares 会保留此设备在 tailnet 中的位置，因此重试不再需要新的身份验证密钥。Ares 在后台时连接也会保持，身份验证密钥被拒绝时会明确提示。';
 
   @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中连接应用：当 Hermes 请求连接应用时，消息框上方现在会显示一张卡片。点按“连接”在浏览器中登录，或点按“暂不连接”跳过。';
+
+  @override
+  String get whats_new_5510_icon => '应用图标不再带有细外框线，圆角显示更干净。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留当前的应用图标。';
+
+  @override
   String get whats_new_559_menu_bar =>
       '从菜单栏或系统托盘输入：在“设置 → 桌面集成”中开启，然后点击 Ares 图标即可输入。小消息框会随回复变大，按一下按钮即可打开完整窗口。';
 
@@ -51900,6 +52010,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get catalog_scan_failed => '失敗';
+
+  @override
+  String get connector_card_title => '連接應用程式';
+
+  @override
+  String get connector_card_connect => '連接';
+
+  @override
+  String get connector_card_retry => '重試';
+
+  @override
+  String get connector_card_not_now => '暫不連接';
+
+  @override
+  String get connector_card_skip_rest => '略過其餘應用程式';
+
+  @override
+  String get connector_card_continue => '繼續';
+
+  @override
+  String get connector_card_waiting => '正在等候瀏覽器回應…';
+
+  @override
+  String get connector_card_connected => '已連接';
+
+  @override
+  String connector_card_connected_as(String alias) {
+    return '已使用 $alias 連接';
+  }
+
+  @override
+  String get connector_card_skipped => '已略過';
+
+  @override
+  String get connector_card_not_connected => '未連接';
+
+  @override
+  String get connector_card_retry_failed => '無法建立新連結。請再試一次。';
+
+  @override
+  String get connector_card_link_failed => '無法開啟此連結。';
+
+  @override
+  String get connector_card_display =>
+      'Hermes 希望你選擇要連接的應用程式。請在「連接器」分頁中連接應用程式，然後繼續。';
 
   @override
   String get deployment_token_label => '部署權杖（選填）';
@@ -66523,6 +66678,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get whats_new_551_tailscale =>
       '內建 Tailscale：如果首次檢查伺服器失敗，Ares 會保留此裝置在 tailnet 中的位置，因此重試不再需要新的驗證金鑰。Ares 在背景執行時連線也會保持，驗證金鑰遭拒時會明確提示。';
+
+  @override
+  String get whats_new_5510_connect_apps =>
+      '在聊天中連接應用程式：當 Hermes 要求連接應用程式時，訊息框上方現在會顯示一張卡片。點一下「連接」在瀏覽器中登入，或點一下「暫不連接」略過。';
+
+  @override
+  String get whats_new_5510_icon => '應用圖示不再帶有細外框線，圓角顯示更乾淨。';
+
+  @override
+  String get whats_new_5510_icon_unchanged => '此更新保留目前的應用圖示。';
 
   @override
   String get whats_new_559_menu_bar =>
